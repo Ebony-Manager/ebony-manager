@@ -265,10 +265,13 @@ export function RequestDialog({
                   <div className="grid gap-3 min-[480px]:grid-cols-[8rem_1fr]">
                     <Field
                       label={ta("qty")}
-                      required
+                      // Con archivo adjunto la cantidad puede quedar vacía (1 lote): ahí deja de ser obligatoria.
+                      required={mode === "catalog" || !l.file}
                       error={error(`qty-${l.key}`)}
                       hint={
-                        mode === "catalog" && pack
+                        mode !== "catalog" && l.file && !l.qty.trim()
+                          ? ta("qty_lot_hint")
+                          : mode === "catalog" && pack
                           ? `× ${pack.label || formatQty(pack.qty, lang)}${n && n > 0 ? ` = ${qtyWithUnit(n * pack.qty, ref?.item.unit, lang)}` : ""}`
                           : mode === "catalog" && ref
                             ? ta(`unit_${ref.item.unit}`)

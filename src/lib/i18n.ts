@@ -3678,6 +3678,7 @@ export const strings = {
     attachment_open_error: { es: "No se pudo abrir el archivo", en: "Couldn't open the file" },
     attachment_saved: { es: "Archivo guardado", en: "File saved" },
     attachment_error: { es: "No se pudo subir el archivo", en: "Couldn't upload the file" },
+    qty_lot_hint: { es: "Vacía: 1 lote (el detalle va en el archivo).", en: "Empty: 1 lot (details in the file)." },
     qty_or_file: { es: "Pon la cantidad (o adjunta el archivo y queda como 1 lote).", en: "Enter the quantity (or attach the file and it counts as 1 lot)." },
     dest_special: { es: "Especial para {p}", en: "Special for {p}" },
     dest_special_hint: { es: "al recibirlo va a Apartados", en: "goes to Set aside when received" },
