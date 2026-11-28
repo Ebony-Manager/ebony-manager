@@ -5,7 +5,7 @@ import * as React from "react";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, PaintBucket } from "lucide-react";
 import { STAGE_STEP, hasStepFile } from "@/lib/diseno/steps";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { useField } from "@/components/shared/field";
@@ -155,6 +155,12 @@ export function ItemCardNotes({ item }: { item: ProjectItem }) {
         <span className="inline-flex items-center gap-1 font-medium text-primary">
           · <CircleCheck className="size-3" />
           {td("doc_ready", { doc: td(`doc_short_${step}`) })}
+        </span>
+      )}
+      {item.needsPaint && (
+        <span className="inline-flex items-center gap-1" title={td("needs_paint")}>
+          · <PaintBucket className="size-3" />
+          {td("paints_tag")}
         </span>
       )}
       {item.waitingClient && <span>· {td("waiting_client")}</span>}

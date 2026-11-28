@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Palette, UserCheck } from "lucide-react";
+import { PaintBucket, Palette, UserCheck } from "lucide-react";
 
 import { EmptyState, PAGE_CLASS, PageHeader, SubTabs } from "@/components/shared/page-header";
 import { ListGroupHeader } from "@/components/shared/list-group-header";
@@ -166,7 +166,14 @@ export function DesignBoard({
         {/* Los ítems del bloque (siempre, aunque sea uno): tocar uno abre su ficha. */}
         <span className="flex flex-wrap gap-1">
             {b.items.map((i) => (
-              <button key={i.id} type="button" onClick={() => setOpenId(i.id)} className="rounded-md border border-border bg-background px-1.5 py-0.5 text-xs text-foreground hover:bg-muted">
+              <button
+                key={i.id}
+                type="button"
+                onClick={() => setOpenId(i.id)}
+                title={i.needsPaint ? td("needs_paint") : undefined}
+                className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs text-foreground hover:bg-muted"
+              >
+                {i.needsPaint && <PaintBucket className="size-3 shrink-0 text-muted-foreground" />}
                 {i.name}
               </button>
             ))}

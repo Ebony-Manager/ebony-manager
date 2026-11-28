@@ -28,6 +28,8 @@ export interface OrderItem {
   kind: string;
   /** null = por definir. */
   color: string | null;
+  /** Lleva pintura (del ítem): sin pintura no se le pide color. */
+  needsPaint: boolean;
   /** Hoja de medidas y presentación aprobada del ítem (vienen solas). */
   files: { driveFileId: string; name: string; kind: "medidas" | "aprobada" }[];
 }

@@ -22,6 +22,7 @@ type ItemRow = {
   sort_order: number;
   stage: string;
   stage_since: string;
+  needs_paint?: boolean;
   round: number;
   area_not_ready: boolean;
   waiting_client: boolean;
@@ -45,6 +46,7 @@ function mapItem(r: ItemRow): ProjectItem {
     stageSince: r.stage_since,
     round: r.round,
     areaNotReady: r.area_not_ready,
+    needsPaint: r.needs_paint ?? true,
     waitingClient: r.waiting_client ?? false,
     blockId: r.block_id ?? null,
     nextVisit: r.next_visit,
@@ -138,13 +140,14 @@ export async function createItems(projectId: string, items: ItemInput[]): Promis
   if (error) throw new Error(error.message);
 }
 
-export async function updateItem(id: string, patch: Partial<ItemInput> & { waitingClient?: boolean; areaNotReady?: boolean; nextVisit?: string | null; notes?: string | null }): Promise<void> {
+export async function updateItem(id: string, patch: Partial<ItemInput> & { waitingClient?: boolean; areaNotReady?: boolean; needsPaint?: boolean; nextVisit?: string | null; notes?: string | null }): Promise<void> {
   const supabase = await createClient();
   const row: ItemUpdate = {};
   if (patch.area !== undefined) row.area = patch.area.trim();
   if (patch.name !== undefined) row.name = patch.name.trim();
   if (patch.kind !== undefined) row.kind = patch.kind.trim();
   if (patch.areaNotReady !== undefined) row.area_not_ready = patch.areaNotReady;
+  if (patch.needsPaint !== undefined) row.needs_paint = patch.needsPaint;
   if (patch.waitingClient !== undefined) row.waiting_client = patch.waitingClient;
   if (patch.nextVisit !== undefined) row.next_visit = patch.nextVisit;
   if (patch.notes !== undefined) row.notes = patch.notes;

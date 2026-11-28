@@ -78,7 +78,7 @@ export function OrderView({
   const [dialog, setDialog] = React.useState<"items" | "labor" | "hardware" | "materials" | null>(null);
   const editable = EDITABLE_ORDER_STATUSES.includes(order.status);
   const missing = orderMissing({ itemCount: order.items.length, fileKinds: order.files.map((f) => f.kind), laborCount: order.labor.length });
-  const colorsPending = order.items.filter((i) => !i.color?.trim()).length;
+  const colorsPending = order.items.filter((i) => i.needsPaint && !i.color?.trim()).length;
   const colorListId = React.useId();
 
   async function act(fn: () => Promise<{ ok: true } | { ok: false; error: string }>, okMsg?: string) {
@@ -207,14 +207,19 @@ export function OrderView({
                   </p>
                 </div>
                 <div className="flex items-center gap-2 sm:w-64">
-                  <ColorInput
-                    key={`${i.itemId}:${i.color ?? ""}`}
-                    listId={colorListId}
-                    value={i.color ?? ""}
-                    placeholder={to("color_ph")}
-                    label={to("f_color")}
-                    onSave={(v) => act(() => setItemColorAction(order.id, i.itemId, v), to("color_saved"))}
-                  />
+                  {i.needsPaint ? (
+                    <ColorInput
+                      key={`${i.itemId}:${i.color ?? ""}`}
+                      listId={colorListId}
+                      value={i.color ?? ""}
+                      placeholder={to("color_ph")}
+                      label={to("f_color")}
+                      onSave={(v) => act(() => setItemColorAction(order.id, i.itemId, v), to("color_saved"))}
+                    />
+                  ) : (
+                    // Sin pintura (melamina, chapilla…): no se pide color. Se corrige en la ficha del ítem si hiciera falta.
+                    <span className="flex h-9 flex-1 items-center text-sm text-muted-foreground">{to("no_paint")}</span>
+                  )}
                   {editable && (
                     <ConfirmButton
                       iconOnly

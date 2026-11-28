@@ -32,6 +32,8 @@ export interface ProjectItem {
   stageSince: string;
   round: number;
   areaNotReady: boolean;
+  /** Lleva pintura: se calcula de la cotización (acabado pintado o poliuretano/lacado); se corrige a mano. */
+  needsPaint: boolean;
   /** Esperando respuesta del cliente (no cuenta como atraso). */
   waitingClient: boolean;
   /** Bloque de trabajo: ítems que se avanzaron juntos (null = solo; en Por medir el bloque es el área). */

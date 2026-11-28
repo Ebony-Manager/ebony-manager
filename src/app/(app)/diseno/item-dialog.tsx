@@ -3,7 +3,7 @@
 import * as React from "react";
 import toast from "react-hot-toast";
 import Link from "next/link";
-import { Factory, FileText, FolderOpen, History, Image as ImageIcon, Lock, Pencil, RefreshCw, Undo2, X } from "lucide-react";
+import { Factory, FileText, FolderOpen, History, Image as ImageIcon, Lock, PaintBucket, Pencil, RefreshCw, Undo2, X } from "lucide-react";
 
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -107,6 +107,14 @@ export function ItemDialog({
     if (!res.ok) toast.error(res.error);
   }
 
+  async function togglePaint(v: boolean) {
+    if (!item) return;
+    setBusy(true);
+    const res = await updateItemAction(item.id, item.projectId, { needsPaint: v });
+    setBusy(false);
+    if (!res.ok) toast.error(res.error);
+  }
+
   async function toggleNotReady(v: boolean, nextVisit: string | null) {
     if (!item) return;
     setBusy(true);
@@ -178,6 +186,18 @@ export function ItemDialog({
           {item.areaNotReady && <span className="text-muted-foreground">· {td("area_not_ready")}</span>}
           {item.waitingClient && <span className="text-muted-foreground">· {td("waiting_client")}</span>}
         </div>
+
+        {/* Lleva pintura: viene de la cotización; se corrige aquí si la app se equivocó. La orden solo pide color de estos. */}
+        <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-border px-3 py-2 text-sm select-none">
+          <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={item.needsPaint} disabled={busy} onChange={(e) => void togglePaint(e.target.checked)} />
+          <span>
+            <span className="flex items-center gap-1.5 font-medium text-foreground">
+              <PaintBucket className="size-3.5 text-muted-foreground" />
+              {td("needs_paint")}
+            </span>
+            <span className="block text-xs text-muted-foreground">{item.fromQuote ? td("needs_paint_hint_quote") : td("needs_paint_hint")}</span>
+          </span>
+        </label>
 
         {designers.length > 0 && (
           <Field label={td("f_designer")} icon={ICON.designer}>

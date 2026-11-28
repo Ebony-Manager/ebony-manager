@@ -48,7 +48,7 @@ export async function createItemsAction(projectId: string, items: diseno.ItemInp
 export async function updateItemAction(
   id: string,
   projectId: string,
-  patch: Partial<diseno.ItemInput> & { waitingClient?: boolean; areaNotReady?: boolean; nextVisit?: string | null; notes?: string | null },
+  patch: Partial<diseno.ItemInput> & { waitingClient?: boolean; areaNotReady?: boolean; needsPaint?: boolean; nextVisit?: string | null; notes?: string | null },
 ): Promise<Result> {
   await access();
   if (patch.name !== undefined && !patch.name.trim()) return { ok: false, error: "Escribe el nombre del ítem." };

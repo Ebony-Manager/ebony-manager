@@ -32,7 +32,7 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
   const [items, files, labor, hardware, materials] = await Promise.all([
     supabase
       .from("production_order_items")
-      .select("item_id, color, sort_order, project_items(area, name, kind, sort_order, project_item_files(kind, drive_file_id, name, round, created_at))")
+      .select("item_id, color, sort_order, project_items(area, name, kind, sort_order, needs_paint, project_item_files(kind, drive_file_id, name, round, created_at))")
       .eq("order_id", id),
     supabase.from("production_order_files").select("*").eq("order_id", id).order("created_at"),
     supabase.from("production_order_labor").select("*").eq("order_id", id).order("created_at"),
@@ -49,6 +49,7 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
       name: string;
       kind: string;
       sort_order: number;
+      needs_paint: boolean | null;
       project_item_files: { kind: string; drive_file_id: string; name: string; round: number; created_at: string }[] | null;
     } | null;
   };
@@ -66,6 +67,7 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
         name: r.project_items!.name,
         kind: r.project_items!.kind,
         color: r.color,
+        needsPaint: r.project_items!.needs_paint ?? true,
         files: [
           ...medidas.map((f) => ({ driveFileId: f.drive_file_id, name: f.name, kind: "medidas" as const })),
           ...(aprobada ? [{ driveFileId: aprobada.drive_file_id, name: aprobada.name, kind: "aprobada" as const }] : []),
@@ -121,7 +123,7 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
   const supabase = await createClient();
   let q = supabase
     .from("production_orders")
-    .select("id, project_id, number, status, status_since, projects!inner(name, status), production_order_items(item_id, color), production_order_files(kind), production_order_labor(id)")
+    .select("id, project_id, number, status, status_since, projects!inner(name, status), production_order_items(item_id, color, project_items(needs_paint)), production_order_files(kind), production_order_labor(id)")
     .order("status_since");
   if (filter.projectId) q = q.eq("project_id", filter.projectId);
   else q = q.eq("projects.status", "ACTIVE");
@@ -136,7 +138,7 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
     status: string;
     status_since: string;
     projects: { name: string };
-    production_order_items: { item_id: string; color: string | null }[];
+    production_order_items: { item_id: string; color: string | null; project_items: { needs_paint: boolean | null } | null }[];
     production_order_files: { kind: string }[];
     production_order_labor: { id: string }[];
   };
@@ -150,7 +152,8 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
     itemIds: r.production_order_items.map((i) => i.item_id),
     fileKinds: r.production_order_files.map((f) => f.kind as OrderFileKind),
     laborCount: r.production_order_labor.length,
-    colorsPending: r.production_order_items.filter((i) => !i.color?.trim()).length,
+    // Solo cuenta lo que lleva pintura: a lo que no se pinta no se le pide color.
+    colorsPending: r.production_order_items.filter((i) => (i.project_items?.needs_paint ?? true) && !i.color?.trim()).length,
     designers: designers.get(r.project_id) ?? [],
   }));
 }
