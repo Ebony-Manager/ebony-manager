@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
 
 type ItemUpdate = Database["public"]["Tables"]["project_items"]["Update"];
-import type { BoardItem, DesignerOption, ItemEvent, ItemFile, ItemFileKind, ItemStage, ProjectItem, ItemColor, KnownColor } from "@/types/diseno";
+import type { BoardItem, DesignerOption, ItemEvent, ItemFile, ItemFileKind, ItemStage, ProjectItem, ItemColor, KnownColor, ProjectColorSample } from "@/types/diseno";
 
 /**
  * Diseño · los ítems de cada proyecto y sus etapas. Permiso Diseño, Proyectos o Contratistas (la RLS lo exige
@@ -26,6 +26,7 @@ type ItemRow = {
   color_name?: string | null;
   color_code?: string | null;
   color_family?: string | null;
+  color_sample_id?: string | null;
   round: number;
   area_not_ready: boolean;
   waiting_client: boolean;
@@ -50,7 +51,7 @@ function mapItem(r: ItemRow): ProjectItem {
     round: r.round,
     areaNotReady: r.area_not_ready,
     needsPaint: r.needs_paint ?? true,
-    color: r.color_name ? { name: r.color_name, code: r.color_code ?? null, family: r.color_family ?? null } : null,
+    color: r.color_name ? { name: r.color_name, code: r.color_code ?? null, family: r.color_family ?? null, sampleId: r.color_sample_id ?? null } : null,
     waitingClient: r.waiting_client ?? false,
     blockId: r.block_id ?? null,
     nextVisit: r.next_visit,
@@ -165,9 +166,33 @@ export async function setItemColor(id: string, color: ItemColor | null): Promise
   const supabase = await createClient();
   const { error } = await supabase
     .from("project_items")
-    .update({ color_name: color?.name.trim() || null, color_code: color?.code?.trim() || null, color_family: color?.family ?? null })
+    .update({ color_name: color?.name.trim() || null, color_code: color?.code?.trim() || null, color_family: color?.family ?? null, color_sample_id: null })
     .eq("id", id);
   if (error) throw new Error(error.message);
+}
+
+/** El color del ítem sale de una muestra del proyecto: toma su nombre y código, y queda ligado (el código llega solo). */
+export async function setItemColorSample(id: string, sampleId: string): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_item_color_sample", { p_item: id, p_sample: sampleId });
+  if (error) throw new Error(error.message);
+}
+
+/** Las muestras de pintura del proyecto (las listas primero). */
+export async function getProjectColorSamples(projectId: string): Promise<ProjectColorSample[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("project_color_samples", { p_project: projectId });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((s) => ({
+    id: s.id,
+    name: s.name,
+    family: s.family,
+    code: s.code,
+    status: s.status,
+    photoFileId: s.photo_file_id,
+    requestedAt: s.requested_at,
+    items: s.items,
+  }));
 }
 
 /** Los colores ya usados (ítems y muestras de pintura), los más usados primero. */

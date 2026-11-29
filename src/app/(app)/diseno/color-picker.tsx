@@ -1,47 +1,57 @@
 "use client";
 
 import * as React from "react";
-import { History, Plus } from "lucide-react";
+import { ArrowLeft, Check, Paintbrush, PencilLine, History } from "lucide-react";
 
-import type { ItemColor, KnownColor } from "@/types/diseno";
+import type { ItemColor, KnownColor, ProjectColorSample } from "@/types/diseno";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
 import { SearchInput } from "@/components/shared/search-input";
 import { Field } from "@/components/shared/field";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { EmptyState } from "@/components/shared/page-header";
 import { LoadingBlock } from "@/components/shared/loading-block";
+import { ListGroupHeader } from "@/components/shared/list-group-header";
+import { StatusBadge } from "@/components/shared/status-badge";
+import type { StatusKey } from "@/lib/ui/status";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { CODE_EXAMPLE, COLOR_FAMILIES, NO_CODE_FAMILIES, colorLabel, normalizeColorCode, type ColorFamily } from "@/lib/colores/codes";
 import { normalizeSearchText } from "@/lib/search";
-import { getKnownColorsAction } from "./actions";
+import { cn } from "@/lib/utils";
+import { getKnownColorsAction, getProjectColorSamplesAction } from "./actions";
 import { useTd } from "./shared";
 
 /** Para buscar por código sin importar puntos, guiones ni espacios («65011622» encuentra 6501.1622). */
 const compact = (s: string) => normalizeSearchText(s).replace(/[\s.\-·]/g, "");
 
+const SAMPLE_STATUS = ["por_hacer", "en_proceso", "listo"] as const;
+
 /**
- * Elegir el color de un ítem: de los ya usados (otros ítems y muestras de pintura; buscar por nombre o código)
- * o uno nuevo, con su tipo y el código en el formato de ese tipo. Avisa si el código ya se usó con otro nombre.
+ * Elegir el color de un ítem. Primero, las muestras de pintura de este proyecto (se escoge la aprobada; si aún está
+ * en el taller, el código llega solo cuando el pintor la marca lista). Debajo, los colores ya usados en otros
+ * proyectos. Y como último recurso, escribirlo a mano con el código en el formato de su tipo.
+ * Las muestras se piden en Taller, no aquí.
  */
 export function ColorPicker({
   open,
   title,
+  projectId,
   current,
   onClose,
   onPick,
 }: {
   open: boolean;
   title: string;
+  projectId: string;
   current: ItemColor | null;
   onClose: () => void;
   onPick: (color: ItemColor | null) => Promise<void>;
 }) {
   const { td } = useTd();
-  const [mode, setMode] = React.useState<"known" | "new">("known");
+  const [manual, setManual] = React.useState(false);
+  const [samples, setSamples] = React.useState<ProjectColorSample[] | null>(null);
   const [known, setKnown] = React.useState<KnownColor[] | null>(null);
   const [query, setQuery] = React.useState("");
   const [family, setFamily] = React.useState<ColorFamily>("base_6501");
@@ -49,26 +59,28 @@ export function ColorPicker({
   const [code, setCode] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   const { error, validate, clear, reset } = useFormErrors<"name" | "code">();
-  // Solo el formulario de color nuevo tiene algo que perder.
-  const { requestClose, dialog: discardDialog } = useDiscardGuard(() => mode === "new" && !!(name.trim() || code.trim()), onClose);
+  // Solo escribir a mano tiene algo que perder.
+  const { requestClose, dialog: discardDialog } = useDiscardGuard(() => manual && !!(name.trim() || code.trim()), onClose);
 
-  /* eslint-disable react-hooks/set-state-in-effect -- al abrir: limpio y con la lista de colores. */
+  /* eslint-disable react-hooks/set-state-in-effect -- al abrir: limpio, con las muestras y los colores. */
   React.useEffect(() => {
     if (!open) return;
-    setMode("known");
+    setManual(false);
     setQuery("");
     setName("");
     setCode("");
     setFamily("base_6501");
     setSaving(false);
+    setSamples(null);
     reset();
     let alive = true;
+    void getProjectColorSamplesAction(projectId).then((res) => alive && setSamples(res.ok ? res.data : []));
     void getKnownColorsAction().then((res) => alive && setKnown(res.ok ? res.data : []));
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir.
-  }, [open]);
+  }, [open, projectId]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const q = compact(query);
@@ -104,50 +116,20 @@ export function ColorPicker({
           <DialogDescription>{current ? `${title} · ${td("color_now")}: ${colorLabel(current)}` : title}</DialogDescription>
         </DialogHeader>
 
-        <SegmentedFilter
-          fill
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: "known", label: td("color_known"), icon: History },
-            { value: "new", label: td("color_new"), icon: Plus },
-          ]}
-        />
-
-        {mode === "known" ? (
-          <div className="flex flex-col gap-3">
-            <SearchInput value={query} onChange={setQuery} placeholder={td("color_search_ph")} />
-            {known === null ? (
-              <LoadingBlock />
-            ) : list.length === 0 ? (
-              <EmptyState>{known.length === 0 ? td("color_none_yet") : td("color_no_match")}</EmptyState>
-            ) : (
-              <ul className="flex max-h-[45vh] flex-col overflow-y-auto rounded-lg border border-border">
-                {list.map((c) => (
-                  <li key={`${c.name}|${c.code ?? ""}`} className="border-b border-border last:border-0">
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => void pick({ name: c.name, code: c.code, family: c.family })}
-                      className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted/50"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium text-foreground">{c.name}</span>
-                        {c.code && <span className="block font-mono text-xs text-muted-foreground">{c.code}</span>}
-                      </span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {c.fromSamples && c.projects <= 1 ? td("color_from_sample") : td("color_used_in", { n: c.projects })}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ) : (
+        {manual ? (
           <form className="flex flex-col gap-3" onSubmit={submitNew} noValidate>
+            <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => setManual(false)}>
+              <ArrowLeft />
+              {td("color_back")}
+            </Button>
             <Field label={td("color_family")}>
-              <Select value={family} onValueChange={(v) => { setFamily(v as ColorFamily); clear("code"); }}>
+              <Select
+                value={family}
+                onValueChange={(v) => {
+                  setFamily(v as ColorFamily);
+                  clear("code");
+                }}
+              >
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
@@ -161,7 +143,15 @@ export function ColorPicker({
               </Select>
             </Field>
             <Field label={td("color_name")} required error={error("name")}>
-              <Input value={name} onChange={(e) => { setName(e.target.value); clear("name"); }} placeholder={td("color_name_ph")} autoFocus />
+              <Input
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  clear("name");
+                }}
+                placeholder={td("color_name_ph")}
+                autoFocus
+              />
             </Field>
             {!noCode && (
               <Field
@@ -170,7 +160,15 @@ export function ColorPicker({
                 error={error("code")}
                 hint={norm ? `${td("color_code_saved_as")} ${norm}` : CODE_EXAMPLE[family] ? `${td("color_code_example")} ${CODE_EXAMPLE[family]}` : undefined}
               >
-                <Input value={code} onChange={(e) => { setCode(e.target.value); clear("code"); }} className="font-mono" placeholder={CODE_EXAMPLE[family]} />
+                <Input
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value);
+                    clear("code");
+                  }}
+                  className="font-mono"
+                  placeholder={CODE_EXAMPLE[family]}
+                />
               </Field>
             )}
             {clash && <p className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">{td("color_code_clash", { code: clash.code ?? "", name: clash.name })}</p>}
@@ -178,6 +176,99 @@ export function ColorPicker({
               {td("color_use")}
             </Button>
           </form>
+        ) : (
+          <div className="flex flex-col gap-5">
+            {/* 1. Las muestras de este proyecto: lo primero. */}
+            <section className="flex flex-col gap-2">
+              <ListGroupHeader title={td("color_samples")} icon={Paintbrush} count={samples?.length} />
+              {samples === null ? (
+                <LoadingBlock />
+              ) : samples.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{td("color_samples_none")}</p>
+              ) : (
+                <>
+                  {samples.length > 1 && <p className="text-xs text-muted-foreground">{td("color_samples_which")}</p>}
+                  <ul className="flex flex-col gap-2">
+                    {samples.map((s) => {
+                      const chosen = current?.sampleId === s.id;
+                      const status: (typeof SAMPLE_STATUS)[number] = (SAMPLE_STATUS as readonly string[]).includes(s.status) ? (s.status as (typeof SAMPLE_STATUS)[number]) : "por_hacer";
+                      return (
+                        <li key={s.id}>
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => void pick({ name: s.name, code: s.code, family: s.family, sampleId: s.id })}
+                            className={cn(
+                              "flex w-full items-center gap-3 rounded-lg border p-2 text-left text-sm hover:bg-muted/50",
+                              chosen ? "border-primary bg-primary/5" : "border-border",
+                            )}
+                          >
+                            {s.photoFileId ? (
+                              // eslint-disable-next-line @next/next/no-img-element -- miniatura de Drive por la app.
+                              <img src={`/api/drive/file/${s.photoFileId}?thumb=1`} alt={s.name} loading="lazy" className="size-14 shrink-0 rounded-md border border-border bg-muted object-cover" />
+                            ) : (
+                              <span className="flex size-14 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
+                                <Paintbrush className="size-5 text-muted-foreground" />
+                              </span>
+                            )}
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate font-medium text-foreground">{s.name}</span>
+                              <span className="block font-mono text-xs text-muted-foreground">
+                                {s.code ?? (s.family === "chapilla" ? td("color_family_chapilla") : td("color_sample_code_later"))}
+                              </span>
+                              <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                                <StatusBadge status={`work_${status}` as StatusKey}>{td(`color_sample_${status}`)}</StatusBadge>
+                                {s.items > 0 && !chosen && <span className="text-xs text-muted-foreground">{td("color_sample_items", { n: s.items })}</span>}
+                              </span>
+                            </span>
+                            {chosen && <Check className="size-5 shrink-0 text-primary" />}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </section>
+
+            {/* 2. Los colores ya usados (otros ítems y muestras de otros proyectos). */}
+            <section className="flex flex-col gap-2">
+              <ListGroupHeader title={td("color_known")} icon={History} />
+              <SearchInput value={query} onChange={setQuery} placeholder={td("color_search_ph")} />
+              {known === null ? (
+                <LoadingBlock />
+              ) : list.length === 0 ? (
+                <EmptyState>{known.length === 0 ? td("color_none_yet") : td("color_no_match")}</EmptyState>
+              ) : (
+                <ul className="flex max-h-[35vh] flex-col overflow-y-auto rounded-lg border border-border">
+                  {list.map((c) => (
+                    <li key={`${c.name}|${c.code ?? ""}`} className="border-b border-border last:border-0">
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void pick({ name: c.name, code: c.code, family: c.family })}
+                        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted/50"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium text-foreground">{c.name}</span>
+                          {c.code && <span className="block font-mono text-xs text-muted-foreground">{c.code}</span>}
+                        </span>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {c.fromSamples && c.projects <= 1 ? td("color_from_sample") : td("color_used_in", { n: c.projects })}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {/* 3. Último recurso. */}
+            <Button type="button" variant="link" size="sm" className="self-start px-0" onClick={() => setManual(true)}>
+              <PencilLine />
+              {td("color_manual")}
+            </Button>
+          </div>
         )}
 
         <DialogFooter className="gap-2 sm:justify-between">

@@ -56,3 +56,90 @@ $$;
 drop trigger if exists project_items_color_to_orders on public.project_items;
 create trigger project_items_color_to_orders after update of color_name, color_code on public.project_items
   for each row execute function private.item_color_to_orders();
+
+-- La muestra de la que sale el color (lo primero que se escoge: las muestras del proyecto). Si la muestra todavía
+-- está en el taller, el código llega solo cuando el pintor la marca lista.
+alter table public.project_items add column if not exists color_sample_id uuid references public.paint_samples(id) on delete set null;
+create index if not exists project_items_color_sample_idx on public.project_items (color_sample_id) where color_sample_id is not null;
+
+-- El tipo y el código de una muestra en el formato de los colores (SW siempre «SW 7004»).
+create or replace function private.sample_color_family(p_kind text)
+returns text language sql immutable set search_path = ''
+as $$ select case p_kind when 'sherwin_williams' then 'sherwin_williams' when 'benjamin_moore' then 'benjamin_moore'
+                         when 'chapilla' then 'chapilla' else 'otro' end $$;
+create or replace function private.sample_color_code(p_kind text, p_code text)
+returns text language sql immutable set search_path = ''
+as $$
+  select case
+    when nullif(btrim(p_code), '') is null or p_kind = 'chapilla' then null
+    when p_kind = 'sherwin_williams' and upper(regexp_replace(p_code, '[\s.\-]', '', 'g')) ~ '^(SW)?\d{4}$'
+      then 'SW ' || right(regexp_replace(p_code, '\D', '', 'g'), 4)
+    else upper(regexp_replace(btrim(p_code), '\s+', ' ', 'g'))
+  end
+$$;
+
+-- Las muestras del proyecto, para escoger el color de un ítem: estado del trabajo, foto (la del resultado si ya
+-- está; si no, la de referencia) y cuántos ítems ya la usan.
+create or replace function public.project_color_samples(p_project uuid)
+returns table (id uuid, name text, family text, code text, status text, photo_file_id text, requested_at timestamptz, items integer)
+language sql stable security definer set search_path = ''
+as $$
+  select s.id, btrim(s.name), private.sample_color_family(s.kind), private.sample_color_code(s.kind, s.official_code), w.status,
+         (select f.drive_file_id from public.work_order_files f
+           where f.sample_id = s.id order by (f.role = 'resultado') desc, f.created_at desc limit 1),
+         w.created_at,
+         (select count(*)::integer from public.project_items i where i.color_sample_id = s.id)
+    from public.paint_samples s
+    join public.work_orders w on w.id = s.work_order_id
+   where w.project_id = p_project and w.status <> 'cancelado'
+     and (private.has_module('diseno') or private.has_module('proyectos') or private.has_module('contratistas') or private.has_module('taller'))
+   order by (w.status = 'listo') desc, w.created_at desc, s.sort_order
+$$;
+revoke all on function public.project_color_samples(uuid) from public, anon;
+grant execute on function public.project_color_samples(uuid) to authenticated;
+
+-- Escoger una muestra para un ítem: toma su nombre, tipo y código, y queda ligada.
+create or replace function public.set_item_color_sample(p_item uuid, p_sample uuid)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  s record;
+begin
+  if not (private.has_module('diseno') or private.has_module('proyectos') or private.has_module('contratistas')) then
+    raise exception 'Sin permiso';
+  end if;
+  select ps.name, ps.kind, ps.official_code into s
+    from public.paint_samples ps
+    join public.work_orders w on w.id = ps.work_order_id
+    join public.project_items i on i.project_id = w.project_id and i.id = p_item
+   where ps.id = p_sample;
+  if not found then raise exception 'Esa muestra no es de este proyecto.'; end if;
+  update public.project_items
+     set color_sample_id = p_sample, color_name = btrim(s.name),
+         color_family = private.sample_color_family(s.kind), color_code = private.sample_color_code(s.kind, s.official_code)
+   where id = p_item;
+end;
+$$;
+revoke all on function public.set_item_color_sample(uuid, uuid) from public, anon;
+grant execute on function public.set_item_color_sample(uuid, uuid) to authenticated;
+
+-- Cuando el pintor completa o corrige la muestra (nombre o código), los ítems que la usan se ponen al día
+-- (y con ellos sus órdenes en curso, por el trigger de arriba).
+create or replace function private.sample_color_to_items()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if (new.name, new.official_code, new.kind) is distinct from (old.name, old.official_code, old.kind) then
+    update public.project_items
+       set color_name = btrim(new.name), color_family = private.sample_color_family(new.kind),
+           color_code = private.sample_color_code(new.kind, new.official_code)
+     where color_sample_id = new.id;
+  end if;
+  return null;
+end;
+$$;
+drop trigger if exists paint_samples_color_to_items on public.paint_samples;
+create trigger paint_samples_color_to_items after update of name, official_code, kind on public.paint_samples
+  for each row execute function private.sample_color_to_items();

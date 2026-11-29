@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requireAnyModule } from "@/lib/auth/dal";
 import { driveEnabled, ensureSubfolders, getItem as getDriveItem, startUpload, trashItem } from "@/lib/google/drive";
 import * as diseno from "@/services/diseno";
-import { ITEM_FILE_MAX, type ItemColor, type ItemEvent, type ItemFileKind, type ItemStage, type KnownColor } from "@/types/diseno";
+import { ITEM_FILE_MAX, type ItemColor, type ItemEvent, type ItemFileKind, type ItemStage, type KnownColor, type ProjectColorSample } from "@/types/diseno";
 import { CODE_EXAMPLE, COLOR_FAMILIES, normalizeColorCode, type ColorFamily } from "@/lib/colores/codes";
 import { tidyCase } from "@/lib/diseno/text";
 import { STEP_FILE, STEP_FROM, STEP_TO, fileAction, fileRound, hasStepFile, type FileStep } from "@/lib/diseno/steps";
@@ -69,6 +69,16 @@ export async function updateItemAction(
  */
 export async function setItemColorAction(id: string, projectId: string, color: ItemColor | null): Promise<Result> {
   await access();
+  // De una muestra del proyecto: el nombre y el código salen de la muestra (en la base).
+  if (color?.sampleId) {
+    const sampleId = color.sampleId;
+    const res = await run(async () => {
+      await diseno.setItemColorSample(id, sampleId);
+      return null;
+    });
+    if (res.ok) revalidate(projectId);
+    return res;
+  }
   let clean: ItemColor | null = null;
   if (color) {
     const name = color.name.trim();
@@ -88,6 +98,12 @@ export async function setItemColorAction(id: string, projectId: string, color: I
   });
   if (res.ok) revalidate(projectId);
   return res;
+}
+
+/** Las muestras de pintura del proyecto: lo primero para escoger el color de un ítem. */
+export async function getProjectColorSamplesAction(projectId: string): Promise<Result<ProjectColorSample[]>> {
+  await access();
+  return run(() => diseno.getProjectColorSamples(projectId));
 }
 
 /** Los colores ya usados, para escoger. */

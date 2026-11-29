@@ -406,6 +406,7 @@ export function OrderView({
       <ColorPicker
         open={!!colorFor}
         title={colorFor?.name ?? ""}
+        projectId={order.projectId}
         current={colorFor?.itemColor ?? null}
         onClose={() => setColorFor(null)}
         onPick={async (c: ItemColor | null) => {

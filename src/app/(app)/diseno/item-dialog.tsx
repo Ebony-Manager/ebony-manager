@@ -367,7 +367,7 @@ export function ItemDialog({
       <EditItemDialog item={editing ? item : null} onClose={() => setEditing(false)} />
       <ReplaceFileDialog item={item} file={replacing} label={replacing ? fileLabel(replacing) : ""} onClose={() => setReplacing(null)} />
       <NewOrderDialog open={ordering} projectId={item.projectId} freeItems={freeApproved} onClose={() => setOrdering(false)} onCreated={onOpenOrder} />
-      <ColorPicker open={pickingColor} title={item.name} current={item.color} onClose={() => setPickingColor(false)} onPick={saveColor} />
+      <ColorPicker open={pickingColor} title={item.name} projectId={item.projectId} current={item.color} onClose={() => setPickingColor(false)} onPick={saveColor} />
     </Dialog>
   );
 }

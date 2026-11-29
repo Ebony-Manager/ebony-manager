@@ -26,6 +26,23 @@ export interface ItemColor {
   name: string;
   code: string | null;
   family: string | null;
+  /** La muestra de pintura de la que sale (las del proyecto se escogen primero); null = escogido o escrito a mano. */
+  sampleId?: string | null;
+}
+
+/** Una muestra de pintura del proyecto, para escoger el color de un ítem. */
+export interface ProjectColorSample {
+  id: string;
+  name: string;
+  family: string;
+  /** Código oficial; null mientras el pintor no la marque lista (llega solo al ítem). */
+  code: string | null;
+  /** Estado del trabajo de muestra en el Taller: por_hacer, en_proceso, listo. */
+  status: string;
+  photoFileId: string | null;
+  requestedAt: string;
+  /** Cuántos ítems ya la usan. */
+  items: number;
 }
 
 /** Un color ya usado, para escoger (de otros ítems o de las muestras de pintura). */
