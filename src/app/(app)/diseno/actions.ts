@@ -73,6 +73,10 @@ export async function setItemColorAction(id: string, projectId: string, color: I
   if (color?.sampleId) {
     const sampleId = color.sampleId;
     const res = await run(async () => {
+      // Solo una muestra lista se puede aprobar.
+      const sample = (await diseno.getProjectColorSamples(projectId)).find((s) => s.id === sampleId);
+      if (!sample) throw new Error("Esa muestra no es de este proyecto.");
+      if (sample.status !== "listo") throw new Error("Esa muestra todavía no está lista: se aprueba cuando el pintor la termine.");
       await diseno.setItemColorSample(id, sampleId);
       return null;
     });

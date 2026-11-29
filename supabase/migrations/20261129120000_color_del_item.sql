@@ -98,7 +98,7 @@ $$;
 revoke all on function public.project_color_samples(uuid) from public, anon;
 grant execute on function public.project_color_samples(uuid) to authenticated;
 
--- Escoger una muestra para un ítem: toma su nombre, tipo y código, y queda ligada.
+-- Escoger una muestra (lista) para un ítem es aprobarla: toma su nombre, tipo y código, y queda ligada.
 create or replace function public.set_item_color_sample(p_item uuid, p_sample uuid)
 returns void
 language plpgsql security definer set search_path = ''

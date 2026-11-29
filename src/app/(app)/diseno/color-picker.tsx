@@ -187,19 +187,22 @@ export function ColorPicker({
                 <p className="text-sm text-muted-foreground">{td("color_samples_none")}</p>
               ) : (
                 <>
-                  {samples.length > 1 && <p className="text-xs text-muted-foreground">{td("color_samples_which")}</p>}
+                  <p className="text-xs text-muted-foreground">{td("color_samples_which")}</p>
                   <ul className="flex flex-col gap-2">
                     {samples.map((s) => {
                       const chosen = current?.sampleId === s.id;
+                      // Solo una muestra lista se puede aprobar (lista no es lo mismo que aprobada: aprobarla es escogerla aquí).
+                      const ready = s.status === "listo";
                       const status: (typeof SAMPLE_STATUS)[number] = (SAMPLE_STATUS as readonly string[]).includes(s.status) ? (s.status as (typeof SAMPLE_STATUS)[number]) : "por_hacer";
                       return (
                         <li key={s.id}>
                           <button
                             type="button"
-                            disabled={saving}
+                            disabled={saving || !ready}
                             onClick={() => void pick({ name: s.name, code: s.code, family: s.family, sampleId: s.id })}
                             className={cn(
-                              "flex w-full items-center gap-3 rounded-lg border p-2 text-left text-sm hover:bg-muted/50",
+                              "flex w-full items-center gap-3 rounded-lg border p-2 text-left text-sm",
+                              ready ? "hover:bg-muted/50" : "cursor-not-allowed opacity-60",
                               chosen ? "border-primary bg-primary/5" : "border-border",
                             )}
                           >
@@ -214,11 +217,17 @@ export function ColorPicker({
                             <span className="min-w-0 flex-1">
                               <span className="block truncate font-medium text-foreground">{s.name}</span>
                               <span className="block font-mono text-xs text-muted-foreground">
-                                {s.code ?? (s.family === "chapilla" ? td("color_family_chapilla") : td("color_sample_code_later"))}
+                                {s.code ?? (s.family === "chapilla" ? td("color_family_chapilla") : ready ? td("color_sample_no_code") : td("color_sample_code_later"))}
                               </span>
                               <span className="mt-1 flex flex-wrap items-center gap-1.5">
                                 <StatusBadge status={`work_${status}` as StatusKey}>{td(`color_sample_${status}`)}</StatusBadge>
-                                {s.items > 0 && !chosen && <span className="text-xs text-muted-foreground">{td("color_sample_items", { n: s.items })}</span>}
+                                {chosen ? (
+                                  <span className="text-xs font-medium text-primary">{td("color_sample_approved")}</span>
+                                ) : !ready ? (
+                                  <span className="text-xs text-muted-foreground">{td("color_sample_not_ready")}</span>
+                                ) : (
+                                  s.items > 0 && <span className="text-xs text-muted-foreground">{td("color_sample_items", { n: s.items })}</span>
+                                )}
                               </span>
                             </span>
                             {chosen && <Check className="size-5 shrink-0 text-primary" />}
