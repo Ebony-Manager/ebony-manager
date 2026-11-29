@@ -3,13 +3,13 @@
 import * as React from "react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Camera, Check, CheckSquare, ChevronLeft, ChevronRight, FileDown, ImageOff, MapPinned, Pencil, Plus, RotateCcw, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { CalendarClock, Camera, Check, CheckSquare, ChevronLeft, ChevronRight, FileDown, ImageOff, MapPinned, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 
 import type { Inspection, InspectionArea, InspectionItem, InspectionPainter, InspectionPhoto } from "@/types/inspections";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ActiveFilterChips, FilterBlock, FiltersButton as SharedFiltersButton } from "@/components/shared/filters-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState } from "@/components/shared/page-header";
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
@@ -399,16 +399,7 @@ function FiltersButton({
   const { ti } = useTi();
   const active = activeFilterCount(filters);
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button size="icon" variant="outline" className={cn("relative size-9", active > 0 && "border-primary/60 bg-primary/5 text-primary")} aria-label={ti("filters")} title={ti("filters")}>
-          <SlidersHorizontal className="size-4" />
-          {active > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{active}</span>
-          )}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="flex w-72 flex-col gap-3 p-3">
+    <SharedFiltersButton active={active} label={ti("filters")} clearLabel={ti("clear_filters")} onClear={onClear}>
         <FilterBlock label={ti("f_status")}>
           <Pills
             value={filters.onlyPending ? "p" : "t"}
@@ -461,22 +452,7 @@ function FiltersButton({
             ]}
           />
         </FilterBlock>
-        {active > 0 && (
-          <button type="button" onClick={onClear} className="self-start text-xs font-medium text-primary hover:underline">
-            {ti("clear_filters")}
-          </button>
-        )}
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-function FilterBlock({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
-      {children}
-    </div>
+    </SharedFiltersButton>
   );
 }
 
@@ -493,22 +469,7 @@ function ActiveFilters({ filters, painterName, onChange }: { filters: ItemFilter
   if (filters.kind !== "todos") chips.push({ key: "kind", label: filters.kind === "sin" ? ti("kind_sin") : ti(KIND_KEY[filters.kind]), clear: { kind: "todos" } });
   if (filters.painterId !== "todos") chips.push({ key: "painter", label: painterName(filters.painterId), clear: { painterId: "todos" } });
   if (filters.responsible !== "todos") chips.push({ key: "resp", label: ti(filters.responsible === "ebony" ? "resp_ebony" : filters.responsible === "pintor" ? "resp_pintor" : "resp_tercero"), clear: { responsible: "todos" } });
-  if (chips.length === 0) return null;
-  return (
-    <div className="-mt-1 flex flex-wrap gap-1.5">
-      {chips.map((c) => (
-        <button
-          key={c.key}
-          type="button"
-          onClick={() => onChange(c.clear)}
-          className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/5 py-0.5 pr-1.5 pl-2.5 text-xs font-medium text-foreground"
-        >
-          {c.label}
-          <X className="size-3 text-muted-foreground" />
-        </button>
-      ))}
-    </div>
-  );
+  return <ActiveFilterChips chips={chips.map((c) => ({ key: c.key, label: c.label, onClear: () => onChange(c.clear) }))} />;
 }
 
 /** Los detalles en tarjetitas: 2 por fila en el celular, más en pantallas grandes. */

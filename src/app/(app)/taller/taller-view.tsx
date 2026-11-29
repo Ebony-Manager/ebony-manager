@@ -12,6 +12,7 @@ import { EmptyState, PAGE_CLASS, PageHeader, ShowToggle } from "@/components/sha
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
 import { STATUS, TONE_COLOR, TONE_TEXT } from "@/lib/ui/status";
 import { BoardColumn, BoardColumnEmpty } from "@/components/shared/board-column";
+import { ActiveFilterChips, FilterBlock, FiltersButton } from "@/components/shared/filters-button";
 import { ICON } from "@/lib/ui/concepts";
 import { WORK_KIND, WORK_KINDS } from "@/lib/ui/work-kinds";
 import { canActOnWorkOrder, type TallerData, type WorkOrder, type WorkOrderKind, type WorkOrderStatus } from "@/types/taller";
@@ -144,11 +145,12 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        {/* Por categoría (quien ve más de una). */}
+      {/* Categoría a la vista (quien ve más de una); responsable, proyecto y cancelados en «Filtros», como en Inspecciones. */}
+      <div className="flex items-center gap-2">
         {kinds.length > 1 && (
           <SegmentedFilter
             fill
+            className="min-w-0 sm:w-auto"
             value={typeFilter}
             onChange={setTypeFilter}
             options={[
@@ -157,42 +159,63 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
             ]}
           />
         )}
-        {/* Responsable y proyecto: lado a lado también en el teléfono. */}
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-          <Select value={personFilter} onValueChange={setPersonFilter}>
-            <SelectTrigger className="h-9 w-full min-w-0 sm:w-auto sm:min-w-44">
-              <ICON.owner className="size-3.5 shrink-0 text-muted-foreground" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{tt("all_people")}</SelectItem>
-              {assigneeOptions.map((p) => (
-                <SelectItem key={p.value} value={p.value}>
-                  {p.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={projectFilter} onValueChange={setProjectFilter}>
-            <SelectTrigger className="h-9 w-full min-w-0 sm:w-auto sm:min-w-44">
-              <ICON.project className="size-3.5 shrink-0 text-muted-foreground" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{tt("all_projects")}</SelectItem>
-              <SelectItem value="internal">{tt("internal")}</SelectItem>
-              {projectOptions.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="ml-auto">
+          <FiltersButton
+            active={(personFilter !== "all" ? 1 : 0) + (projectFilter !== "all" ? 1 : 0) + (showCancelled ? 1 : 0)}
+            label={tt("filters")}
+            clearLabel={tt("clear_filters")}
+            onClear={() => {
+              setPersonFilter("all");
+              setProjectFilter("all");
+              setShowCancelled(false);
+            }}
+          >
+            <FilterBlock label={tt("f_assignee")}>
+              <Select value={personFilter} onValueChange={setPersonFilter}>
+                <SelectTrigger className="h-9 w-full [&_[data-slot=select-value]]:flex-1">
+                  <ICON.owner className="size-3.5 shrink-0 text-muted-foreground" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{tt("all_people")}</SelectItem>
+                  {assigneeOptions.map((p) => (
+                    <SelectItem key={p.value} value={p.value}>
+                      {p.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FilterBlock>
+            <FilterBlock label={tt("f_project")}>
+              <Select value={projectFilter} onValueChange={setProjectFilter}>
+                <SelectTrigger className="h-9 w-full [&_[data-slot=select-value]]:flex-1">
+                  <ICON.project className="size-3.5 shrink-0 text-muted-foreground" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{tt("all_projects")}</SelectItem>
+                  <SelectItem value="internal">{tt("internal")}</SelectItem>
+                  {projectOptions.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FilterBlock>
+            {cancelled.length > 0 && <ShowToggle checked={showCancelled} onChange={setShowCancelled} label={`${tt("show_cancelled")} (${cancelled.length})`} />}
+          </FiltersButton>
         </div>
-        {cancelled.length > 0 && (
-          <ShowToggle checked={showCancelled} onChange={setShowCancelled} label={`${tt("show_cancelled")} (${cancelled.length})`} />
-        )}
       </div>
+      <ActiveFilterChips
+        chips={[
+          ...(personFilter !== "all" ? [{ key: "person", label: assigneeOptions.find((p) => p.value === personFilter)?.label ?? tt("f_assignee"), onClear: () => setPersonFilter("all") }] : []),
+          ...(projectFilter !== "all"
+            ? [{ key: "project", label: projectFilter === "internal" ? tt("internal") : (projectOptions.find((p) => p.id === projectFilter)?.name ?? tt("f_project")), onClear: () => setProjectFilter("all") }]
+            : []),
+          ...(showCancelled ? [{ key: "cancelled", label: tt("show_cancelled"), onClear: () => setShowCancelled(false) }] : []),
+        ]}
+      />
 
       {data.orders.length === 0 ? (
         <EmptyState size="page">

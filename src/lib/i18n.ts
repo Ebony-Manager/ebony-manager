@@ -4748,6 +4748,8 @@ export const strings = {
     status_listo: { es: "Listo", en: "Done" },
     status_cancelado: { es: "Cancelado", en: "Cancelled" },
     show_cancelled: { es: "Ver cancelados", en: "Show cancelled" },
+    filters: { es: "Filtros", en: "Filters" },
+    clear_filters: { es: "Quitar filtros", en: "Clear filters" },
     empty: { es: "Todavía no hay trabajos. Crea el primero con «Nuevo trabajo».", en: "No jobs yet. Create the first one with “New job”." },
     empty_column: { es: "Nada aquí.", en: "Nothing here." },
     no_results: { es: "Ningún trabajo coincide con los filtros.", en: "No job matches the filters." },
