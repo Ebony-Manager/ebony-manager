@@ -82,10 +82,13 @@ export async function dispatchPendingPush(): Promise<number> {
   if (!recipients?.length) return 0;
   const noticeIds = [...new Set(recipients.map((r) => r.notification_id))];
   const userIds = [...new Set(recipients.map((r) => r.user_id))];
-  const [{ data: notices, error: noticesError }, { data: subscriptions, error }] = await Promise.all([
+  const [{ data: notices, error: noticesError }, { data: subscriptions, error }, { data: admins }] = await Promise.all([
     db.from("app_notifications").select("id,type_key,title,body,href").in("id", noticeIds),
     db.from("push_subscriptions").select("id,user_id,endpoint,p256dh,auth").in("user_id", userIds),
+    db.from("profiles").select("id").in("id", userIds).eq("role", "admin"),
   ]);
+  // Los avisos para el equipo (todo el que no es admin) son obligatorios: siempre llegan al celular.
+  const isAdmin = new Set((admins ?? []).map((a) => a.id));
   if (noticesError) throw new Error(noticesError.message);
   if (error) throw new Error(error.message);
   const noticeById = new Map((notices ?? []).map((n) => [n.id, n]));
@@ -98,7 +101,9 @@ export async function dispatchPendingPush(): Promise<number> {
   for (const recipient of recipients) {
     const notice = noticeById.get(recipient.notification_id);
     if (!notice) continue;
-    const enabled = notice.type_key ? (preference.get(`${recipient.user_id}:${notice.type_key}`) ?? defaultByType.get(notice.type_key) ?? false) : false;
+    const enabled = notice.type_key
+      ? !isAdmin.has(recipient.user_id) || (preference.get(`${recipient.user_id}:${notice.type_key}`) ?? defaultByType.get(notice.type_key) ?? false)
+      : false;
     if (enabled) for (const subscription of subsByUser.get(recipient.user_id) ?? []) {
       try {
         await sendPush(

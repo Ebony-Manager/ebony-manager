@@ -13,6 +13,7 @@ export default async function MyNotificationsPage() {
       types={types.filter((type) => isAppModule(type.module) && hasModule(profile, type.module))}
       preferences={mine.preferences}
       deviceCount={mine.deviceCount}
+      locked={profile.role !== "admin"}
     />
   );
 }

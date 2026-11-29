@@ -7,6 +7,8 @@ import { getNotificationTypes, saveMyPushPreferences } from "@/services/notifica
 
 export async function saveMyPushPreferencesAction(values: Record<string, boolean>) {
   const profile = await requireProfile();
+  // Los avisos del equipo son obligatorios: solo un admin elige cuáles le llegan como push.
+  if (profile.role !== "admin") return { ok: false as const, error: "Tus avisos son obligatorios: siempre te llegan." };
   try {
     const types = await getNotificationTypes();
     const allowed = new Set(types.filter((type) => isAppModule(type.module) && hasModule(profile, type.module)).map((type) => type.key));
