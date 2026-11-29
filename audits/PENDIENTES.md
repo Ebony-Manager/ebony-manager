@@ -28,3 +28,4 @@
 - ~~17 nov · Almacén → Salidas: «Sin Stock» / «Bajo Stock» con mayúscula~~ — **hecho 17 nov** (Carlos lo pidió): pasan a
   «Sin stock» / «Bajo stock» en toda la app, y en Salidas la etiqueta va sobre la esquina de la foto para que el nombre y
   «Hay: …» queden a la misma altura en toda la fila.
+| 29 nov | `72ca56d` | **Taller por categoría** (aviso de la otra sesión): sin «Todos / Asignados a mí / Pedidos por mí»; filtro por categoría solo si ve más de una (`data.myKinds`); «Nuevo trabajo» solo con sus categorías; modo lectura (`canAct`) en la ficha y en `sample-section`; **Settings → Usuarios**: bloque «Taller: qué categorías ve» (radios + casillas) en `user-form-dialog`. Unió a mano mis cambios de Taller. | Revisado 29 nov: la unión conserva tarjeta, `BoardColumn`, «Marcar lista» con errores; pruebas OK. Pendiente: ver el bloque de Usuarios en pantalla (radios y casillas crudos, igual que el resto de ese diálogo) y meterlo en la propuesta de filtros de Taller |
