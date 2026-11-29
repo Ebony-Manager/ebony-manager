@@ -150,7 +150,7 @@ export function WorkOrderDetail({
         <div className="flex flex-wrap items-center gap-2">
           <WorkStatusBadge status={order.status} tt={tt} />
           <WorkKindChip kind={order.kind} tt={tt} />
-          {late && <OverdueBadge tt={tt} />}
+          {late && order.dueDate && <OverdueBadge dueDate={order.dueDate} tt={tt} />}
         </div>
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
@@ -177,7 +177,8 @@ export function WorkOrderDetail({
           )}
           <Info label={tt("f_due")} value={order.dueDate ? formatDateCompact(lang, order.dueDate) : "—"} />
           <Info label={tt("requested_by")} value={nameOfUser(order.requestedBy)} />
-          {order.startedAt && <Info label={tt("started")} value={when(order.startedAt)} />}
+          {/* Cuándo se pidió importa más que cuándo se empezó (eso queda en el historial). */}
+          <Info label={tt("requested_on")} value={when(order.createdAt)} />
           {order.doneAt && <Info label={tt("finished")} value={when(order.doneAt)} />}
         </dl>
 

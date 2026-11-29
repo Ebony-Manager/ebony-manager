@@ -7,6 +7,7 @@ import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
+import { daysSince } from "@/lib/ventas/opportunities";
 import { THUMB_WIDTH, photoUrl } from "@/lib/photo-url";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { BOARD_CARD_DONE, boardCardAccent } from "@/components/shared/board-column";
@@ -64,9 +65,10 @@ export function WorkKindChip({ kind, tt }: { kind: WorkOrderKind; tt: Tt }) {
   );
 }
 
-/** «Atrasado» con su ícono (tarjeta y ficha). */
-export function OverdueBadge({ tt }: { tt: Tt }) {
-  return <StatusBadge status="work_atrasado">{tt("overdue")}</StatusBadge>;
+/** «Atrasado · 3 días»: cuántos días hace que debió quedar (tarjeta y ficha). */
+export function OverdueBadge({ dueDate, tt }: { dueDate: string; tt: Tt }) {
+  const n = daysSince(dueDate, todayInPanama());
+  return <StatusBadge status="work_atrasado">{`${tt("overdue")} · ${n === 1 ? tt("days_late_1") : tt("days_late_n", { n })}`}</StatusBadge>;
 }
 
 const SAMPLE_ROWS = 4;
@@ -151,7 +153,7 @@ export function WorkOrderCard({
             {formatDateCompact(lang, order.dueDate)}
           </span>
         )}
-        {late && <OverdueBadge tt={tt} />}
+        {late && order.dueDate && <OverdueBadge dueDate={order.dueDate} tt={tt} />}
         {isSample && order.samples.length > 1 && (
           <span className="flex items-center gap-1">
             <CircleCheck className="size-3.5" />
