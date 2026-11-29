@@ -86,7 +86,10 @@ export function MobileTopBar({ pending }: { pending: PendingCounts }) {
   const title = panel ? t(lang, panel.title) : (crumbs[0] ?? "Ebony Manager");
 
   return (
-    <header className="shrink-0 border-b border-sidebar-border bg-sidebar pt-[env(safe-area-inset-top)] lg:hidden print:hidden">
+    // `sticky top-0` a propósito: desde iOS 26, la app instalada en el iPhone pone un velo borroso bajo la hora y la
+    // batería, salvo que arriba haya una barra fija (fixed/sticky), opaca y de ancho completo; entonces pinta esa zona
+    // del color de la barra. No mueve nada (la página se desplaza dentro de su propio contenedor).
+    <header className="sticky top-0 z-30 shrink-0 border-b border-sidebar-border bg-sidebar pt-[env(safe-area-inset-top)] lg:hidden print:hidden">
       <div className="flex h-12 items-center gap-2.5 px-4">
         <EbonyMark size={26} />
         <h1 className="truncate text-[15px] font-semibold text-sidebar-foreground">{title}</h1>

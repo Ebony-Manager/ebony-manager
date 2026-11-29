@@ -414,6 +414,23 @@ tr:hover > .payroll-col-hot {
   }
 }
 
+/* iOS 26+: la app instalada pone un velo borroso bajo la hora si arriba no hay una barra fija, opaca y de ancho
+   completo. En el teléfono esa barra es la de arriba (sticky); en pantallas grandes, sin barra, va esta franja. */
+.ios-top-shield {
+  display: none;
+}
+@media (display-mode: standalone) and (min-width: 1024px) {
+  .ios-top-shield {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 12px;
+    z-index: 20;
+    pointer-events: none;
+    background-color: var(--background);
+  }
+}
+
 @layer components {
   .skeleton {
     @apply animate-pulse bg-ebony-gray/50 rounded;
