@@ -73,6 +73,12 @@ export async function GET(request: Request) {
     await step("compras_atrasadas", async () => `${await ensureOverduePurchaseNotices()} avisos nuevos`);
     // Un aviso por herramienta vencida (no se repite); el token es el mismo del resumen.
     await step("herramientas_vencidas", () => rpcOk(anon.rpc("inventory_tool_overdue_notices", { p_token: secret! })));
+    // Taller: recordatorio diario al pintor de las solicitudes de muestras que todavía no empieza.
+    await step("muestras_sin_empezar", async () => {
+      const { data, error } = await anon.rpc("taller_not_started_notices", { p_token: secret! });
+      if (error) throw new Error(error.message);
+      return `${data ?? 0} recordatorios`;
+    });
     // Los lunes: el seguimiento semanal de cotizaciones a quienes tienen Cotización (la función decide si es lunes).
     await step("seguimiento_ventas", () => rpcOk(anon.rpc("sales_weekly_follow_up", { p_token: secret! })));
     // Feriados de feriados.io (lo nuevo o cambiado queda por confirmar y avisa al admin).

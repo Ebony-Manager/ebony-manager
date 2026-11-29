@@ -3850,6 +3850,10 @@ export type Database = {
         Args: { p_id: string | null; p_item: string; p_location: string | null; p_name: string; p_code: string | null; p_family: string | null; p_sample: string | null }
         Returns: string
       }
+      taller_not_started_notices: {
+        Args: { p_token: string }
+        Returns: number
+      }
       taller_user_names: {
         Args: { p_ids: string[] }
         Returns: { user_id: string; name: string | null }[]
