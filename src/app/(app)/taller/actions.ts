@@ -81,6 +81,11 @@ export async function setWorkOrderStatusAction(id: string, status: WorkOrderStat
   if (!WORK_ORDER_STATUSES.includes(status)) return { ok: false, error: "Estado inválido." };
   // Ya no se cancela: lo que no va lo borra quien lo pidió o un admin (así nadie lo cancela por error y se pierde).
   if (status === "cancelado") return { ok: false, error: "Los trabajos ya no se cancelan: quien lo pidió o un administrador lo puede borrar." };
+  // Una solicitud de muestras queda lista sola cuando lo están todas sus muestras (cada una se marca en su tarjeta).
+  if (status === "listo" || status === "por_hacer") {
+    const info = await taller.getWorkOrderFolderInfo(id).catch(() => null);
+    if (info?.kind === "muestra" && status === "listo") return { ok: false, error: "Marca lista cada muestra: la solicitud queda lista sola cuando lo están todas." };
+  }
   const res = await run(async () => {
     await taller.setWorkOrderStatus(id, status);
     return null;
@@ -212,7 +217,7 @@ export async function saveSampleRequestAction(
   input: taller.SampleRequestInput,
   previous?: { projectId: string | null; contractorId: string | null },
 ): Promise<Result<{ id: string; newSampleIds: string[]; emailWarning: string | null }>> {
-  await requireModule("taller");
+  const profile = await requireModule("taller");
   const samples = input.samples
     .map((x) => ({ ...x, name: x.name.trim() }))
     .filter((x) => x.name);
@@ -228,6 +233,13 @@ export async function saveSampleRequestAction(
     notes: input.notes?.trim() || null,
     samples,
   };
+  if (id) {
+    // Quitar muestras al editar: solo quien la pidió o un admin (igual que borrar).
+    const keep = new Set(samples.map((x) => x.id).filter(Boolean));
+    const removing = (await taller.getSampleIds(id)).some((x) => !keep.has(x));
+    if (removing && profile.role !== "admin" && (await taller.getWorkOrderRequester(id)) !== profile.id)
+      return { ok: false, error: "Solo quien pidió las muestras o un administrador puede quitar una muestra." };
+  }
   const res = await run(async () => {
     if (id) return { id, newSampleIds: await taller.updateSampleRequest(id, clean) };
     const created = await taller.createSampleRequest(clean);
@@ -239,6 +251,34 @@ export async function saveSampleRequestAction(
   const emailWarning = notify ? await emailPainter(res.data.id) : null;
   revalidate([clean.projectId, previous?.projectId]);
   return { ok: true, data: { ...res.data, emailWarning } };
+}
+
+/** El pintor marca lista una muestra (con su foto y, si es de paleta, su código) o la reabre. */
+export async function setSampleStatusAction(sampleId: string, status: "por_hacer" | "listo", projectId: string | null): Promise<Result> {
+  await requireModule("taller");
+  if (status !== "por_hacer" && status !== "listo") return { ok: false, error: "Estado inválido." };
+  const res = await run(async () => {
+    await taller.setSampleStatus(sampleId, status);
+    return null;
+  });
+  if (res.ok) revalidate([projectId]);
+  return res;
+}
+
+/** Quitar una muestra de su solicitud: solo quien la pidió o un admin, y si quedan otras (si no, se borra el trabajo). */
+export async function deleteSampleAction(sampleId: string, projectId: string | null): Promise<Result> {
+  const profile = await requireModule("taller");
+  const owner = await taller.getSampleOwner(sampleId);
+  if (!owner) return { ok: false, error: "Esa muestra ya no existe." };
+  if (profile.role !== "admin" && owner.requestedBy !== profile.id) return { ok: false, error: "Solo quien pidió la muestra o un administrador la puede quitar." };
+  if (owner.count <= 1) return { ok: false, error: "Es la única muestra de la solicitud: borra el trabajo completo." };
+  const res = await run(async () => {
+    const files = await taller.deleteSample(sampleId);
+    if (driveEnabled()) await Promise.all(files.map((f) => trashItem(f).catch(() => undefined)));
+    return null;
+  });
+  if (res.ok) revalidate([projectId]);
+  return res;
 }
 
 export async function setSampleCodeAction(sampleId: string, code: string, projectId: string | null): Promise<Result> {

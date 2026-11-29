@@ -13,7 +13,7 @@ import { LoadingBlock } from "@/components/shared/loading-block";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { WORK_ORDER_FILE_MAX, type TallerPainter, type TallerPerson, type VeneerType, type WorkOrder, type WorkOrderEvent, type WorkOrderStatus } from "@/types/taller";
 import { deleteWorkOrderAction, getWorkOrderEventsAction, removeWorkOrderFileAction, setWorkOrderStatusAction } from "./actions";
-import { SampleSection, sampleReady } from "./sample-section";
+import { SampleSection, samplesDone } from "./sample-section";
 import { PainterAvatar, PersonAvatar, WorkStatusBadge, formatSize, isOverdue, statusLabel, uploadWorkOrderFiles, useTt } from "./shared";
 
 /**
@@ -63,8 +63,7 @@ export function WorkOrderDetail({
   const person = people.find((p) => p.employeeId === order.assigneeId);
   const painter = painters.find((p) => p.contractorId === order.assigneeContractorId);
   const ownFiles = order.files.filter((f) => !f.sampleId);
-  // Una muestra solo se marca lista con su foto terminada (y el código oficial si es de paleta).
-  const blocked = isSample && order.status === "en_proceso" && !sampleReady(order);
+  const canDelete = isAdmin || order.requestedBy === meUserId;
   const nameOfUser = (userId: string | null, actorName?: string | null) =>
     actorName ?? (userId ? people.find((p) => p.userId === userId)?.name : undefined) ?? tt("someone");
   const late = isOverdue(order);
@@ -124,9 +123,12 @@ export function WorkOrderDetail({
     }
   };
 
-  // El paso siguiente, en grande.
+  // El paso siguiente, en grande. Las muestras se marcan listas una por una (la solicitud queda lista sola), así
+  // que para una solicitud de muestras solo está «Empezar».
   const next =
-    order.status === "por_hacer"
+    isSample && order.status !== "por_hacer"
+      ? null
+      : order.status === "por_hacer"
       ? { label: tt("start"), icon: Play, to: "en_proceso" as const }
       : order.status === "en_proceso"
         ? { label: tt("finish"), icon: CheckCircle2, to: "listo" as const }
@@ -177,17 +179,16 @@ export function WorkOrderDetail({
 
         {order.notes && <p className="whitespace-pre-wrap rounded-lg bg-muted/40 p-3 text-sm text-foreground">{order.notes}</p>}
 
-        {order.status !== "cancelado" && (
-          <Button size="lg" className="w-full" disabled={busy || blocked} onClick={() => void setStatus(next.to)} variant={order.status === "listo" ? "outline" : "default"}>
+        {next && order.status !== "cancelado" && (
+          <Button size="lg" className="w-full" disabled={busy} onClick={() => void setStatus(next.to)} variant={order.status === "listo" ? "outline" : "default"}>
             <next.icon className="size-4" />
             {next.label}
           </Button>
         )}
-        {blocked && <p className="-mt-2 text-center text-xs text-muted-foreground">{tt("finish_blocked")}</p>}
 
         {isSample && (
-          <FormSection icon={Palette} title={tt("samples")}>
-            <SampleSection order={order} veneers={veneers} tt={tt} busy={busy} setBusy={setBusy} />
+          <FormSection icon={Palette} title={`${tt("samples")} · ${tt("samples_done", { done: samplesDone(order), n: order.samples.length })}`}>
+            <SampleSection order={order} veneers={veneers} tt={tt} busy={busy} setBusy={setBusy} canRemove={canDelete} />
           </FormSection>
         )}
 
@@ -267,7 +268,7 @@ export function WorkOrderDetail({
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
           {/* Borrar es para siempre (historial, muestras, fotos): solo un admin o quien lo pidió. Los demás lo cancelan. */}
-          {isAdmin || order.requestedBy === meUserId ? (
+          {canDelete ? (
             <ConfirmButton className="text-muted-foreground" label={tt("delete")} confirmLabel={tt("confirm_delete")} disabled={busy} onConfirm={() => void remove()} />
           ) : (
             <span />

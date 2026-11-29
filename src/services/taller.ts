@@ -10,7 +10,7 @@ import type { PaintSample, PaintSampleKind, TallerPainter, TallerPerson, TallerP
  */
 
 const ORDER_SELECT =
-  "*, work_order_files(id, drive_file_id, name, mime_type, size_bytes, created_at, sample_id, role), paint_samples(id, name, kind, veneer_type_id, official_code, sort_order)";
+  "*, work_order_files(id, drive_file_id, name, mime_type, size_bytes, created_at, sample_id, role), paint_samples(id, name, kind, veneer_type_id, official_code, sort_order, status, done_at)";
 
 type OrderRow = {
   id: string;
@@ -27,7 +27,7 @@ type OrderRow = {
   notes: string | null;
   created_at: string;
   work_order_files: { id: string; drive_file_id: string; name: string; mime_type: string | null; size_bytes: number | null; created_at: string; sample_id: string | null; role: string }[] | null;
-  paint_samples: { id: string; name: string; kind: string; veneer_type_id: string | null; official_code: string | null; sort_order: number }[] | null;
+  paint_samples: { id: string; name: string; kind: string; veneer_type_id: string | null; official_code: string | null; sort_order: number; status?: string; done_at?: string | null }[] | null;
 };
 
 function mapOrder(r: OrderRow): WorkOrder {
@@ -59,7 +59,16 @@ function mapOrder(r: OrderRow): WorkOrder {
       }))
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     samples: (r.paint_samples ?? [])
-      .map((x) => ({ id: x.id, name: x.name, kind: x.kind as PaintSampleKind, veneerTypeId: x.veneer_type_id, officialCode: x.official_code, sortOrder: x.sort_order }))
+      .map((x) => ({
+        id: x.id,
+        name: x.name,
+        kind: x.kind as PaintSampleKind,
+        veneerTypeId: x.veneer_type_id,
+        officialCode: x.official_code,
+        sortOrder: x.sort_order,
+        status: (x.status === "listo" ? "listo" : "por_hacer") as PaintSample["status"],
+        doneAt: x.done_at ?? null,
+      }))
       .sort((a, b) => a.sortOrder - b.sortOrder),
   };
 }
@@ -168,6 +177,39 @@ export async function setWorkOrderStatus(id: string, status: WorkOrderStatus): P
 }
 
 /** Borra el trabajo; devuelve los archivos que tenía (para mandarlos a la papelera de Drive). */
+/** Marca una muestra lista (la base exige su foto y, si es de paleta, su código) o la reabre. La solicitud sigue sola. */
+export async function setSampleStatus(sampleId: string, status: PaintSample["status"]): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("paint_samples").update({ status }).eq("id", sampleId);
+  if (error) throw new Error(error.message);
+}
+
+/** La solicitud de una muestra, quién la pidió y cuántas muestras tiene (para saber si se puede quitar). */
+export async function getSampleOwner(sampleId: string): Promise<{ workOrderId: string; requestedBy: string | null; count: number } | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("paint_samples").select("work_order_id, work_orders(requested_by)").eq("id", sampleId).maybeSingle();
+  if (!data) return null;
+  const { count } = await supabase.from("paint_samples").select("id", { count: "exact", head: true }).eq("work_order_id", data.work_order_id);
+  const wo = data.work_orders as unknown as { requested_by: string | null } | null;
+  return { workOrderId: data.work_order_id, requestedBy: wo?.requested_by ?? null, count: count ?? 0 };
+}
+
+/** Quita una muestra de su solicitud; devuelve sus archivos (para la papelera de Drive). */
+export async function deleteSample(sampleId: string): Promise<string[]> {
+  const supabase = await createClient();
+  const { data: files } = await supabase.from("work_order_files").select("drive_file_id").eq("sample_id", sampleId);
+  const { error } = await supabase.from("paint_samples").delete().eq("id", sampleId);
+  if (error) throw new Error(error.message);
+  return (files ?? []).map((f) => f.drive_file_id);
+}
+
+/** Las muestras que tiene hoy una solicitud. */
+export async function getSampleIds(workOrderId: string): Promise<string[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("paint_samples").select("id").eq("work_order_id", workOrderId);
+  return (data ?? []).map((r) => r.id);
+}
+
 /** Quién pidió el trabajo (para saber quién lo puede borrar). */
 export async function getWorkOrderRequester(id: string): Promise<string | null> {
   const supabase = await createClient();

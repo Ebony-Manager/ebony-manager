@@ -96,7 +96,11 @@ export function WorkOrderCard({
         {isSample && order.samples.length > 0 && (
           <span className="flex items-center gap-1">
             <Palette className="size-3.5" />
-            {order.samples.length === 1 ? tt("samples_1") : tt("samples_n", { n: order.samples.length })}
+            {order.status === "por_hacer" || order.status === "listo"
+              ? order.samples.length === 1
+                ? tt("samples_1")
+                : tt("samples_n", { n: order.samples.length })
+              : tt("samples_done", { done: order.samples.filter((x) => x.status === "listo").length, n: order.samples.length })}
           </span>
         )}
         {!isSample && order.files.length > 0 && (

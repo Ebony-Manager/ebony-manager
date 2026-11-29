@@ -3767,9 +3767,9 @@ export type Database = {
         Relationships: []
       }
       paint_samples: {
-        Row: { created_at: string; id: string; kind: string; name: string; official_code: string | null; sort_order: number; updated_at: string; veneer_type_id: string | null; work_order_id: string }
-        Insert: { created_at?: string; id?: string; kind: string; name: string; official_code?: string | null; sort_order?: number; updated_at?: string; veneer_type_id?: string | null; work_order_id: string }
-        Update: { created_at?: string; id?: string; kind?: string; name?: string; official_code?: string | null; sort_order?: number; updated_at?: string; veneer_type_id?: string | null; work_order_id?: string }
+        Row: { created_at: string; id: string; kind: string; name: string; official_code: string | null; sort_order: number; status: string; done_at: string | null; updated_at: string; veneer_type_id: string | null; work_order_id: string }
+        Insert: { created_at?: string; id?: string; kind: string; name: string; official_code?: string | null; sort_order?: number; status?: string; done_at?: string | null; updated_at?: string; veneer_type_id?: string | null; work_order_id: string }
+        Update: { created_at?: string; id?: string; kind?: string; name?: string; official_code?: string | null; sort_order?: number; status?: string; done_at?: string | null; updated_at?: string; veneer_type_id?: string | null; work_order_id?: string }
         Relationships: []
       }
       veneer_types: {

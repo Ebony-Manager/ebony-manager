@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Camera, Check, X } from "lucide-react";
+import { Camera, CheckCircle2, RotateCcw, Trash2, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmButton } from "@/components/shared/confirm-button";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { needsOfficialCode, type PaintSample, type VeneerType, type WorkOrder, type WorkOrderFile } from "@/types/taller";
-import { removeWorkOrderFileAction, setSampleCodeAction } from "./actions";
+import { deleteSampleAction, removeWorkOrderFileAction, setSampleCodeAction, setSampleStatusAction } from "./actions";
 import { driveFile, driveThumb, uploadWorkOrderFiles, type Tt } from "./shared";
 
 /** Qué le falta a una muestra para quedar lista (vacío = completa). */
@@ -19,17 +20,44 @@ export function sampleMissing(order: WorkOrder, s: PaintSample): ("photo" | "cod
   return out;
 }
 
-export const sampleReady = (order: WorkOrder) => order.samples.every((s) => sampleMissing(order, s).length === 0);
+/** Cuántas muestras de la solicitud están listas. */
+export const samplesDone = (order: WorkOrder) => order.samples.filter((s) => s.status === "listo").length;
 
 /**
- * Las muestras de una solicitud en su ficha: cada una con su tipo, sus fotos de referencia y lo que entrega el pintor
- * (la foto terminada y, si es de paleta, el código oficial). Lo puede llenar el pintor o cualquiera con Taller.
+ * Las muestras de una solicitud en su ficha (como los ítems de un proyecto): cada una con su tipo, sus fotos de
+ * referencia, lo que entrega el pintor (la foto terminada y, si es de paleta, el código oficial) y su propio estado.
+ * Se marca lista una por una; una muestra lista ya se puede aprobar en Diseño. La solicitud queda lista sola.
  */
-export function SampleSection({ order, veneers, tt, busy, setBusy }: { order: WorkOrder; veneers: VeneerType[]; tt: Tt; busy: boolean; setBusy: (b: boolean) => void }) {
+export function SampleSection({
+  order,
+  veneers,
+  tt,
+  busy,
+  setBusy,
+  canRemove,
+}: {
+  order: WorkOrder;
+  veneers: VeneerType[];
+  tt: Tt;
+  busy: boolean;
+  setBusy: (b: boolean) => void;
+  /** Quien pidió la solicitud o un admin: puede quitar una muestra (si quedan otras). */
+  canRemove: boolean;
+}) {
   return (
     <div className="flex flex-col gap-3">
       {order.samples.map((s, i) => (
-        <SampleCard key={s.id} index={i + 1} order={order} sample={s} veneers={veneers} tt={tt} busy={busy} setBusy={setBusy} />
+        <SampleCard
+          key={s.id}
+          index={i + 1}
+          order={order}
+          sample={s}
+          veneers={veneers}
+          tt={tt}
+          busy={busy}
+          setBusy={setBusy}
+          canRemove={canRemove && order.samples.length > 1}
+        />
       ))}
     </div>
   );
@@ -43,6 +71,7 @@ function SampleCard({
   tt,
   busy,
   setBusy,
+  canRemove,
 }: {
   index: number;
   order: WorkOrder;
@@ -51,6 +80,7 @@ function SampleCard({
   tt: Tt;
   busy: boolean;
   setBusy: (b: boolean) => void;
+  canRemove: boolean;
 }) {
   const [code, setCode] = React.useState(sample.officialCode ?? "");
   const fileRef = React.useRef<HTMLInputElement>(null);
@@ -60,6 +90,7 @@ function SampleCard({
   const refs = order.files.filter((f) => f.sampleId === sample.id && f.role === "referencia");
   const results = order.files.filter((f) => f.sampleId === sample.id && f.role === "resultado");
   const missing = sampleMissing(order, sample);
+  const done = sample.status === "listo";
   const veneer = sample.kind === "chapilla" ? veneers.find((v) => v.id === sample.veneerTypeId)?.name : null;
   const wantsCode = needsOfficialCode(sample.kind);
   const codeDirty = code.trim() !== (sample.officialCode ?? "");
@@ -83,6 +114,22 @@ function SampleCard({
     if (up.done > 0) toast.success(tt("uploaded"));
   }
 
+  async function setStatus(status: "por_hacer" | "listo") {
+    setBusy(true);
+    const res = await setSampleStatusAction(sample.id, status, order.projectId);
+    setBusy(false);
+    if (!res.ok) return void toast.error(res.error);
+    toast.success(status === "listo" ? tt("sample_marked_done") : tt("sample_reopened"));
+  }
+
+  async function removeSample() {
+    setBusy(true);
+    const res = await deleteSampleAction(sample.id, order.projectId);
+    setBusy(false);
+    if (!res.ok) return void toast.error(res.error);
+    toast.success(tt("sample_removed"));
+  }
+
   async function removeFile(f: WorkOrderFile) {
     setBusy(true);
     const res = await removeWorkOrderFileAction(f.id, order.projectId);
@@ -100,15 +147,7 @@ function SampleCard({
           </p>
           <p className="text-xs text-muted-foreground">{[tt(`sk_${sample.kind}`), veneer].filter(Boolean).join(" · ")}</p>
         </div>
-        {missing.length === 0 ? (
-          <Check className="size-4 shrink-0 text-primary" aria-label={tt("status_listo")} />
-        ) : (
-          order.status !== "cancelado" && (
-            <span className="shrink-0 text-right text-xs text-muted-foreground">
-              {tt("sample_pending", { what: missing.map((m) => (m === "photo" ? tt("missing_photo") : tt("missing_code"))).join(", ") })}
-            </span>
-          )
-        )}
+        <StatusBadge status={done ? "work_listo" : "work_por_hacer"}>{done ? tt("sample_done") : tt("status_por_hacer")}</StatusBadge>
       </div>
 
       {refs.length > 0 && (
@@ -168,6 +207,33 @@ function SampleCard({
           </div>
         </div>
       )}
+
+      {/* Su estado: lista con la foto (y el código si es de paleta). Una muestra lista ya se puede aprobar en Diseño. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+        {canRemove ? (
+          <ConfirmButton icon={Trash2} className="text-muted-foreground" label={tt("remove_sample")} confirmLabel={tt("confirm_remove")} disabled={busy} onConfirm={() => void removeSample()} />
+        ) : (
+          <span />
+        )}
+        {done ? (
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => void setStatus("por_hacer")}>
+            <RotateCcw className="size-3.5" />
+            {tt("reopen")}
+          </Button>
+        ) : (
+          <div className="flex flex-col items-end gap-1">
+            <Button size="sm" disabled={busy || missing.length > 0} onClick={() => void setStatus("listo")}>
+              <CheckCircle2 className="size-3.5" />
+              {tt("sample_mark_done")}
+            </Button>
+            {missing.length > 0 && (
+              <span className="text-right text-xs text-muted-foreground">
+                {tt("sample_pending", { what: missing.map((m) => (m === "photo" ? tt("missing_photo") : tt("missing_code"))).join(", ") })}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

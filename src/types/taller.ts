@@ -31,6 +31,9 @@ export interface PaintSample {
   veneerTypeId: string | null;
   officialCode: string | null;
   sortOrder: number;
+  /** Cada muestra tiene su estado: la solicitud pasa sola a lista cuando lo están todas. */
+  status: "por_hacer" | "listo";
+  doneAt: string | null;
 }
 
 export interface VeneerType {
