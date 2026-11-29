@@ -10,7 +10,7 @@ import { ConfirmButton } from "@/components/shared/confirm-button";
 import { Field } from "@/components/shared/field";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { needsOfficialCode, type PaintSample, type VeneerType, type WorkOrder, type WorkOrderFile } from "@/types/taller";
+import { isMatchSample, needsColorCode, type PaintSample, type VeneerType, type WorkOrder, type WorkOrderFile } from "@/types/taller";
 import { deleteSampleAction, removeWorkOrderFileAction, setSampleCodeAction, setSampleStatusAction } from "./actions";
 import { driveFile, driveThumb, uploadWorkOrderFiles, type Tt } from "./shared";
 
@@ -91,12 +91,13 @@ function SampleCard({
   const results = order.files.filter((f) => f.sampleId === sample.id && f.role === "resultado");
   const done = sample.status === "listo";
   const veneer = sample.kind === "chapilla" ? veneers.find((v) => v.id === sample.veneerTypeId)?.name : null;
-  const wantsCode = needsOfficialCode(sample.kind);
+  const wantsCode = needsColorCode(sample.kind);
+  const matchCode = isMatchSample(sample.kind);
   const codeDirty = code.trim() !== (sample.officialCode ?? "");
   // «Marcar lista» siempre se puede tocar: si falta algo, se marca en rojo justo eso (y se quita al completarlo).
   const [tried, setTried] = React.useState(false);
   const photoError = tried && results.length === 0 ? tt("err_result_photo") : undefined;
-  const codeError = tried && wantsCode && !code.trim() ? tt("err_official_code") : undefined;
+  const codeError = tried && wantsCode && !code.trim() ? tt(matchCode ? "err_match_code" : "err_official_code") : undefined;
 
   async function markDone() {
     if (results.length === 0 || (wantsCode && !code.trim())) return void setTried(true);
@@ -208,12 +209,12 @@ function SampleCard({
       </Field>
 
       {wantsCode && (
-        <Field label={tt("official_code")} required={!done} error={codeError}>
+        <Field label={tt(matchCode ? "match_code" : "official_code")} required={!done} error={codeError} hint={matchCode ? tt("match_code_hint") : undefined}>
           <div className="flex gap-2">
             <Input
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder={tt("official_code_ph")}
+              placeholder={tt(matchCode ? "match_code_ph" : "official_code_ph")}
               className="h-9"
               readOnly={!canAct}
               onKeyDown={(e) => {

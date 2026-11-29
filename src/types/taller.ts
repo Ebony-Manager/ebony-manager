@@ -23,6 +23,8 @@ export const PAINT_SAMPLE_KINDS: readonly PaintSampleKind[] = ["sherwin_williams
 export const isMatchSample = (k: PaintSampleKind) => k === "igualar";
 /** Las de paleta piden el código oficial del proveedor para quedar listas. */
 export const needsOfficialCode = (k: PaintSampleKind) => k === "sherwin_williams" || k === "benjamin_moore";
+/** Lleva código para quedar lista: las de paleta (el oficial) y las de igualar (el que dio la tienda al sacar el color). */
+export const needsColorCode = (k: PaintSampleKind) => needsOfficialCode(k) || isMatchSample(k);
 
 export interface PaintSample {
   id: string;
