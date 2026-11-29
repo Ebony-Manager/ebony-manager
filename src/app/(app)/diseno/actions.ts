@@ -6,7 +6,8 @@ import { revalidatePath } from "next/cache";
 import { requireAnyModule } from "@/lib/auth/dal";
 import { driveEnabled, ensureSubfolders, getItem as getDriveItem, startUpload, trashItem } from "@/lib/google/drive";
 import * as diseno from "@/services/diseno";
-import { ITEM_FILE_MAX, type ItemEvent, type ItemFileKind, type ItemStage } from "@/types/diseno";
+import { ITEM_FILE_MAX, type ItemColor, type ItemEvent, type ItemFileKind, type ItemStage, type KnownColor } from "@/types/diseno";
+import { CODE_EXAMPLE, COLOR_FAMILIES, normalizeColorCode, type ColorFamily } from "@/lib/colores/codes";
 import { tidyCase } from "@/lib/diseno/text";
 import { STEP_FILE, STEP_FROM, STEP_TO, fileAction, fileRound, hasStepFile, type FileStep } from "@/lib/diseno/steps";
 import { ensureProjectFolderAction } from "@/app/(app)/drive-actions";
@@ -60,6 +61,39 @@ export async function updateItemAction(
   });
   if (res.ok) revalidate(projectId);
   return res;
+}
+
+/**
+ * Pone el color oficial del ítem (o lo quita con null). Un color nuevo llega con su tipo y el código se guarda en
+ * su formato (ver lib/colores/codes.ts); si no cuadra, no se guarda.
+ */
+export async function setItemColorAction(id: string, projectId: string, color: ItemColor | null): Promise<Result> {
+  await access();
+  let clean: ItemColor | null = null;
+  if (color) {
+    const name = color.name.trim();
+    if (!name) return { ok: false, error: "Escribe el nombre del color." };
+    const family = (COLOR_FAMILIES as readonly string[]).includes(color.family ?? "") ? (color.family as ColorFamily) : null;
+    let code = color.code?.trim() || null;
+    if (family && code) {
+      const norm = normalizeColorCode(family, code);
+      if (norm === null) return { ok: false, error: `El código «${code}» no tiene el formato de ese tipo (ej. ${CODE_EXAMPLE[family]}).` };
+      code = norm || null;
+    }
+    clean = { name, code, family };
+  }
+  const res = await run(async () => {
+    await diseno.setItemColor(id, clean);
+    return null;
+  });
+  if (res.ok) revalidate(projectId);
+  return res;
+}
+
+/** Los colores ya usados, para escoger. */
+export async function getKnownColorsAction(): Promise<Result<KnownColor[]>> {
+  await access();
+  return run(() => diseno.getKnownColors());
 }
 
 /** Asigna la diseñadora a uno o varios ítems del proyecto (un ítem o un área entera); null = sin asignar. */

@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
 
 type ItemUpdate = Database["public"]["Tables"]["project_items"]["Update"];
-import type { BoardItem, DesignerOption, ItemEvent, ItemFile, ItemFileKind, ItemStage, ProjectItem } from "@/types/diseno";
+import type { BoardItem, DesignerOption, ItemEvent, ItemFile, ItemFileKind, ItemStage, ProjectItem, ItemColor, KnownColor } from "@/types/diseno";
 
 /**
  * Diseño · los ítems de cada proyecto y sus etapas. Permiso Diseño, Proyectos o Contratistas (la RLS lo exige
@@ -23,6 +23,9 @@ type ItemRow = {
   stage: string;
   stage_since: string;
   needs_paint?: boolean;
+  color_name?: string | null;
+  color_code?: string | null;
+  color_family?: string | null;
   round: number;
   area_not_ready: boolean;
   waiting_client: boolean;
@@ -47,6 +50,7 @@ function mapItem(r: ItemRow): ProjectItem {
     round: r.round,
     areaNotReady: r.area_not_ready,
     needsPaint: r.needs_paint ?? true,
+    color: r.color_name ? { name: r.color_name, code: r.color_code ?? null, family: r.color_family ?? null } : null,
     waitingClient: r.waiting_client ?? false,
     blockId: r.block_id ?? null,
     nextVisit: r.next_visit,
@@ -154,6 +158,24 @@ export async function updateItem(id: string, patch: Partial<ItemInput> & { waiti
   if (patch.designerId !== undefined) row.designer_id = patch.designerId;
   const { error } = await supabase.from("project_items").update(row).eq("id", id);
   if (error) throw new Error(error.message);
+}
+
+/** Pone (o quita, con null) el color oficial del ítem; sus órdenes en curso lo toman solas (trigger). */
+export async function setItemColor(id: string, color: ItemColor | null): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("project_items")
+    .update({ color_name: color?.name.trim() || null, color_code: color?.code?.trim() || null, color_family: color?.family ?? null })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+/** Los colores ya usados (ítems y muestras de pintura), los más usados primero. */
+export async function getKnownColors(): Promise<KnownColor[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("known_colors");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((c) => ({ name: c.name, code: c.code, family: c.family, projects: c.projects, fromSamples: c.from_samples }));
 }
 
 /** Asigna (o quita, con null) la diseñadora de varios ítems a la vez: un área entera. */

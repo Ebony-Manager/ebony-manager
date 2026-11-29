@@ -30,6 +30,8 @@ export interface OrderItem {
   color: string | null;
   /** Lleva pintura (del ítem): sin pintura no se le pide color. */
   needsPaint: boolean;
+  /** El color oficial del ítem (se elige en el ítem o aquí; manda sobre `color`). */
+  itemColor: { name: string; code: string | null; family: string | null } | null;
   /** Hoja de medidas y presentación aprobada del ítem (vienen solas). */
   files: { driveFileId: string; name: string; kind: "medidas" | "aprobada" }[];
 }

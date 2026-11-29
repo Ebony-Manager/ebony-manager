@@ -21,6 +21,19 @@ export interface ItemFile {
   createdAt: string;
 }
 
+/** Un color de pintura: nombre, código en su formato y tipo (ver lib/colores/codes.ts). */
+export interface ItemColor {
+  name: string;
+  code: string | null;
+  family: string | null;
+}
+
+/** Un color ya usado, para escoger (de otros ítems o de las muestras de pintura). */
+export interface KnownColor extends ItemColor {
+  projects: number;
+  fromSamples: boolean;
+}
+
 export interface ProjectItem {
   id: string;
   projectId: string;
@@ -34,6 +47,8 @@ export interface ProjectItem {
   areaNotReady: boolean;
   /** Lleva pintura: se calcula de la cotización (acabado pintado o poliuretano/lacado); se corrige a mano. */
   needsPaint: boolean;
+  /** El color oficial del ítem (lo que se pinta): null = por definir. */
+  color: ItemColor | null;
   /** Esperando respuesta del cliente (no cuenta como atraso). */
   waitingClient: boolean;
   /** Bloque de trabajo: ítems que se avanzaron juntos (null = solo; en Por medir el bloque es el área). */

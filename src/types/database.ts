@@ -3695,9 +3695,9 @@ export type Database = {
         Relationships: []
       }
       project_items: {
-        Row: { area: string; area_not_ready: boolean; waiting_client: boolean; block_id: string | null; created_at: string; created_by: string | null; designer_id: string | null; id: string; kind: string; name: string; needs_paint: boolean; next_visit: string | null; notes: string | null; project_id: string; quote_section_id: string | null; round: number; sort_order: number; stage: string; stage_since: string; updated_at: string }
-        Insert: { area?: string; area_not_ready?: boolean; waiting_client?: boolean; block_id?: string | null; created_at?: string; created_by?: string | null; designer_id?: string | null; id?: string; kind?: string; name: string; needs_paint?: boolean; next_visit?: string | null; notes?: string | null; project_id: string; quote_section_id?: string | null; round?: number; sort_order?: number; stage?: string; stage_since?: string; updated_at?: string }
-        Update: { area?: string; area_not_ready?: boolean; waiting_client?: boolean; block_id?: string | null; created_at?: string; created_by?: string | null; designer_id?: string | null; id?: string; kind?: string; name?: string; needs_paint?: boolean; next_visit?: string | null; notes?: string | null; project_id?: string; quote_section_id?: string | null; round?: number; sort_order?: number; stage?: string; stage_since?: string; updated_at?: string }
+        Row: { area: string; area_not_ready: boolean; color_name: string | null; color_code: string | null; color_family: string | null; waiting_client: boolean; block_id: string | null; created_at: string; created_by: string | null; designer_id: string | null; id: string; kind: string; name: string; needs_paint: boolean; next_visit: string | null; notes: string | null; project_id: string; quote_section_id: string | null; round: number; sort_order: number; stage: string; stage_since: string; updated_at: string }
+        Insert: { area?: string; area_not_ready?: boolean; color_name?: string | null; color_code?: string | null; color_family?: string | null; waiting_client?: boolean; block_id?: string | null; created_at?: string; created_by?: string | null; designer_id?: string | null; id?: string; kind?: string; name: string; needs_paint?: boolean; next_visit?: string | null; notes?: string | null; project_id: string; quote_section_id?: string | null; round?: number; sort_order?: number; stage?: string; stage_since?: string; updated_at?: string }
+        Update: { area?: string; area_not_ready?: boolean; color_name?: string | null; color_code?: string | null; color_family?: string | null; waiting_client?: boolean; block_id?: string | null; created_at?: string; created_by?: string | null; designer_id?: string | null; id?: string; kind?: string; name?: string; needs_paint?: boolean; next_visit?: string | null; notes?: string | null; project_id?: string; quote_section_id?: string | null; round?: number; sort_order?: number; stage?: string; stage_since?: string; updated_at?: string }
         Relationships: [
           { foreignKeyName: "project_items_project_id_fkey"; columns: ["project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] },
         ]
@@ -3833,6 +3833,10 @@ export type Database = {
       purchase_line_destinations: {
         Args: Record<string, never>
         Returns: { line_id: string; for_project: boolean; project_id: string | null; project_name: string | null; photo_path: string | null; notes: string | null; requested_by: string | null; attachment_path: string | null; attachment_name: string | null }[]
+      }
+      known_colors: {
+        Args: Record<string, never>
+        Returns: { name: string; code: string | null; family: string | null; projects: number; from_samples: boolean }[]
       }
       set_request_attachment: {
         Args: { p_id: string; p_path: string | null; p_name: string | null }

@@ -17,8 +17,10 @@ import { LoadingBlock } from "@/components/shared/loading-block";
 import { useDiscardGuard, useFormBaseline } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { ICON } from "@/lib/ui/concepts";
-import type { DesignerOption, ItemEvent, ItemFile, ProjectItem } from "@/types/diseno";
-import { advanceItemAction, assignItemsAction, deleteItemAction, getItemEventsAction, removeItemFileAction, updateItemAction } from "./actions";
+import type { DesignerOption, ItemColor, ItemEvent, ItemFile, ProjectItem } from "@/types/diseno";
+import { colorLabel } from "@/lib/colores/codes";
+import { ColorPicker } from "./color-picker";
+import { advanceItemAction, assignItemsAction, deleteItemAction, getItemEventsAction, removeItemFileAction, setItemColorAction, updateItemAction } from "./actions";
 import { DesignerSelect, ItemStageBadge, daysInStage, daysLabel, driveFile, isLate, stageLabel, useTd } from "./shared";
 import { StagePanel } from "./stage-panel";
 import { STAGE_STEP, fileAction } from "@/lib/diseno/steps";
@@ -63,6 +65,7 @@ export function ItemDialog({
 }) {
   const { lang, td } = useTd();
   const [busy, setBusy] = React.useState(false);
+  const [pickingColor, setPickingColor] = React.useState(false);
   const [events, setEvents] = React.useState<ItemEvent[] | null>(null);
   const [editing, setEditing] = React.useState(false);
   const [ordering, setOrdering] = React.useState(false);
@@ -105,6 +108,14 @@ export function ItemDialog({
     const res = await updateItemAction(item.id, item.projectId, { waitingClient: v });
     setBusy(false);
     if (!res.ok) toast.error(res.error);
+  }
+
+  async function saveColor(color: ItemColor | null) {
+    if (!item) return;
+    const res = await setItemColorAction(item.id, item.projectId, color);
+    if (!res.ok) return void toast.error(res.error);
+    toast.success(td("color_saved"));
+    setPickingColor(false);
   }
 
   async function togglePaint(v: boolean) {
@@ -198,6 +209,22 @@ export function ItemDialog({
             <span className="block text-xs text-muted-foreground">{item.fromQuote ? td("needs_paint_hint_quote") : td("needs_paint_hint")}</span>
           </span>
         </label>
+        {item.needsPaint && (
+          // El color oficial del ítem: de la muestra aprobada o uno ya usado. La orden de producción lo toma de aquí.
+          <div className="-mt-2 flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm">
+            <span className="min-w-0">
+              <span className="block text-xs text-muted-foreground">{td("color_label")}</span>
+              {item.color ? (
+                <span className="block truncate font-medium text-foreground">{colorLabel(item.color)}</span>
+              ) : (
+                <span className="block text-warning">{td("color_pending")}</span>
+              )}
+            </span>
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setPickingColor(true)}>
+              {item.color ? td("color_change") : td("color_choose")}
+            </Button>
+          </div>
+        )}
 
         {designers.length > 0 && (
           <Field label={td("f_designer")} icon={ICON.designer}>
@@ -340,6 +367,7 @@ export function ItemDialog({
       <EditItemDialog item={editing ? item : null} onClose={() => setEditing(false)} />
       <ReplaceFileDialog item={item} file={replacing} label={replacing ? fileLabel(replacing) : ""} onClose={() => setReplacing(null)} />
       <NewOrderDialog open={ordering} projectId={item.projectId} freeItems={freeApproved} onClose={() => setOrdering(false)} onCreated={onOpenOrder} />
+      <ColorPicker open={pickingColor} title={item.name} current={item.color} onClose={() => setPickingColor(false)} onPick={saveColor} />
     </Dialog>
   );
 }

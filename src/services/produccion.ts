@@ -32,7 +32,7 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
   const [items, files, labor, hardware, materials] = await Promise.all([
     supabase
       .from("production_order_items")
-      .select("item_id, color, sort_order, project_items(area, name, kind, sort_order, needs_paint, project_item_files(kind, drive_file_id, name, round, created_at))")
+      .select("item_id, color, sort_order, project_items(area, name, kind, sort_order, needs_paint, color_name, color_code, color_family, project_item_files(kind, drive_file_id, name, round, created_at))")
       .eq("order_id", id),
     supabase.from("production_order_files").select("*").eq("order_id", id).order("created_at"),
     supabase.from("production_order_labor").select("*").eq("order_id", id).order("created_at"),
@@ -50,6 +50,9 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
       kind: string;
       sort_order: number;
       needs_paint: boolean | null;
+      color_name: string | null;
+      color_code: string | null;
+      color_family: string | null;
       project_item_files: { kind: string; drive_file_id: string; name: string; round: number; created_at: string }[] | null;
     } | null;
   };
@@ -68,6 +71,9 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
         kind: r.project_items!.kind,
         color: r.color,
         needsPaint: r.project_items!.needs_paint ?? true,
+        itemColor: r.project_items!.color_name
+          ? { name: r.project_items!.color_name, code: r.project_items!.color_code, family: r.project_items!.color_family }
+          : null,
         files: [
           ...medidas.map((f) => ({ driveFileId: f.drive_file_id, name: f.name, kind: "medidas" as const })),
           ...(aprobada ? [{ driveFileId: aprobada.drive_file_id, name: aprobada.name, kind: "aprobada" as const }] : []),
