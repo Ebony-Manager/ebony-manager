@@ -4,14 +4,15 @@ import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
 
 type ItemUpdate = Database["public"]["Tables"]["project_items"]["Update"];
-import type { BoardItem, DesignerOption, ItemEvent, ItemFile, ItemFileKind, ItemStage, ProjectItem, ItemColor, KnownColor, ProjectColorSample } from "@/types/diseno";
+import type { BoardItem, DesignerOption, ItemEvent, ItemFile, ItemFileKind, ItemStage, ProjectItem, ItemColor, ItemColorEntry, KnownColor, ProjectColorSample } from "@/types/diseno";
 
 /**
  * Diseño · los ítems de cada proyecto y sus etapas. Permiso Diseño, Proyectos o Contratistas (la RLS lo exige
  * igual). Las etapas solo avanzan con sus acciones (ver acciones de Diseño); aquí no se valida el orden.
  */
 
-const ITEM_SELECT = "*, project_item_files(id, kind, round, drive_file_id, name, mime_type, size_bytes, created_at)";
+const ITEM_SELECT =
+  "*, project_item_files(id, kind, round, drive_file_id, name, mime_type, size_bytes, created_at), project_item_colors(id, sort_order, location, name, code, family, sample_id, created_at)";
 
 type ItemRow = {
   id: string;
@@ -35,8 +36,18 @@ type ItemRow = {
   notes: string | null;
   quote_section_id: string | null;
   designer_id: string | null;
+  project_item_colors?: ColorRow[] | null;
   project_item_files: { id: string; kind: string; round: number; drive_file_id: string; name: string; mime_type: string | null; size_bytes: number | null; created_at: string }[] | null;
 };
+
+type ColorRow = { id: string; sort_order: number; location: string | null; name: string; code: string | null; family: string | null; sample_id: string | null; created_at: string };
+
+/** Los colores de un ítem, en su orden. */
+export function mapColors(rows: ColorRow[] | null | undefined): ItemColorEntry[] {
+  return [...(rows ?? [])]
+    .sort((a, b) => a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at))
+    .map((c) => ({ id: c.id, location: c.location, name: c.name, code: c.code, family: c.family, sampleId: c.sample_id }));
+}
 
 function mapItem(r: ItemRow): ProjectItem {
   return {
@@ -51,7 +62,7 @@ function mapItem(r: ItemRow): ProjectItem {
     round: r.round,
     areaNotReady: r.area_not_ready,
     needsPaint: r.needs_paint ?? true,
-    color: r.color_name ? { name: r.color_name, code: r.color_code ?? null, family: r.color_family ?? null, sampleId: r.color_sample_id ?? null } : null,
+    colors: mapColors(r.project_item_colors),
     waitingClient: r.waiting_client ?? false,
     blockId: r.block_id ?? null,
     nextVisit: r.next_visit,
@@ -161,20 +172,28 @@ export async function updateItem(id: string, patch: Partial<ItemInput> & { waiti
   if (error) throw new Error(error.message);
 }
 
-/** Pone (o quita, con null) el color oficial del ítem; sus órdenes en curso lo toman solas (trigger). */
-export async function setItemColor(id: string, color: ItemColor | null): Promise<void> {
+/**
+ * Agrega (colorId null) o cambia un color del ítem. Con muestra, la base exige que sea del proyecto y esté lista, y
+ * toma de ella nombre y código. Las órdenes en curso del ítem se ponen al día solas (trigger).
+ */
+export async function saveItemColor(colorId: string | null, itemId: string, location: string | null, color: ItemColor): Promise<void> {
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("project_items")
-    .update({ color_name: color?.name.trim() || null, color_code: color?.code?.trim() || null, color_family: color?.family ?? null, color_sample_id: null })
-    .eq("id", id);
+  const { error } = await supabase.rpc("save_item_color", {
+    p_id: colorId,
+    p_item: itemId,
+    p_location: location,
+    p_name: color.name,
+    p_code: color.code,
+    p_family: color.family,
+    p_sample: color.sampleId ?? null,
+  });
   if (error) throw new Error(error.message);
 }
 
-/** El color del ítem sale de una muestra del proyecto: toma su nombre y código, y queda ligado (el código llega solo). */
-export async function setItemColorSample(id: string, sampleId: string): Promise<void> {
+/** Quita un color del ítem. */
+export async function deleteItemColor(colorId: string): Promise<void> {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("set_item_color_sample", { p_item: id, p_sample: sampleId });
+  const { error } = await supabase.from("project_item_colors").delete().eq("id", colorId);
   if (error) throw new Error(error.message);
 }
 

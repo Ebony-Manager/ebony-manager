@@ -17,7 +17,8 @@ import { ICON } from "@/lib/ui/concepts";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { nextSampleSaturday } from "@/lib/taller/sample-date";
 import { SearchPicker } from "@/app/(app)/contratistas/search-picker";
-import { PAINT_SAMPLE_KINDS, type PaintSampleKind, type TallerPainter, type TallerProject, type VeneerType, type WorkOrder } from "@/types/taller";
+import { isGenericColorName } from "@/lib/colores/codes";
+import { PAINT_SAMPLE_KINDS, isMatchSample, type PaintSampleKind, type TallerPainter, type TallerProject, type VeneerType, type WorkOrder } from "@/types/taller";
 import { saveSampleRequestAction } from "./actions";
 import { uploadWorkOrderFiles, useTt } from "./shared";
 import { PaintersView } from "./painters-view";
@@ -118,6 +119,9 @@ export function SampleRequestDialog({
         ["project", !projectId, tt("err_project")],
         ["samples", named.length === 0, tt("err_samples")],
         ["samples", named.some((l) => l.kind === "chapilla" && !l.veneerTypeId), tt("err_veneer")],
+        // Igualar una pieza del cliente: no hay paleta, así que el nombre tiene que decir qué color es, y va su foto.
+        ["samples", named.some((l) => isMatchSample(l.kind) && isGenericColorName(l.name)), tt("err_match_name")],
+        ["samples", named.some((l) => isMatchSample(l.kind) && !l.id && l.photos.length === 0), tt("err_match_photo")],
       ])
     )
       return;
@@ -201,7 +205,7 @@ export function SampleRequestDialog({
                     <span className="mt-2 text-xs font-semibold text-muted-foreground">{i + 1}</span>
                     <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
                       <Field label={tt("sample_name")}>
-                        <Input value={l.name} onChange={(e) => setLine(l.key, { name: e.target.value })} placeholder={tt("sample_name_ph")} />
+                        <Input value={l.name} onChange={(e) => setLine(l.key, { name: e.target.value })} placeholder={isMatchSample(l.kind) ? tt("sample_name_ph_igualar") : tt("sample_name_ph")} />
                       </Field>
                       <Field label={tt("sample_kind")}>
                         <Select value={l.kind} onValueChange={(v) => setLine(l.key, { kind: v as PaintSampleKind })}>

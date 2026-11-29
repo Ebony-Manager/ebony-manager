@@ -30,12 +30,9 @@ import {
   type LaborRateOption,
   type OrderFileKind,
   type ProductionOrder,
-  type OrderItem,
 } from "@/types/produccion";
-import type { ItemColor, ProjectItem } from "@/types/diseno";
-import { colorLabel } from "@/lib/colores/codes";
-import { ColorPicker } from "@/app/(app)/diseno/color-picker";
-import { setItemColorAction as setDesignItemColorAction } from "@/app/(app)/diseno/actions";
+import type { ProjectItem } from "@/types/diseno";
+import { ItemColors } from "@/app/(app)/diseno/item-colors";
 import {
   addHardwareLineAction,
   addLaborLineAction,
@@ -82,7 +79,6 @@ export function OrderView({
   const editable = EDITABLE_ORDER_STATUSES.includes(order.status);
   const missing = orderMissing({ itemCount: order.items.length, fileKinds: order.files.map((f) => f.kind), laborCount: order.labor.length });
   const colorsPending = order.items.filter((i) => i.needsPaint && !i.color?.trim()).length;
-  const [colorFor, setColorFor] = React.useState<OrderItem | null>(null);
 
   async function act(fn: () => Promise<{ ok: true } | { ok: false; error: string }>, okMsg?: string) {
     setBusy(true);
@@ -206,15 +202,10 @@ export function OrderView({
                 </div>
                 <div className="flex items-center gap-2 sm:w-64">
                   {i.needsPaint ? (
-                    // El color es del ítem: se elige con el selector (ya usados o nuevo) y la orden lo toma.
-                    <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-                      <span className={`min-w-0 truncate text-sm ${i.itemColor || i.color ? "text-foreground" : "text-warning"}`}>
-                        {i.itemColor ? colorLabel(i.itemColor) : i.color || to("color_ph")}
-                      </span>
-                      <Button type="button" size="sm" variant="outline" className="shrink-0" disabled={busy} onClick={() => setColorFor(i)}>
-                        {i.itemColor || i.color ? to("color_change") : to("color_choose")}
-                      </Button>
-                    </span>
+                    // Los colores son del ítem (puede llevar varios): se eligen aquí o en su ficha, y la orden los toma.
+                    <div className="min-w-0 flex-1">
+                      <ItemColors projectId={order.projectId} itemId={i.itemId} itemName={i.name} colors={i.itemColors} fallback={i.color} disabled={busy} onChanged={refresh} />
+                    </div>
                   ) : (
                     // Sin pintura (melamina, chapilla…): no se pide color. Se corrige en la ficha del ítem si hiciera falta.
                     <span className="flex h-9 flex-1 items-center text-sm text-muted-foreground">{to("no_paint")}</span>
@@ -403,18 +394,6 @@ export function OrderView({
       <LaborDialog open={dialog === "labor"} order={order} rates={rates} onClose={() => setDialog(null)} />
       <HardwareDialog open={dialog === "hardware"} orderId={order.id} items={hardwareItems} onClose={() => setDialog(null)} />
       <MaterialDialog open={dialog === "materials"} orderId={order.id} onClose={() => setDialog(null)} />
-      <ColorPicker
-        open={!!colorFor}
-        title={colorFor?.name ?? ""}
-        projectId={order.projectId}
-        current={colorFor?.itemColor ?? null}
-        onClose={() => setColorFor(null)}
-        onPick={async (c: ItemColor | null) => {
-          if (!colorFor) return;
-          const ok = await act(() => setDesignItemColorAction(colorFor.itemId, order.projectId, c), to("color_saved"));
-          if (ok) setColorFor(null);
-        }}
-      />
     </div>
   );
 }

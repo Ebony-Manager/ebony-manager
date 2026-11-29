@@ -3702,6 +3702,14 @@ export type Database = {
           { foreignKeyName: "project_items_project_id_fkey"; columns: ["project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] },
         ]
       }
+      project_item_colors: {
+        Row: { id: string; item_id: string; sort_order: number; location: string | null; name: string; code: string | null; family: string | null; sample_id: string | null; created_by: string | null; created_at: string }
+        Insert: { id?: string; item_id: string; sort_order?: number; location?: string | null; name: string; code?: string | null; family?: string | null; sample_id?: string | null; created_by?: string | null; created_at?: string }
+        Update: { id?: string; item_id?: string; sort_order?: number; location?: string | null; name?: string; code?: string | null; family?: string | null; sample_id?: string | null; created_by?: string | null; created_at?: string }
+        Relationships: [
+          { foreignKeyName: "project_item_colors_item_id_fkey"; columns: ["item_id"]; isOneToOne: false; referencedRelation: "project_items"; referencedColumns: ["id"] },
+        ]
+      }
       project_item_files: {
         Row: { created_at: string; created_by: string | null; drive_file_id: string; id: string; item_id: string; kind: string; linked: boolean; mime_type: string | null; name: string; round: number; size_bytes: number | null }
         Insert: { created_at?: string; created_by?: string | null; drive_file_id: string; id?: string; item_id: string; kind: string; linked?: boolean; mime_type?: string | null; name: string; round?: number; size_bytes?: number | null }
@@ -3837,6 +3845,10 @@ export type Database = {
       known_colors: {
         Args: Record<string, never>
         Returns: { name: string; code: string | null; family: string | null; projects: number; from_samples: boolean }[]
+      }
+      save_item_color: {
+        Args: { p_id: string | null; p_item: string; p_location: string | null; p_name: string; p_code: string | null; p_family: string | null; p_sample: string | null }
+        Returns: string
       }
       project_color_samples: {
         Args: { p_project: string }

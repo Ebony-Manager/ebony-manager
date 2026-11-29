@@ -7,6 +7,7 @@ import { requireModule } from "@/lib/auth/dal";
 import { driveEnabled, driveRoot, ensureSubfolders, getItem, startUpload, trashItem } from "@/lib/google/drive";
 import { dispatchPendingPush } from "@/lib/notifications/push";
 import * as taller from "@/services/taller";
+import { isGenericColorName } from "@/lib/colores/codes";
 import { PAINT_SAMPLE_KINDS, WORK_ORDER_FILE_MAX, WORK_ORDER_STATUSES, type WorkOrderEvent, type WorkOrderFile, type WorkOrderStatus } from "@/types/taller";
 import { sendEmail, simpleEmail } from "@/lib/email/send";
 import { formatDate } from "@/lib/planilla/format";
@@ -213,6 +214,8 @@ export async function saveSampleRequestAction(
   if (samples.length === 0) return { ok: false, error: "Agrega al menos una muestra con su nombre." };
   if (samples.some((x) => !PAINT_SAMPLE_KINDS.includes(x.kind))) return { ok: false, error: "Tipo de muestra inválido." };
   if (samples.some((x) => x.kind === "chapilla" && !x.veneerTypeId)) return { ok: false, error: "Elige el tipo de chapilla." };
+  if (samples.some((x) => x.kind === "igualar" && isGenericColorName(x.name)))
+    return { ok: false, error: "Para igualar una pieza, inventa un nombre que diga qué color es (ej. «Gris puerta cliente Royal»)." };
   const clean: taller.SampleRequestInput = {
     projectId: input.projectId || null,
     contractorId: input.contractorId || null,

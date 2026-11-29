@@ -62,6 +62,25 @@ export function normalizeColorCode(family: ColorFamily, raw: string): string | n
   }
 }
 
+/**
+ * Un nombre que no dice qué color es («Sin código», «Muestra», «Igualar», «Color 1», «X»): no sirve para un color
+ * inventado (igualar una pieza del cliente), porque después nadie sabe cuál es.
+ */
+export function isGenericColorName(raw: string): boolean {
+  const s = raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (s.replace(/ /g, "").length < 3) return true;
+  const GENERIC = ["sin codigo", "sin nombre", "muestra", "igualar", "color", "otro", "pendiente", "por definir", "nuevo", "cliente", "pieza", "replicar", "igual"];
+  const words = s.split(" ").filter((w) => !/^\d+$/.test(w) && !["de", "del", "la", "el", "a", "al"].includes(w));
+  const rest = words.join(" ");
+  return !rest || GENERIC.includes(rest) || words.every((w) => GENERIC.some((g) => g.split(" ").includes(w)));
+}
+
 /** Cómo se muestra un color: «Gris coco · 6501.1622» (sin código, solo el nombre). */
 export function colorLabel(c: { name: string; code: string | null }): string {
   return [c.name.trim(), c.code?.trim()].filter(Boolean).join(" · ");

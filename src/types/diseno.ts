@@ -30,6 +30,12 @@ export interface ItemColor {
   sampleId?: string | null;
 }
 
+/** Un color del ítem: dónde va (null = todo el mueble) y, si salió de una muestra aprobada, esa muestra. */
+export interface ItemColorEntry extends ItemColor {
+  id: string;
+  location: string | null;
+}
+
 /** Una muestra de pintura del proyecto, para escoger el color de un ítem. */
 export interface ProjectColorSample {
   id: string;
@@ -64,8 +70,8 @@ export interface ProjectItem {
   areaNotReady: boolean;
   /** Lleva pintura: se calcula de la cotización (acabado pintado o poliuretano/lacado); se corrige a mano. */
   needsPaint: boolean;
-  /** El color oficial del ítem (lo que se pinta): null = por definir. */
-  color: ItemColor | null;
+  /** Los colores del ítem (un mueble puede ser multicolor), cada uno con dónde va. Vacío = por definir. */
+  colors: ItemColorEntry[];
   /** Esperando respuesta del cliente (no cuenta como atraso). */
   waitingClient: boolean;
   /** Bloque de trabajo: ítems que se avanzaron juntos (null = solo; en Por medir el bloque es el área). */

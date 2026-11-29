@@ -1,3 +1,4 @@
+import type { ItemColorEntry } from "@/types/diseno";
 /** Orden de producción (ver el documento del flujo y la migración 20261124120000_orden_produccion.sql). */
 
 export type OrderStatus = "borrador" | "en_revision" | "por_corregir" | "aprobada" | "pedida" | "en_taller" | "cancelada";
@@ -30,8 +31,8 @@ export interface OrderItem {
   color: string | null;
   /** Lleva pintura (del ítem): sin pintura no se le pide color. */
   needsPaint: boolean;
-  /** El color oficial del ítem (se elige en el ítem o aquí; manda sobre `color`). */
-  itemColor: { name: string; code: string | null; family: string | null } | null;
+  /** Los colores del ítem, con dónde va cada uno (se eligen en el ítem o aquí; mandan sobre `color`). */
+  itemColors: ItemColorEntry[];
   /** Hoja de medidas y presentación aprobada del ítem (vienen solas). */
   files: { driveFileId: string; name: string; kind: "medidas" | "aprobada" }[];
 }

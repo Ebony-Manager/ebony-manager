@@ -3,7 +3,7 @@
 import * as React from "react";
 import { ArrowLeft, Check, Paintbrush, PencilLine, History } from "lucide-react";
 
-import type { ItemColor, KnownColor, ProjectColorSample } from "@/types/diseno";
+import type { ItemColor, ItemColorEntry, KnownColor, ProjectColorSample } from "@/types/diseno";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -28,6 +28,9 @@ const compact = (s: string) => normalizeSearchText(s).replace(/[\s.\-·]/g, "");
 
 const SAMPLE_STATUS = ["por_hacer", "en_proceso", "listo"] as const;
 
+/** Dónde va el color (sugerencias; se puede escribir otra). Vacío = todo el mueble. */
+const LOCATION_KEYS = ["color_loc_puertas", "color_loc_estructura", "color_loc_interior", "color_loc_gavetas", "color_loc_tope"] as const;
+
 /**
  * Elegir el color de un ítem. Primero, las muestras de pintura de este proyecto (se escoge la aprobada; si aún está
  * en el taller, el código llega solo cuando el pintor la marca lista). Debajo, los colores ya usados en otros
@@ -41,16 +44,22 @@ export function ColorPicker({
   current,
   onClose,
   onPick,
+  onRemove,
 }: {
   open: boolean;
   title: string;
   projectId: string;
-  current: ItemColor | null;
+  /** El color que se cambia (null = agregar uno). */
+  current: ItemColorEntry | null;
   onClose: () => void;
-  onPick: (color: ItemColor | null) => Promise<void>;
+  /** Guarda el color con dónde va (null = todo el mueble). */
+  onPick: (color: ItemColor, location: string | null) => Promise<void>;
+  /** Quitar el color que se cambia. */
+  onRemove?: () => Promise<void>;
 }) {
   const { td } = useTd();
   const [manual, setManual] = React.useState(false);
+  const [location, setLocation] = React.useState("");
   const [samples, setSamples] = React.useState<ProjectColorSample[] | null>(null);
   const [known, setKnown] = React.useState<KnownColor[] | null>(null);
   const [query, setQuery] = React.useState("");
@@ -60,12 +69,16 @@ export function ColorPicker({
   const [saving, setSaving] = React.useState(false);
   const { error, validate, clear, reset } = useFormErrors<"name" | "code">();
   // Solo escribir a mano tiene algo que perder.
-  const { requestClose, dialog: discardDialog } = useDiscardGuard(() => manual && !!(name.trim() || code.trim()), onClose);
+  const { requestClose, dialog: discardDialog } = useDiscardGuard(
+    () => (manual && !!(name.trim() || code.trim())) || location.trim() !== (current?.location ?? ""),
+    onClose,
+  );
 
   /* eslint-disable react-hooks/set-state-in-effect -- al abrir: limpio, con las muestras y los colores. */
   React.useEffect(() => {
     if (!open) return;
     setManual(false);
+    setLocation(current?.location ?? "");
     setQuery("");
     setName("");
     setCode("");
@@ -90,9 +103,16 @@ export function ColorPicker({
   // El código ya se usó con otro nombre: casi siempre es un error de anotación.
   const clash = norm ? (known ?? []).find((c) => c.code === norm && c.name.trim().toLowerCase() !== name.trim().toLowerCase()) : undefined;
 
-  async function pick(c: ItemColor | null) {
+  async function pick(c: ItemColor) {
     setSaving(true);
-    await onPick(c);
+    await onPick(c, location.trim() || null);
+    setSaving(false);
+  }
+
+  async function remove() {
+    if (!onRemove) return;
+    setSaving(true);
+    await onRemove();
     setSaving(false);
   }
 
@@ -115,6 +135,27 @@ export function ColorPicker({
           <DialogTitle>{td("color_title")}</DialogTitle>
           <DialogDescription>{current ? `${title} · ${td("color_now")}: ${colorLabel(current)}` : title}</DialogDescription>
         </DialogHeader>
+
+        {/* Dónde va: un mueble puede llevar varios colores (vacío = todo el mueble). */}
+        <Field label={td("color_location")} hint={td("color_location_hint")}>
+          <div className="flex flex-col gap-2">
+            <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder={td("color_loc_all")} />
+            <div className="flex flex-wrap gap-1.5">
+              {LOCATION_KEYS.map((k) => (
+                <Button
+                  key={k}
+                  type="button"
+                  size="sm"
+                  variant={location.trim().toLowerCase() === td(k).toLowerCase() ? "secondary" : "outline"}
+                  className="h-7 px-2 text-xs"
+                  onClick={() => setLocation(td(k))}
+                >
+                  {td(k)}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </Field>
 
         {manual ? (
           <form className="flex flex-col gap-3" onSubmit={submitNew} noValidate>
@@ -281,8 +322,8 @@ export function ColorPicker({
         )}
 
         <DialogFooter className="gap-2 sm:justify-between">
-          {current ? (
-            <Button type="button" variant="ghost" disabled={saving} onClick={() => void pick(null)}>
+          {current && onRemove ? (
+            <Button type="button" variant="ghost" disabled={saving} onClick={() => void remove()}>
               {td("color_clear")}
             </Button>
           ) : (

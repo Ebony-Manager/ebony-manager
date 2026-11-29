@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { colorLabel, normalizeColorCode } from "./codes";
+import { colorLabel, isGenericColorName, normalizeColorCode } from "./codes";
 
 describe("normalizeColorCode", () => {
   it("base 6501: todas las formas del historial quedan igual", () => {
@@ -24,6 +24,19 @@ describe("normalizeColorCode", () => {
   it("chapilla no lleva código; otro queda como se escribe", () => {
     expect(normalizeColorCode("chapilla", "")).toBe("");
     expect(normalizeColorCode("otro", " según muestra ")).toBe("SEGÚN MUESTRA");
+  });
+});
+
+describe("isGenericColorName", () => {
+  it("rechaza nombres que no dicen qué color es", () => {
+    for (const n of ["SIN CODIGO", "sin código", "Muestra", "Muestra 2", "igualar", "Color 1", "x", "12", "Pieza del cliente", "Igualar color"]) {
+      expect(isGenericColorName(n)).toBe(true);
+    }
+  });
+  it("acepta un nombre inventado con sentido", () => {
+    for (const n of ["Gris puerta cliente Royal", "Beige mueble existente", "Agreeable Gray", "Nogal claro"]) {
+      expect(isGenericColorName(n)).toBe(false);
+    }
   });
 });
 

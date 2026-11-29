@@ -17,8 +17,10 @@ export interface WorkOrderFile {
   role: "archivo" | "referencia" | "resultado";
 }
 
-export type PaintSampleKind = "sherwin_williams" | "benjamin_moore" | "chapilla" | "otro";
-export const PAINT_SAMPLE_KINDS: readonly PaintSampleKind[] = ["sherwin_williams", "benjamin_moore", "chapilla", "otro"];
+export type PaintSampleKind = "sherwin_williams" | "benjamin_moore" | "chapilla" | "otro" | "igualar";
+export const PAINT_SAMPLE_KINDS: readonly PaintSampleKind[] = ["sherwin_williams", "benjamin_moore", "igualar", "chapilla", "otro"];
+/** Igualar una pieza que trajo el cliente: no hay paleta, así que el nombre se inventa al pedirla y lleva foto de la pieza. */
+export const isMatchSample = (k: PaintSampleKind) => k === "igualar";
 /** Las de paleta piden el código oficial del proveedor para quedar listas. */
 export const needsOfficialCode = (k: PaintSampleKind) => k === "sherwin_williams" || k === "benjamin_moore";
 

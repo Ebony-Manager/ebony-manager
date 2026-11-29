@@ -64,27 +64,17 @@ export async function updateItemAction(
 }
 
 /**
- * Pone el color oficial del ítem (o lo quita con null). Un color nuevo llega con su tipo y el código se guarda en
- * su formato (ver lib/colores/codes.ts); si no cuadra, no se guarda.
+ * Agrega (colorId null) o cambia un color del ítem, con dónde va (vacío = todo el mueble). De una muestra del
+ * proyecto, la base exige que esté lista (escogerla es aprobarla) y toma de ella el nombre y el código. Escrito a
+ * mano, el código se guarda en el formato de su tipo (ver lib/colores/codes.ts); si no cuadra, no se guarda.
  */
-export async function setItemColorAction(id: string, projectId: string, color: ItemColor | null): Promise<Result> {
+export async function saveItemColorAction(colorId: string | null, itemId: string, projectId: string, location: string | null, color: ItemColor): Promise<Result> {
   await access();
-  // De una muestra del proyecto: el nombre y el código salen de la muestra (en la base).
-  if (color?.sampleId) {
-    const sampleId = color.sampleId;
-    const res = await run(async () => {
-      // Solo una muestra lista se puede aprobar.
-      const sample = (await diseno.getProjectColorSamples(projectId)).find((s) => s.id === sampleId);
-      if (!sample) throw new Error("Esa muestra no es de este proyecto.");
-      if (sample.status !== "listo") throw new Error("Esa muestra todavía no está lista: se aprueba cuando el pintor la termine.");
-      await diseno.setItemColorSample(id, sampleId);
-      return null;
-    });
-    if (res.ok) revalidate(projectId);
-    return res;
-  }
-  let clean: ItemColor | null = null;
-  if (color) {
+  const where = location?.trim() || null;
+  let clean: ItemColor;
+  if (color.sampleId) {
+    clean = { name: color.name, code: null, family: null, sampleId: color.sampleId };
+  } else {
     const name = color.name.trim();
     if (!name) return { ok: false, error: "Escribe el nombre del color." };
     const family = (COLOR_FAMILIES as readonly string[]).includes(color.family ?? "") ? (color.family as ColorFamily) : null;
@@ -94,10 +84,21 @@ export async function setItemColorAction(id: string, projectId: string, color: I
       if (norm === null) return { ok: false, error: `El código «${code}» no tiene el formato de ese tipo (ej. ${CODE_EXAMPLE[family]}).` };
       code = norm || null;
     }
-    clean = { name, code, family };
+    clean = { name, code, family, sampleId: null };
   }
   const res = await run(async () => {
-    await diseno.setItemColor(id, clean);
+    await diseno.saveItemColor(colorId, itemId, where, clean);
+    return null;
+  });
+  if (res.ok) revalidate(projectId);
+  return res;
+}
+
+/** Quita un color del ítem. */
+export async function deleteItemColorAction(colorId: string, projectId: string): Promise<Result> {
+  await access();
+  const res = await run(async () => {
+    await diseno.deleteItemColor(colorId);
     return null;
   });
   if (res.ok) revalidate(projectId);
