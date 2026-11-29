@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import Link from "next/link";
 import { Factory, FileText, FolderOpen, History, Image as ImageIcon, Lock, PaintBucket, Pencil, RefreshCw, Undo2, X } from "lucide-react";
 
+import { STATUS, TONE_COLOR } from "@/lib/ui/status";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -161,7 +162,7 @@ export function ItemDialog({
   return (
     // ui-allow: sin-campos (la ficha no tiene nada que escribir; editar y los pasos abren su propio formulario)
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-[min(95vw,34rem)] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-[min(95vw,34rem)] overflow-y-auto" accent={TONE_COLOR[STATUS[`item_${item.stage}`].tone]}>
         <DialogHeader>
           <DialogTitle className="pr-6">{item.name}</DialogTitle>
           <p className="text-sm text-muted-foreground">

@@ -29,7 +29,7 @@ import {
   getOpportunityNotesAction,
   updateOpportunityAction,
 } from "../ventas-actions";
-import { ClientPicker, StageBadge, StageLabel, useTv } from "../ventas-common";
+import { ClientPicker, STAGE_META, StageBadge, StageLabel, useTv } from "../ventas-common";
 import { ClientDialog } from "../clientes/client-dialog";
 import { cn } from "@/lib/utils";
 import { FormSection } from "@/components/shared/form-section";
@@ -235,7 +235,7 @@ export function OpportunityDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && void requestClose()}>
-      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto" accent={existing ? STAGE_META[existing.stage].color : undefined}>
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2">
             {existing ? existing.title.trim() || tv("seg_title") : tv("opp_title_new")}

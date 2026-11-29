@@ -4,7 +4,8 @@ import * as React from "react";
 import toast from "react-hot-toast";
 import { CheckCircle2, Download, FileText, History, Palette, Paperclip, Pencil, Play, RotateCcw, X } from "lucide-react";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { STATUS, TONE_COLOR } from "@/lib/ui/status";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/shared/confirm-button";
 import { EmptyState } from "@/components/shared/page-header";
@@ -139,9 +140,11 @@ export function WorkOrderDetail({
   return (
     // ui-allow: sin-campos (la ficha no tiene nada que escribir; editar abre su propio formulario con aviso)
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-[min(95vw,36rem)] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-[min(95vw,36rem)] overflow-y-auto" accent={TONE_COLOR[STATUS[`work_${order.status}`].tone]}>
         <DialogHeader>
-          <DialogTitle className="pr-6">{order.title}</DialogTitle>
+          {/* Igual que la tarjeta: el proyecto es el título; en CNC, debajo, qué hay que hacer (las muestras van en su lista). */}
+          <DialogTitle className="pr-6">{order.projectName ?? tt("internal")}</DialogTitle>
+          {!isSample && <DialogDescription>{order.title}</DialogDescription>}
         </DialogHeader>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -151,7 +154,6 @@ export function WorkOrderDetail({
         </div>
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-          <Info label={tt("f_project")} value={order.projectName ?? tt("internal")} />
           {isSample ? (
             <Info
               label={tt("f_painter")}

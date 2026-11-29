@@ -42,9 +42,16 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  accent,
+  style,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
+  /**
+   * Opcional: color de la etapa (`TONE_COLOR[...]`, `STAGE_META[...].color`). Solo para la ficha que se abre desde
+   * una tarjeta de tablero: pone arriba la misma raya de color que la columna y la tarjeta. Sin él, nada cambia.
+   */
+  accent?: string;
 }) {
   return (
     <DialogPortal data-slot="dialog-portal">
@@ -57,6 +64,7 @@ function DialogContent({
           "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-lg [&>*]:min-w-0 border border-border bg-card p-5 shadow-lg outline-none focus-visible:ring-0 focus-visible:ring-offset-0 duration-200 data-[state=open]:animate-slide-in sm:w-full sm:p-6",
           className,
         )}
+        style={accent ? { ...style, borderTop: `3px solid ${accent}` } : style}
         {...props}
         // En pantallas táctiles no se enfoca el primer campo al abrir: si no,
         // sale el teclado sin que nadie lo pida y tapa media ventana.
