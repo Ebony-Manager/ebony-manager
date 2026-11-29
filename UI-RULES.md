@@ -26,6 +26,7 @@
 | "Mostrar inactivos / historial" | `<ShowToggle>` | `shared/page-header` |
 | Título de un grupo dentro de una lista (Ferretería, Herrajería…) | `<ListGroupHeader title count? icon?>`: texto normal (no mayúsculas), cantidad en pastilla; ícono solo genérico (Materiales/Servicios), nunca uno por grupo | `shared/list-group-header` |
 | Encabezado de página, "volver", pestañas | `PageHeader`, `BackLink`, `SubTabs` | `shared/page-header` |
+| Tablero por etapas (Ventas, Taller, Diseño…) | `<BoardColumn icon color title count extra?>` por columna (fondo gris, raya arriba del color de la etapa, ícono del mismo color, nombre y cantidad); cada tarjeta con la misma raya a la izquierda (`border-l-[3px]` + `boardCardAccent(color)`); en teléfono y tableta (`< lg`) una etapa a la vez con `<SegmentedFilter>` con los mismos íconos. Si la etapa es un estado de `STATUS`, el color sale de `TONE_COLOR[tone]`. Una tarjeta en estado final (lista, aprobada, perdida, cancelada) lleva su etiqueta de estado arriba y se atenúa (`BOARD_CARD_DONE`), para no tener que leerla 🛡️ | `shared/board-column` |
 | Tarjeta de cifra | `<KpiCard>` | `shared/kpi-card` |
 | Borrar / cancelar / acción destructiva | `<ConfirmButton>` (dos toques, rojo) — nunca `window.confirm` 🛡️ | `shared/confirm-button` |
 | Archivos de Drive | `<DriveFiles>` | `shared/drive-files` |
@@ -63,7 +64,7 @@
 
 ## 4. Protocolo para toda pantalla nueva o cambiada
 
-1. **Antes de escribir**: ¿hay un componente de la tabla de arriba? Úsalo. ¿Lo que voy a repetir no existe? Créalo en `shared/` y documéntalo aquí.
+1. **Antes de escribir**: ¿hay un componente de la tabla de arriba? Úsalo. Y si ya hay una pantalla parecida (otro tablero, otra lista con filtros, otra ficha), se copia su forma —columnas, íconos, colores, dónde va cada cosa— en vez de inventar una nueva; solo se aparta si el caso de verdad es distinto, y se dice por qué. ¿Lo que voy a repetir no existe? Créalo en `shared/` y documéntalo aquí.
 2. **Mientras escribes**: nada de `border-dashed`, `<h3 className="text-sm font-semibold…">`, `function Field`, `<input type="date">`, «opcional» en un campo, `setError(...)` ni colores literales; la guardia los rechaza (o no los deja crecer, en lo que falta migrar).
 3. **Antes de publicar** (siempre, en este orden): `npx tsc --noEmit -p .` → `npx eslint src` → `npx vitest run` (incluye la guardia) → `next build` → captura en escritorio y en 390 px.
 4. **Si hay que cambiar el aspecto de algo** (por ejemplo, el vacío): se cambia el componente compartido, una vez, y toda la app lo sigue. Si cambias solo una pantalla, estás creando la inconsistencia que esto evita.

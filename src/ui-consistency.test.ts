@@ -100,6 +100,11 @@ describe("consistencia de la interfaz", () => {
     expect(bad, fix("Usa hover:bg-muted/40 para filas y tarjetas que se tocan (el borde azul es del foco y de lo elegido). Líneas:", bad)).toEqual([]);
   });
 
+  it("las columnas de un tablero por etapas son <BoardColumn> (raya de color arriba, ícono, nombre y cantidad), no una a mano", () => {
+    const bad = find((l, p) => p !== "components/shared/board-column.tsx" && /border-t-\[3px\]|borderTopColor/.test(l));
+    expect(bad, fix("Usa <BoardColumn> de @/components/shared/board-column. Líneas:", bad)).toEqual([]);
+  });
+
   it("colores: del tema (bg-primary, text-muted-foreground…), no de la paleta de Tailwind — la deuda existente no puede crecer", () => {
     // Deuda anotada al crear la guardia. Si baja, bájala acá; si sube, la prueba falla.
     // (Los #hex de logos de marca, correos, PDF y el visor 3D son legítimos: no se revisan.)

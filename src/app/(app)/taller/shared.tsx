@@ -9,6 +9,9 @@ import { formatDateCompact } from "@/lib/planilla/format";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { THUMB_WIDTH, photoUrl } from "@/lib/photo-url";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { BOARD_CARD_DONE, boardCardAccent } from "@/components/shared/board-column";
+import { cn } from "@/lib/utils";
+import { STATUS, TONE_COLOR } from "@/lib/ui/status";
 import { ContractorAvatar } from "@/app/(app)/contratistas/contractor-avatar";
 import type { TallerPainter, TallerPerson, WorkOrder, WorkOrderFile, WorkOrderKind, WorkOrderStatus } from "@/types/taller";
 import { WORK_KIND } from "@/lib/ui/work-kinds";
@@ -95,11 +98,13 @@ export function WorkOrderCard({
   const isSample = order.kind === "muestra";
   const who = isSample ? painter?.name : person?.name;
   const done = order.samples.filter((x) => x.status === "listo").length;
+  const closed = order.status === "listo" || order.status === "cancelado";
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full flex-col gap-2 rounded-lg border border-border bg-card p-3 text-left transition-colors hover:bg-muted/40"
+      className={cn("flex w-full flex-col gap-2 rounded-lg border border-l-[3px] border-border bg-card p-3 text-left transition-[background-color,opacity] hover:bg-muted/40", closed && BOARD_CARD_DONE)}
+      style={boardCardAccent(TONE_COLOR[STATUS[`work_${order.status}`].tone])}
     >
       <div className="flex items-start justify-between gap-2">
         {showProject ? (
@@ -107,7 +112,11 @@ export function WorkOrderCard({
         ) : (
           <span />
         )}
-        <WorkKindChip kind={order.kind} tt={tt} />
+        <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+          {/* Terminado o cancelado: su etiqueta a la vista, para no tener que leerla. */}
+          {closed && <WorkStatusBadge status={order.status} tt={tt} />}
+          <WorkKindChip kind={order.kind} tt={tt} />
+        </span>
       </div>
 
       {isSample ? (

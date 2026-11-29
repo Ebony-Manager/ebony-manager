@@ -91,6 +91,15 @@ export const STATUS = {
 
 export type StatusKey = keyof typeof STATUS;
 
+/** El color del tono como variable del tema (raya de la columna y de la tarjeta en un tablero por etapa). */
+export const TONE_COLOR: Record<StatusTone, string> = {
+  ok: "var(--success)",
+  warn: "var(--warning)",
+  error: "var(--destructive)",
+  info: "var(--primary)",
+  muted: "var(--muted-foreground)",
+};
+
 /** Clases de texto del tono, del tema (para el ícono suelto de un filtro o una lista). */
 export const TONE_TEXT: Record<StatusTone, string> = {
   ok: "text-success",

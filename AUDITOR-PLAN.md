@@ -69,6 +69,18 @@ en el editor de cotización y en Seguimiento): no estaba en las reglas, la guard
 enseña. Desde ahora, en cada barrido: (1) revisar en el código las clases `hover:`, `focus:` y `active:` de lo que se
 toca, contra la regla de UI-RULES; (2) toda regla nueva de interacción entra a la guardia, para que no dependa de la vista.
 
+## Lección (29 nov): comparar con la pantalla hermana, no solo con la lista de componentes
+
+Al rediseñar Taller revisé cada pieza contra las reglas (StatusBadge, SegmentedFilter, Field…) pero no contra el
+otro tablero que ya existía (Ventas → Seguimiento): columnas con raya de color, ícono y cantidad, y tarjetas con la
+raya a la izquierda. En el teléfono coincidían; en la computadora no. Carlos lo vio. Desde ahora:
+
+- Antes de diseñar o barrer una pantalla, busco su **pantalla hermana** (otro tablero, otra lista con filtros, otra
+  ficha) y la pongo al lado, en teléfono **y** computadora. Si se parecen, se copia la forma.
+- Lo que ya tiene forma en una pantalla y no tenía componente se vuelve componente compartido (así nació
+  `BoardColumn`), se anota en UI-RULES y se le pone guardia.
+- Estado final a la vista: una tarjeta lista/aprobada/perdida lleva su etiqueta y se atenúa (`BOARD_CARD_DONE`).
+
 ## Qué se quiere
 Un auditor (otra sesión, aparte de la de desarrollo) que revise que se cumplan las reglas de la app
 (`UI-RULES.md`, `CLAUDE.md`, `FOUNDATION.md`) en todas las pantallas. Carlos siente que lo hecho está ~80 % bien y

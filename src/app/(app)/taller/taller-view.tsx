@@ -10,7 +10,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState, PAGE_CLASS, PageHeader, ShowToggle } from "@/components/shared/page-header";
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
-import { STATUS, TONE_TEXT } from "@/lib/ui/status";
+import { STATUS, TONE_COLOR, TONE_TEXT } from "@/lib/ui/status";
+import { BoardColumn, BoardColumnEmpty } from "@/components/shared/board-column";
 import { ICON } from "@/lib/ui/concepts";
 import { WORK_KIND, WORK_KINDS } from "@/lib/ui/work-kinds";
 import type { TallerData, WorkOrder, WorkOrderKind, WorkOrderStatus } from "@/types/taller";
@@ -108,17 +109,12 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
   const projectOptions = data.projects.filter((p) => data.orders.some((o) => o.projectId === p.id));
   const openOrder = data.orders.find((o) => o.id === openId) ?? data.extraOrders.find((o) => o.id === openId) ?? null;
 
-  const column = (s: WorkOrderStatus) => {
+  const column = (s: WorkOrderStatus, inBoard: boolean) => {
     const list = s === "listo" && showCancelled ? [...byStatus("listo"), ...cancelled] : byStatus(s);
-    return (
-      <div key={s} className="flex min-w-0 flex-col gap-2">
-        <p className="hidden items-center gap-1.5 text-xs font-semibold text-muted-foreground md:flex">
-          {statusLabel(tt, s)} <span className="font-normal">({byStatus(s).length})</span>
-        </p>
-        {list.length === 0 ? (
-          <EmptyState className="py-6">{tt("empty_column")}</EmptyState>
-        ) : (
-          list.map((o) => (
+    const cards =
+      list.length === 0
+        ? null
+        : list.map((o) => (
             <WorkOrderCard
               key={o.id}
               order={o}
@@ -127,9 +123,14 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
               tt={tt}
               onOpen={() => setOpenId(o.id)}
             />
-          ))
-        )}
-      </div>
+          ));
+    // Teléfono y tableta: la etapa ya está elegida arriba, solo van las tarjetas. Computadora: columna como en Ventas.
+    if (!inBoard) return <div className="flex flex-col gap-2">{cards ?? <EmptyState>{tt("empty_column")}</EmptyState>}</div>;
+    const { icon, tone } = STATUS[`work_${s}`];
+    return (
+      <BoardColumn key={s} icon={icon} color={TONE_COLOR[tone]} title={statusLabel(tt, s)} count={byStatus(s).length}>
+        {cards ?? <BoardColumnEmpty>{tt("empty_column")}</BoardColumnEmpty>}
+      </BoardColumn>
     );
   };
 
@@ -241,7 +242,7 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
       ) : (
         <>
           {/* Teléfono: una columna a la vez. */}
-          <div className="flex flex-col gap-3 md:hidden">
+          <div className="flex flex-col gap-3 lg:hidden">
             <SegmentedFilter
               fill
               value={mobileColumn}
@@ -253,10 +254,10 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
                 iconClass: TONE_TEXT[STATUS[`work_${s}`].tone],
               }))}
             />
-            {column(mobileColumn)}
+            {column(mobileColumn, false)}
           </div>
           {/* Computadora: el tablero completo. */}
-          <div className="hidden gap-4 md:grid md:grid-cols-3">{COLUMNS.map(column)}</div>
+          <div className="hidden gap-3 lg:grid lg:grid-cols-3">{COLUMNS.map((s) => column(s, true))}</div>
         </>
       )}
 

@@ -19,11 +19,12 @@ import { formatDateCompact } from "@/lib/planilla/format";
 import { formatMoney } from "@/lib/cotizador/pricing";
 import { matchesSearch, normalizeSearchText } from "@/lib/search";
 import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
+import { BOARD_CARD_DONE, BoardColumn, BoardColumnEmpty, boardCardAccent } from "@/components/shared/board-column";
 import { whatsappUrl } from "@/lib/almacen/inventory";
 import { daysSince, opportunityAlert, opportunityContact, opportunityAmount, opportunityPeople, opportunitySubtitle, opportunityTitle, salesStats, sortForBoard, visibleOnBoard } from "@/lib/ventas/opportunities";
 import { cn } from "@/lib/utils";
 import { setOpportunityStageAction } from "../ventas-actions";
-import { CotizacionTabs, STAGE_ICON_CLASS, STAGE_META, StageBadge, StageIcon, useTv } from "../ventas-common";
+import { CotizacionTabs, STAGE_ICON_CLASS, STAGE_META, StageBadge, useTv } from "../ventas-common";
 import type { DesignerCandidate } from "@/types/designers";
 import { OpportunityDialog, type SalesProject } from "./opportunity-dialog";
 import { ApproveDialog, LostDialog } from "./stage-dialogs";
@@ -242,8 +243,13 @@ export function PipelineView({
               const list = byStage.get(s)!;
               const total = list.reduce((sum, o) => sum + (opportunityAmount(o) ?? 0), 0);
               return (
-                <section
+                <BoardColumn
                   key={s}
+                  icon={STAGE_META[s].icon}
+                  color={STAGE_META[s].color}
+                  title={tv(`stage_${s}`)}
+                  count={list.length}
+                  extra={total > 0 && <span className="text-xs tabular-nums text-muted-foreground">{formatMoney(total)}</span>}
                   onDragOver={(e) => {
                     const o = dragRef.current;
                     if (!o || o.stage === s) return;
@@ -262,27 +268,10 @@ export function PipelineView({
                     setOverStage(null);
                     if (o && o.stage !== s) void move(o, s);
                   }}
-                  className={cn(
-                    "flex min-w-0 flex-col gap-2 rounded-lg border-t-[3px] bg-muted/40 p-2 transition-colors",
-                    dragging && "outline-2 outline-dashed outline-border",
-                    overStage === s && "bg-primary/10 outline-primary/50",
-                  )}
-                  style={{ borderTopColor: STAGE_META[s].color }}
+                  className={cn(dragging && "outline-2 outline-dashed outline-border", overStage === s && "bg-primary/10 outline-primary/50")}
                 >
-                  <header className="flex items-center justify-between gap-2 px-1 pt-0.5">
-                    <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                      <StageIcon stage={s} />
-                      {tv(`stage_${s}`)}
-                      <span className="font-normal text-muted-foreground">{list.length}</span>
-                    </span>
-                    {total > 0 && <span className="text-xs tabular-nums text-muted-foreground">{formatMoney(total)}</span>}
-                  </header>
-                  {list.length === 0 ? (
-                    <p className="px-1 py-4 text-center text-xs text-muted-foreground">{dragging ? tv("drop_here") : tv("empty_stage")}</p>
-                  ) : (
-                    list.map((o) => card(o, true))
-                  )}
-                </section>
+                  {list.length === 0 ? <BoardColumnEmpty>{dragging ? tv("drop_here") : tv("empty_stage")}</BoardColumnEmpty> : list.map((o) => card(o, true))}
+                </BoardColumn>
               );
             })}
           </div>
@@ -359,11 +348,12 @@ function OppCard({
       }}
       onDragEnd={() => drag?.onEnd()}
       className={cn(
-        "flex cursor-pointer flex-col gap-1.5 rounded-lg border border-l-[3px] border-border bg-card px-3 py-2.5 text-left transition-colors hover:bg-muted/30",
+        "flex cursor-pointer flex-col gap-1.5 rounded-lg border border-l-[3px] border-border bg-card px-3 py-2.5 text-left transition-[background-color,opacity] hover:bg-muted/40",
         drag && "cursor-grab active:cursor-grabbing",
+        closed && BOARD_CARD_DONE,
         drag?.active && "opacity-50",
       )}
-      style={{ borderLeftColor: STAGE_META[o.stage].color }}
+      style={boardCardAccent(STAGE_META[o.stage].color)}
     >
       <div className="flex items-start gap-1">
         <span className="min-w-0 flex-1">
@@ -383,6 +373,8 @@ function OppCard({
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
+        {/* Cerrada (aprobada o perdida): su etiqueta a la vista, para no tener que leerla. */}
+        {closed && <StageBadge stage={o.stage} />}
         <span className={cn("text-sm tabular-nums", amount == null ? "text-muted-foreground" : "font-medium text-foreground")}>
           {amount == null ? tv("no_amount") : formatMoney(amount)}
         </span>

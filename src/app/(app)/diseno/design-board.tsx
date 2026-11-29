@@ -5,8 +5,9 @@ import { PaintBucket, Palette, UserCheck } from "lucide-react";
 
 import { EmptyState, PAGE_CLASS, PageHeader, SubTabs } from "@/components/shared/page-header";
 import { ListGroupHeader } from "@/components/shared/list-group-header";
+import { BoardColumn, BoardColumnEmpty, boardCardAccent } from "@/components/shared/board-column";
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
-import { STATUS, TONE_TEXT } from "@/lib/ui/status";
+import { STATUS, TONE_COLOR, TONE_TEXT } from "@/lib/ui/status";
 import { ICON } from "@/lib/ui/concepts";
 import { projectPath } from "@/app/(app)/proyectos/paths";
 import { Factory } from "lucide-react";
@@ -153,7 +154,7 @@ export function DesignBoard({
     const names = [...new Set(b.items.map((i) => designerName(td, i.designerId, i.designers)))];
     const single = b.items.length === 1;
     return (
-      <li key={b.key} className="flex flex-col gap-1.5 rounded-lg border border-border bg-card p-3 transition-colors hover:bg-muted/40">
+      <li key={b.key} className="flex flex-col gap-1.5 rounded-lg border border-l-[3px] border-border bg-card p-3 transition-colors hover:bg-muted/40" style={boardCardAccent(TONE_COLOR[STATUS[`item_${b.stage}`].tone])}>
         <button type="button" onClick={() => setBlockFor(b.key)} className="flex flex-col gap-0.5 text-left">
           <span className="flex items-start justify-between gap-2">
             <span className="text-sm font-medium text-foreground">{blockTitle(b)}</span>
@@ -217,7 +218,7 @@ export function DesignBoard({
     const editing = o.status !== "en_revision";
     return (
       <li key={o.id}>
-        <button type="button" onClick={() => setOrderId(o.id)} className="flex w-full flex-col gap-1 rounded-lg border border-border bg-card p-3 text-left transition-colors hover:bg-muted/40">
+        <button type="button" onClick={() => setOrderId(o.id)} className="flex w-full flex-col gap-1 rounded-lg border border-l-[3px] border-border bg-card p-3 text-left transition-colors hover:bg-muted/40" style={boardCardAccent(TONE_COLOR[STATUS[`order_${o.status}`].tone])}>
           <span className="flex items-start justify-between gap-2">
             <span className="text-sm font-medium text-foreground">{to("title", { n: o.number })}</span>
             <OrderStatusBadge status={o.status} to={to} />
@@ -237,24 +238,41 @@ export function DesignBoard({
     );
   };
 
-  const col = (s: Column) => {
+  // En la computadora cada etapa es una columna como en Ventas (BoardColumn); en teléfono y tableta, solo su contenido.
+  const frame = (s: Column, inBoard: boolean, count: number, body: React.ReactNode, extra?: React.ReactNode) =>
+    inBoard ? (
+      <BoardColumn
+        key={s}
+        icon={s === "orders" ? Factory : STATUS[`item_${s}`].icon}
+        color={s === "orders" ? TONE_COLOR.info : TONE_COLOR[STATUS[`item_${s}`].tone]}
+        title={s === "orders" ? to("column") : stageLabel(td, s)}
+        count={count}
+        extra={extra}
+      >
+        {body}
+      </BoardColumn>
+    ) : (
+      <div key={s} className="flex min-w-0 flex-col gap-2">
+        {body}
+      </div>
+    );
+
+  const col = (s: Column, inBoard = false) => {
     if (s === "orders")
-      return (
-        <div key={s} className="flex min-w-0 flex-col gap-2">
-          <p className="hidden items-center gap-1.5 text-xs font-semibold text-muted-foreground lg:flex">
-            {to("column")} <span className="font-normal">({shownOrders.length})</span>
-          </p>
-          {shownOrders.length === 0 ? <EmptyState className="py-6">—</EmptyState> : <ul className="flex flex-col gap-2">{shownOrders.map(orderCard)}</ul>}
-        </div>
+      return frame(
+        s,
+        inBoard,
+        shownOrders.length,
+        shownOrders.length === 0 ? (inBoard ? <BoardColumnEmpty>—</BoardColumnEmpty> : <EmptyState className="py-6">—</EmptyState>) : <ul className="flex flex-col gap-2">{shownOrders.map(orderCard)}</ul>,
       );
     const list = byStage(s);
-    return (
-      <div key={s} className="flex min-w-0 flex-col gap-2">
-        <p className="hidden items-center gap-1.5 text-xs font-semibold text-muted-foreground lg:flex">
-          {stageLabel(td, s)} <span className="font-normal">({td("blocks_count", { n: list.length, items: itemsIn(s) })})</span>
-        </p>
+    return frame(
+      s,
+      inBoard,
+      list.length,
+      <>
         {list.length === 0 ? (
-          <EmptyState className="py-6">—</EmptyState>
+          inBoard ? <BoardColumnEmpty>—</BoardColumnEmpty> : <EmptyState className="py-6">—</EmptyState>
         ) : grouped ? (
           // Todos los proyectos: dentro de la columna, un grupo por proyecto (el que tiene algo atrasado, arriba).
           projectsOf(list.map((b) => ({ projectId: b.projectId, projectName: b.items[0].projectName, stageSince: b.since, late: blockLate(b) }))).map((p) => (
@@ -266,7 +284,9 @@ export function DesignBoard({
         ) : (
           <ul className="flex flex-col gap-2">{list.map(blockCard)}</ul>
         )}
-      </div>
+      </>,
+      // Cada tarjeta junta varios ítems: a la derecha, cuántos ítems hay en la etapa.
+      itemsIn(s) > list.length && <span className="text-xs tabular-nums text-muted-foreground">{td("items_n", { n: itemsIn(s) })}</span>,
     );
   };
 
@@ -321,7 +341,7 @@ export function DesignBoard({
             />
             {col(column)}
           </div>
-          <div className="hidden gap-4 lg:grid lg:grid-cols-4">{COLUMNS.map(col)}</div>
+          <div className="hidden gap-3 lg:grid lg:grid-cols-4">{COLUMNS.map((c) => col(c, true))}</div>
         </>
       )}
       {(() => {
