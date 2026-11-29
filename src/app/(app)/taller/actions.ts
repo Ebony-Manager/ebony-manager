@@ -92,7 +92,10 @@ export async function setWorkOrderStatusAction(id: string, status: WorkOrderStat
 
 /** Borra el trabajo y manda sus archivos a la papelera de Drive (se recuperan ahí por 30 días). */
 export async function deleteWorkOrderAction(id: string, projectId: string | null): Promise<Result> {
-  await requireModule("taller");
+  const profile = await requireModule("taller");
+  // Borrar es para siempre: solo un admin o quien lo pidió (los demás lo cancelan).
+  const requestedBy = await taller.getWorkOrderRequester(id);
+  if (profile.role !== "admin" && requestedBy !== profile.id) return { ok: false, error: "Solo quien pidió el trabajo o un administrador lo puede borrar. Puedes cancelarlo." };
   const res = await run(async () => {
     const files = await taller.deleteWorkOrder(id);
     if (driveEnabled()) await Promise.all(files.map((f) => trashItem(f).catch(() => undefined)));

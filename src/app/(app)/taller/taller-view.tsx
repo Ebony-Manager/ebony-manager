@@ -259,6 +259,8 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
       )}
 
       <WorkOrderDetail
+        meUserId={data.meUserId}
+        isAdmin={data.isAdmin}
         order={openOrder}
         people={data.people}
         painters={data.painters}

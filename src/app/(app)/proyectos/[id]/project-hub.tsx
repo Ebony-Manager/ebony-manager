@@ -122,7 +122,7 @@ export function ProjectHub({
   design?: { items: ProjectItem[]; pendingFromQuote: number; orders: OrderSummary[] } | null;
   /** Guardado en almacén para este proyecto (null = sin permiso). */
   stored?: { items: StoredItem[]; incoming: IncomingItem[] } | null;
-  taller?: { orders: WorkOrder[]; people: TallerPerson[]; projects: TallerProject[]; painters: TallerPainter[]; veneers: VeneerType[] } | null;
+  taller?: { orders: WorkOrder[]; people: TallerPerson[]; projects: TallerProject[]; painters: TallerPainter[]; veneers: VeneerType[]; meUserId: string; isAdmin: boolean } | null;
 }) {
   const { lang } = useLang();
   const tt = (k: keyof typeof strings.proyectos) => t(lang, strings.proyectos[k]);

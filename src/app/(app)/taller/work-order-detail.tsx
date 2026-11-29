@@ -27,6 +27,8 @@ export function WorkOrderDetail({
   veneers = [],
   onClose,
   onEdit,
+  meUserId,
+  isAdmin,
 }: {
   order: WorkOrder | null;
   people: TallerPerson[];
@@ -34,6 +36,8 @@ export function WorkOrderDetail({
   veneers?: VeneerType[];
   onClose: () => void;
   onEdit: (order: WorkOrder) => void;
+  meUserId: string;
+  isAdmin: boolean;
 }) {
   const { lang, tt } = useTt();
   const [busy, setBusy] = React.useState(false);
@@ -262,7 +266,12 @@ export function WorkOrderDetail({
         </FormSection>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-          <ConfirmButton className="text-muted-foreground" label={tt("delete")} confirmLabel={tt("confirm_delete")} disabled={busy} onConfirm={() => void remove()} />
+          {/* Borrar es para siempre (historial, muestras, fotos): solo un admin o quien lo pidió. Los demás lo cancelan. */}
+          {isAdmin || order.requestedBy === meUserId ? (
+            <ConfirmButton className="text-muted-foreground" label={tt("delete")} confirmLabel={tt("confirm_delete")} disabled={busy} onConfirm={() => void remove()} />
+          ) : (
+            <span />
+          )}
           <div className="flex flex-wrap gap-2">
             {(order.status === "por_hacer" || order.status === "en_proceso") && (
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => void setStatus("cancelado")}>

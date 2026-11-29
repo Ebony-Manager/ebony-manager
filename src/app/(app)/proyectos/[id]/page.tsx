@@ -60,7 +60,7 @@ export default async function ProjectPage({
     designerView ? getDesignerProjectQuotes(id).catch(() => []) : none([]),
     canTaller
       ? Promise.all([getWorkOrders({ projectId: id }), getTallerPeople(), getTallerProjects(), getTallerPainters(), getVeneerTypes()])
-          .then(([orders, people, projects, painters, veneers]) => ({ orders: withProjectNames(orders, projects), people, projects, painters, veneers }))
+          .then(([orders, people, projects, painters, veneers]) => ({ orders: withProjectNames(orders, projects), people, projects, painters, veneers, meUserId: profile.id, isAdmin: profile.role === "admin" }))
           .catch(() => null)
       : none(null),
     Promise.all([getProjectItems(id), quoteItemsPending(id), getOrderSummaries({ projectId: id }).catch(() => [])])

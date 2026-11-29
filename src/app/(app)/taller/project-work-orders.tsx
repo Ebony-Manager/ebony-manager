@@ -25,6 +25,8 @@ export function ProjectWorkOrders({
   projects,
   painters,
   veneers,
+  meUserId,
+  isAdmin,
 }: {
   projectId: string;
   orders: WorkOrder[];
@@ -32,6 +34,8 @@ export function ProjectWorkOrders({
   projects: TallerProject[];
   painters: TallerPainter[];
   veneers: VeneerType[];
+  meUserId: string;
+  isAdmin: boolean;
 }) {
   const { tt } = useTt();
   const [openId, setOpenId] = React.useState<string | null>(null);
@@ -107,6 +111,8 @@ export function ProjectWorkOrders({
       )}
 
       <WorkOrderDetail
+        meUserId={meUserId}
+        isAdmin={isAdmin}
         order={orders.find((o) => o.id === openId) ?? null}
         people={people}
         painters={painters}

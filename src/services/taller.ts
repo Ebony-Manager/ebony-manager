@@ -168,6 +168,13 @@ export async function setWorkOrderStatus(id: string, status: WorkOrderStatus): P
 }
 
 /** Borra el trabajo; devuelve los archivos que tenía (para mandarlos a la papelera de Drive). */
+/** Quién pidió el trabajo (para saber quién lo puede borrar). */
+export async function getWorkOrderRequester(id: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("work_orders").select("requested_by").eq("id", id).maybeSingle();
+  return data?.requested_by ?? null;
+}
+
 export async function deleteWorkOrder(id: string): Promise<string[]> {
   const supabase = await createClient();
   const { data: files } = await supabase.from("work_order_files").select("drive_file_id").eq("work_order_id", id);
