@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState, ShowToggle } from "@/components/shared/page-header";
 import { FormSection } from "@/components/shared/form-section";
-import type { TallerPainter, TallerPerson, TallerProject, VeneerType, WorkOrder, WorkOrderKind } from "@/types/taller";
+import { canActOnWorkOrder, type TallerPainter, type TallerPerson, type TallerProject, type VeneerType, type WorkOrder, type WorkOrderKind } from "@/types/taller";
 import { WorkOrderCard, useTt } from "./shared";
 import { WorkOrderDialog } from "./work-order-dialog";
 import { WorkOrderDetail } from "./work-order-detail";
@@ -28,6 +28,9 @@ export function ProjectWorkOrders({
   veneers,
   meUserId,
   isAdmin,
+  meEmployeeId,
+  meContractorId,
+  myKinds,
 }: {
   projectId: string;
   orders: WorkOrder[];
@@ -37,6 +40,9 @@ export function ProjectWorkOrders({
   veneers: VeneerType[];
   meUserId: string;
   isAdmin: boolean;
+  meEmployeeId: string | null;
+  meContractorId: string | null;
+  myKinds: WorkOrderKind[] | null;
 }) {
   const { tt } = useTt();
   const [openId, setOpenId] = React.useState<string | null>(null);
@@ -47,6 +53,7 @@ export function ProjectWorkOrders({
   const paintersById = React.useMemo(() => new Map(painters.map((p) => [p.contractorId, p])), [painters]);
 
   const open = orders.filter((o) => OPEN.has(o.status));
+  const openOrder = orders.find((o) => o.id === openId) ?? null;
   const closed = orders.filter((o) => !OPEN.has(o.status));
   const shown = showClosed ? [...open, ...closed] : open;
   const hasSamples = orders.some((o) => o.kind === "muestra" && o.status !== "cancelado");
@@ -74,14 +81,18 @@ export function ProjectWorkOrders({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+{(!myKinds || myKinds.includes("cnc")) && (
               <DropdownMenuItem onSelect={() => setAdding("cnc")}>
                 <WORK_KIND.cnc.icon className={`size-4 ${WORK_KIND.cnc.iconClass}`} />
                 {tt("new_cnc")}
               </DropdownMenuItem>
+              )}
+{(!myKinds || myKinds.includes("muestra")) && (
               <DropdownMenuItem onSelect={() => setAdding("muestra")}>
                 <WORK_KIND.muestra.icon className={`size-4 ${WORK_KIND.muestra.iconClass}`} />
                 {tt("new_muestra")}
               </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -114,7 +125,8 @@ export function ProjectWorkOrders({
       <WorkOrderDetail
         meUserId={meUserId}
         isAdmin={isAdmin}
-        order={orders.find((o) => o.id === openId) ?? null}
+        canAct={openOrder ? canActOnWorkOrder(openOrder, { userId: meUserId, employeeId: meEmployeeId, contractorId: meContractorId, kinds: myKinds, isAdmin }) : false}
+        order={openOrder}
         people={people}
         painters={painters}
         veneers={veneers}

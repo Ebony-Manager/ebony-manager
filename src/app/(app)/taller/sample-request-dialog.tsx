@@ -49,6 +49,7 @@ export function SampleRequestDialog({
   projects,
   defaultProjectId,
   canConfigure = false,
+  canRemoveSamples = true,
   onSaved,
 }: {
   open: boolean;
@@ -60,6 +61,8 @@ export function SampleRequestDialog({
   defaultProjectId?: string | null;
   /** Admin: atajo a la configuración del formulario (pintores del turno y chapillas), la misma de Settings → Formularios. */
   canConfigure?: boolean;
+  /** Al editar: quitar una muestra que ya existía (solo quien la pidió o un admin). */
+  canRemoveSamples?: boolean;
   onSaved?: (id: string) => void;
 }) {
   const { tt } = useTt();
@@ -238,7 +241,7 @@ export function SampleRequestDialog({
                         </Field>
                       )}
                     </div>
-                    {lines.length > 1 && (
+                    {lines.length > 1 && (!l.id || canRemoveSamples) && (
                       <Button
                         type="button"
                         variant="ghost"

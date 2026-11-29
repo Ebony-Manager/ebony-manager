@@ -29,6 +29,7 @@ export function WorkOrderDetail({
   onEdit,
   meUserId,
   isAdmin,
+  canAct = true,
 }: {
   order: WorkOrder | null;
   people: TallerPerson[];
@@ -38,6 +39,8 @@ export function WorkOrderDetail({
   onEdit: (order: WorkOrder) => void;
   meUserId: string;
   isAdmin: boolean;
+  /** Puede mover este trabajo (asignado, quien lo pidió o sin límite de categoría); si no, lo ve en modo lectura. */
+  canAct?: boolean;
 }) {
   const { lang, tt } = useTt();
   const [busy, setBusy] = React.useState(false);
@@ -178,7 +181,7 @@ export function WorkOrderDetail({
 
         {order.notes && <p className="whitespace-pre-wrap rounded-lg bg-muted/40 p-3 text-sm text-foreground">{order.notes}</p>}
 
-        {next && order.status !== "cancelado" && (
+        {canAct && next && order.status !== "cancelado" && (
           <Button size="lg" className="w-full" disabled={busy} onClick={() => void setStatus(next.to)} variant={order.status === "listo" ? "outline" : "default"}>
             <next.icon className="size-4" />
             {next.label}
@@ -187,7 +190,7 @@ export function WorkOrderDetail({
 
         {isSample && (
           <FormSection icon={Palette} title={`${tt("samples")} · ${tt("samples_done", { done: samplesDone(order), n: order.samples.length })}`}>
-            <SampleSection order={order} veneers={veneers} tt={tt} busy={busy} setBusy={setBusy} canRemove={canDelete} />
+            <SampleSection order={order} veneers={veneers} tt={tt} busy={busy} setBusy={setBusy} canRemove={canDelete} canAct={canAct} />
           </FormSection>
         )}
 
@@ -209,7 +212,7 @@ export function WorkOrderDetail({
                     void addFiles(picked);
                   }}
                 />
-                <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={busy} onClick={() => fileRef.current?.click()}>
+                <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={busy || !canAct} onClick={() => fileRef.current?.click()}>
                   {tt("add_files")}
                 </Button>
               </>
@@ -279,10 +282,12 @@ export function WorkOrderDetail({
                 {tt("reopen")}
               </Button>
             )}
+{canAct && (
             <Button size="sm" variant="outline" disabled={busy} onClick={() => onEdit(order)}>
               <Pencil className="size-3.5" />
               {tt("edit")}
             </Button>
+            )}
           </div>
         </div>
       </DialogContent>

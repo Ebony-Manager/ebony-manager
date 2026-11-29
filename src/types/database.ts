@@ -326,6 +326,7 @@ export type Database = {
           email: string
           employee_id: string | null
           contractor_id: string | null
+          taller_kinds: string[] | null
           first_name: string | null
           invited_at: string | null
           invited_by: string | null
@@ -340,6 +341,7 @@ export type Database = {
           email: string
           employee_id?: string | null
           contractor_id?: string | null
+          taller_kinds?: string[] | null
           first_name?: string | null
           invited_at?: string | null
           invited_by?: string | null
@@ -354,6 +356,7 @@ export type Database = {
           email?: string
           employee_id?: string | null
           contractor_id?: string | null
+          taller_kinds?: string[] | null
           first_name?: string | null
           invited_at?: string | null
           invited_by?: string | null
@@ -3853,6 +3856,10 @@ export type Database = {
       taller_not_started_notices: {
         Args: { p_token: string }
         Returns: number
+      }
+      my_taller_kinds: {
+        Args: Record<string, never>
+        Returns: string[] | null
       }
       taller_user_names: {
         Args: { p_ids: string[] }

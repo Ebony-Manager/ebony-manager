@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronDown, Factory, Inbox, Palette, Plus, UserCheck } from "lucide-react";
+import { ChevronDown, Factory, Palette, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -14,64 +14,37 @@ import { STATUS, TONE_COLOR, TONE_TEXT } from "@/lib/ui/status";
 import { BoardColumn, BoardColumnEmpty } from "@/components/shared/board-column";
 import { ICON } from "@/lib/ui/concepts";
 import { WORK_KIND, WORK_KINDS } from "@/lib/ui/work-kinds";
-import type { TallerData, WorkOrder, WorkOrderKind, WorkOrderStatus } from "@/types/taller";
+import { canActOnWorkOrder, type TallerData, type WorkOrder, type WorkOrderKind, type WorkOrderStatus } from "@/types/taller";
 import { WorkOrderCard, statusLabel, useTt } from "./shared";
 import { WorkOrderDialog } from "./work-order-dialog";
 import { WorkOrderDetail } from "./work-order-detail";
 import { SampleRequestDialog } from "./sample-request-dialog";
 
 
-type Scope = "all" | "mine" | "requested";
-const SCOPE_KEY = "taller.scope";
 const COLUMNS: WorkOrderStatus[] = ["por_hacer", "en_proceso", "listo"];
 /** Cada cuánto se refresca sola mientras la pantalla está a la vista (el operario la deja abierta junto a la máquina). */
 const REFRESH_MS = 3 * 60 * 1000;
 
-function readScope(): Scope | null {
-  try {
-    const v = window.localStorage.getItem(SCOPE_KEY);
-    return v === "all" || v === "mine" || v === "requested" ? v : null;
-  } catch {
-    return null;
-  }
-}
-function saveScope(v: Scope) {
-  try {
-    window.localStorage.setItem(SCOPE_KEY, v);
-  } catch {
-    /* sin almacenamiento: no pasa nada */
-  }
-}
-
 /**
- * Taller → Trabajos: la cola de trabajos de todas las áreas (por ahora CNC). Lo de cada uno es un filtro (Todos /
- * Asignados a mí / Pedidos por mí); la app recuerda el último. Tablero por estado; en el teléfono, una columna a la vez.
+ * Taller → Trabajos: la cola de trabajos por categoría (Muestras, CNC…). Quien ve todas filtra por categoría arriba;
+ * quien está limitado a una (un pintor, el operario de CNC) solo ve esa (la base no le da lo demás) y solo mueve lo
+ * que tiene asignado. Tablero por estado; en el teléfono, una columna a la vez.
  */
 export function TallerView({ data, initialOpenId }: { data: TallerData; initialOpenId?: string | null }) {
   const { tt } = useTt();
   const router = useRouter();
   const [typeFilter, setTypeFilter] = React.useState<"all" | WorkOrderKind>("all");
-  const [scope, setScope] = React.useState<Scope>("all");
   const [personFilter, setPersonFilter] = React.useState("all");
   const [projectFilter, setProjectFilter] = React.useState("all");
   const [showCancelled, setShowCancelled] = React.useState(false);
-  // «Asignados a mí»: lo asignado a su ficha de Personal o, si es un contratista (pintor), a su ficha de contratista.
-  const isMine = (o: WorkOrder) =>
-    (!!data.meEmployeeId && o.assigneeId === data.meEmployeeId) || (!!data.meContractorId && o.assigneeContractorId === data.meContractorId);
+  // Las categorías que puede ver y pedir (limitado: solo la suya).
+  const kinds = data.myKinds ?? WORK_KINDS;
+  const me = { userId: data.meUserId, employeeId: data.meEmployeeId, contractorId: data.meContractorId, kinds: data.myKinds, isAdmin: data.isAdmin };
   const [mobileColumn, setMobileColumn] = React.useState<WorkOrderStatus>("por_hacer");
   const [openId, setOpenId] = React.useState<string | null>(initialOpenId ?? null);
   const [editing, setEditing] = React.useState<WorkOrder | null>(null);
   const [adding, setAdding] = React.useState<WorkOrderKind | null>(null);
 
-  // El filtro de la última vez; si es la primera vez y tiene trabajos asignados, abre en «Asignados a mí».
-  /* eslint-disable react-hooks/set-state-in-effect -- se lee el navegador una vez al abrir. */
-  React.useEffect(() => {
-    const saved = readScope();
-    if (saved) setScope(saved);
-    else if (data.orders.some(isMine)) setScope("mine");
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir.
-  }, []);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Se refresca sola mientras está a la vista, y al volver a la pestaña.
   React.useEffect(() => {
@@ -91,8 +64,6 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
 
 
   const filtered = data.orders.filter((o) => {
-    if (scope === "mine" && !isMine(o)) return false;
-    if (scope === "requested" && o.requestedBy !== data.meUserId) return false;
     if (typeFilter !== "all" && o.kind !== typeFilter) return false;
     if (personFilter !== "all" && `e:${o.assigneeId}` !== personFilter && `c:${o.assigneeContractorId}` !== personFilter) return false;
     if (projectFilter === "internal" ? o.projectId !== null : projectFilter !== "all" && o.projectId !== projectFilter) return false;
@@ -105,7 +76,6 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
     ...data.people.filter((p) => data.orders.some((o) => o.assigneeId === p.employeeId)).map((p) => ({ value: `e:${p.employeeId}`, label: p.name })),
     ...data.painters.filter((p) => data.orders.some((o) => o.assigneeContractorId === p.contractorId)).map((p) => ({ value: `c:${p.contractorId}`, label: p.name })),
   ];
-  const hasSamples = data.orders.some((o) => o.kind === "muestra");
   const projectOptions = data.projects.filter((p) => data.orders.some((o) => o.projectId === p.id));
   const openOrder = data.orders.find((o) => o.id === openId) ?? data.extraOrders.find((o) => o.id === openId) ?? null;
 
@@ -156,14 +126,18 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => setAdding("cnc")}>
-                <WORK_KIND.cnc.icon className={`size-4 ${WORK_KIND.cnc.iconClass}`} />
-                {tt("new_cnc")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setAdding("muestra")}>
-                <WORK_KIND.muestra.icon className={`size-4 ${WORK_KIND.muestra.iconClass}`} />
-                {tt("new_muestra")}
-              </DropdownMenuItem>
+              {kinds.includes("cnc") && (
+                <DropdownMenuItem onSelect={() => setAdding("cnc")}>
+                  <WORK_KIND.cnc.icon className={`size-4 ${WORK_KIND.cnc.iconClass}`} />
+                  {tt("new_cnc")}
+                </DropdownMenuItem>
+              )}
+              {kinds.includes("muestra") && (
+                <DropdownMenuItem onSelect={() => setAdding("muestra")}>
+                  <WORK_KIND.muestra.icon className={`size-4 ${WORK_KIND.muestra.iconClass}`} />
+                  {tt("new_muestra")}
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
           </div>
@@ -171,27 +145,15 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <SegmentedFilter
-          fill
-          value={scope}
-          onChange={(v) => {
-            setScope(v);
-            saveScope(v);
-          }}
-          options={[
-            { value: "all" as const, label: tt("scope_all"), icon: Factory },
-            { value: "mine" as const, label: tt("scope_mine"), icon: UserCheck },
-            { value: "requested" as const, label: tt("scope_requested"), icon: Inbox },
-          ]}
-        />
-        {hasSamples && (
+        {/* Por categoría (quien ve más de una). */}
+        {kinds.length > 1 && (
           <SegmentedFilter
             fill
             value={typeFilter}
             onChange={setTypeFilter}
             options={[
               { value: "all" as const, label: tt("type_all") },
-              ...WORK_KINDS.map((k) => ({ value: k, label: tt(`kind_${k}`), icon: WORK_KIND[k].icon, iconClass: WORK_KIND[k].iconClass })),
+              ...kinds.map((k) => ({ value: k, label: tt(`kind_${k}`), icon: WORK_KIND[k].icon, iconClass: WORK_KIND[k].iconClass })),
             ]}
           />
         )}
@@ -264,6 +226,7 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
       <WorkOrderDetail
         meUserId={data.meUserId}
         isAdmin={data.isAdmin}
+        canAct={openOrder ? canActOnWorkOrder(openOrder, me) : false}
         order={openOrder}
         people={data.people}
         painters={data.painters}
@@ -300,6 +263,7 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
         veneers={data.veneers}
         projects={data.projects}
         canConfigure={data.isAdmin}
+        canRemoveSamples={editing ? data.isAdmin || editing.requestedBy === data.meUserId : true}
         onSaved={(id) => setOpenId(id)}
       />
     </div>

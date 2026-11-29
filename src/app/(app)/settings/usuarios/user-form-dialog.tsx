@@ -26,7 +26,7 @@ import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { APP_MODULES, MODULE_PARENT, isOptInModule, moduleAncestors, normalizeModules, type AppModule, type AppRole } from "@/lib/auth/modules";
-import type { AccessCandidate, AppUser } from "@/types/usuarios";
+import { TALLER_KINDS, type AccessCandidate, type AppUser, type TallerKind } from "@/types/usuarios";
 import { inviteUserAction, updateUserAction } from "./actions";
 import { MODULE_LABELS } from "./module-labels";
 
@@ -65,12 +65,14 @@ export function UserFormDialog({
   const [lastName, setLastName] = React.useState("");
   const [role, setRole] = React.useState<AppRole>("vendedor");
   const [modules, setModules] = React.useState<AppModule[]>([]);
+  // Taller por categoría: null = todas (lo normal); un pintor → solo Muestras; el de CNC → solo CNC.
+  const [tallerKinds, setTallerKinds] = React.useState<TallerKind[] | null>(null);
   const [note, setNote] = React.useState("");
   const [employeeId, setEmployeeId] = React.useState<string | null>(null);
   const [source, setSource] = React.useState<"staff" | "other">("staff");
   const [submitting, setSubmitting] = React.useState(false);
   const { error, validate, clear, reset } = useFormErrors<"staff" | "first" | "last" | "email">();
-  const { isDirty, markSeeded } = useFormBaseline(() => JSON.stringify({ email, firstName, lastName, role, modules, note, employeeId, source }));
+  const { isDirty, markSeeded } = useFormBaseline(() => JSON.stringify({ email, firstName, lastName, role, modules, note, employeeId, source, tallerKinds }));
   const close = React.useCallback(() => onOpenChange(false), [onOpenChange]);
   const { requestClose, dialog: discardDialog } = useDiscardGuard(isDirty, close);
   const picked = pool.find((c) => c.id === employeeId) ?? null;
@@ -102,6 +104,7 @@ export function UserFormDialog({
     setSource(!user && (prefill || pool.some((c) => c.active)) ? "staff" : "other");
     setRole(user?.role ?? "vendedor");
     setModules(user?.modules ?? []);
+    setTallerKinds(user?.tallerKinds ?? null);
     setNote(user?.note ?? "");
     reset();
     setSubmitting(false);
@@ -151,6 +154,7 @@ export function UserFormDialog({
       note,
       employeeId: linkKind === "employee" ? linkId : null,
       contractorId: linkKind === "contractor" ? linkId : null,
+      tallerKinds: modules.includes("taller") ? tallerKinds : null,
     };
 
     if (isInvite) {
@@ -381,6 +385,42 @@ export function UserFormDialog({
             </div>
             <p className="text-xs text-muted-foreground">{tt("dashboard_note")}</p>
           </div>
+
+          {/* Taller por categoría: quien se limita ve solo lo suyo (todo lo de su categoría) y mueve solo lo asignado. */}
+          {!isAdminRole && modules.includes("taller") && (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-medium text-foreground">{tt("taller_kinds")}</span>
+              <div className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border">
+                <label className="flex cursor-pointer items-start gap-2.5 px-3 py-2 text-sm hover:bg-muted/50">
+                  <input type="radio" className="mt-1" checked={tallerKinds === null} onChange={() => setTallerKinds(null)} />
+                  <span>
+                    <span className="block font-medium text-foreground">{tt("taller_kinds_all")}</span>
+                    <span className="block text-xs text-muted-foreground">{tt("taller_kinds_all_hint")}</span>
+                  </span>
+                </label>
+                <label className="flex cursor-pointer items-start gap-2.5 px-3 py-2 text-sm hover:bg-muted/50">
+                  <input type="radio" className="mt-1" checked={tallerKinds !== null} onChange={() => setTallerKinds(tallerKinds ?? ["muestra"])} />
+                  <span>
+                    <span className="block font-medium text-foreground">{tt("taller_kinds_some")}</span>
+                    <span className="block text-xs text-muted-foreground">{tt("taller_kinds_some_hint")}</span>
+                  </span>
+                </label>
+                {tallerKinds !== null &&
+                  TALLER_KINDS.map((k) => (
+                    <label key={k} className="flex cursor-pointer items-center gap-2.5 py-2 pr-3 pl-10 text-sm hover:bg-muted/50">
+                      <input
+                        type="checkbox"
+                        checked={tallerKinds.includes(k)}
+                        // Al menos una: sin ninguna sería «todas».
+                        disabled={tallerKinds.length === 1 && tallerKinds.includes(k)}
+                        onChange={(ev) => setTallerKinds(ev.target.checked ? [...tallerKinds, k] : tallerKinds.filter((x) => x !== k))}
+                      />
+                      <span className="text-foreground">{tt(`taller_kind_${k}`)}</span>
+                    </label>
+                  ))}
+              </div>
+            </div>
+          )}
 
           </FormSection>
 

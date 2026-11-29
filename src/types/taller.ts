@@ -119,6 +119,18 @@ export interface TallerData {
   extraOrders: WorkOrder[];
   /** Admin: ve el atajo a la configuración de formularios. */
   isAdmin: boolean;
+  /** Categorías de Taller que ve (null = todas). Limitado: solo ve lo suyo y solo mueve lo que tiene asignado. */
+  myKinds: WorkOrderKind[] | null;
+}
+
+/** Quién puede mover un trabajo: sin límite de categoría, todos; con límite, lo asignado a él o lo que pidió. */
+export function canActOnWorkOrder(
+  o: Pick<WorkOrder, "kind" | "requestedBy" | "assigneeId" | "assigneeContractorId">,
+  me: { userId: string; employeeId: string | null; contractorId: string | null; kinds: WorkOrderKind[] | null; isAdmin: boolean },
+): boolean {
+  if (me.isAdmin || me.kinds === null || o.requestedBy === me.userId) return true;
+  if (!me.kinds.includes(o.kind)) return false;
+  return (!!me.employeeId && o.assigneeId === me.employeeId) || (!!me.contractorId && o.assigneeContractorId === me.contractorId);
 }
 
 /** Hasta este tamaño un archivo se descarga a través de la app (límite del servidor). Los DXF pesan ~80–180 KB. */

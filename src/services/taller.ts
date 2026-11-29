@@ -210,6 +210,14 @@ export async function getSampleIds(workOrderId: string): Promise<string[]> {
   return (data ?? []).map((r) => r.id);
 }
 
+/** Las categorías de Taller que ve quien está conectado (null = todas). */
+export async function getMyTallerKinds(): Promise<WorkOrderKind[] | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("my_taller_kinds");
+  if (error) return null;
+  return (data as WorkOrderKind[] | null) ?? null;
+}
+
 /** Quién pidió el trabajo (para saber quién lo puede borrar). */
 export async function getWorkOrderRequester(id: string): Promise<string | null> {
   const supabase = await createClient();

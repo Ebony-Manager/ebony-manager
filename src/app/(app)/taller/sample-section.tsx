@@ -29,6 +29,7 @@ export function SampleSection({
   busy,
   setBusy,
   canRemove,
+  canAct,
 }: {
   order: WorkOrder;
   veneers: VeneerType[];
@@ -37,6 +38,8 @@ export function SampleSection({
   setBusy: (b: boolean) => void;
   /** Quien pidió la solicitud o un admin: puede quitar una muestra (si quedan otras). */
   canRemove: boolean;
+  /** Puede mover la solicitud (asignado, quien la pidió o sin límite de categoría); si no, solo la ve. */
+  canAct: boolean;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -51,6 +54,7 @@ export function SampleSection({
           busy={busy}
           setBusy={setBusy}
           canRemove={canRemove && order.samples.length > 1}
+          canAct={canAct}
         />
       ))}
     </div>
@@ -66,6 +70,7 @@ function SampleCard({
   busy,
   setBusy,
   canRemove,
+  canAct,
 }: {
   index: number;
   order: WorkOrder;
@@ -75,6 +80,7 @@ function SampleCard({
   busy: boolean;
   setBusy: (b: boolean) => void;
   canRemove: boolean;
+  canAct: boolean;
 }) {
   const [code, setCode] = React.useState(sample.officialCode ?? "");
   const fileRef = React.useRef<HTMLInputElement>(null);
@@ -163,36 +169,41 @@ function SampleCard({
       {refs.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <p className="text-xs text-muted-foreground">{tt("ref_photos")}</p>
-          <Thumbs files={refs} removeLabel={tt("remove_file")} confirmLabel={tt("confirm_remove")} busy={busy} onRemove={removeFile} />
+          <Thumbs files={refs} removeLabel={tt("remove_file")} confirmLabel={tt("confirm_remove")} busy={busy} onRemove={canAct ? removeFile : undefined} />
         </div>
       )}
 
       <Field label={tt("result_photo")} required={!done} error={photoError}>
         <div className="flex flex-wrap items-center gap-2">
-          <Thumbs files={results} removeLabel={tt("remove_file")} confirmLabel={tt("confirm_remove")} busy={busy} onRemove={removeFile} />
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              const picked = Array.from(e.target.files ?? []);
-              e.target.value = "";
-              void addResult(picked);
-            }}
-          />
-          <Button
-            size="sm"
-            variant="outline"
-            aria-invalid={!!photoError}
-            className={cn("h-8 px-2 text-xs", photoError && "border-destructive text-destructive")}
-            disabled={busy}
-            onClick={() => fileRef.current?.click()}
-          >
-            <Camera className="size-3.5" />
-            {tt("add_result_photo")}
-          </Button>
+          <Thumbs files={results} removeLabel={tt("remove_file")} confirmLabel={tt("confirm_remove")} busy={busy} onRemove={canAct ? removeFile : undefined} />
+          {results.length === 0 && !canAct && <span className="text-xs text-muted-foreground">—</span>}
+          {canAct && (
+            <>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  const picked = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  void addResult(picked);
+                }}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                aria-invalid={!!photoError}
+                className={cn("h-8 px-2 text-xs", photoError && "border-destructive text-destructive")}
+                disabled={busy}
+                onClick={() => fileRef.current?.click()}
+              >
+                <Camera className="size-3.5" />
+                {tt("add_result_photo")}
+              </Button>
+            </>
+          )}
         </div>
       </Field>
 
@@ -204,6 +215,7 @@ function SampleCard({
               onChange={(e) => setCode(e.target.value)}
               placeholder={tt("official_code_ph")}
               className="h-9"
+              readOnly={!canAct}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && codeDirty) {
                   e.preventDefault();
@@ -211,7 +223,7 @@ function SampleCard({
                 }
               }}
             />
-            {codeDirty && (
+            {canAct && codeDirty && (
               <Button size="sm" className="h-9 shrink-0" disabled={busy} onClick={() => void saveCode()}>
                 {tt("save")}
               </Button>
@@ -221,6 +233,7 @@ function SampleCard({
       )}
 
       {/* Su estado: lista con la foto (y el código si es de paleta). Una muestra lista ya se puede aprobar en Diseño. */}
+      {canAct && (
       <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
         {canRemove ? (
           <ConfirmButton icon={Trash2} className="text-muted-foreground" label={tt("remove_sample")} confirmLabel={tt("confirm_remove")} disabled={busy} onConfirm={() => void removeSample()} />
@@ -239,12 +252,13 @@ function SampleCard({
           </Button>
         )}
       </div>
+      )}
     </div>
   );
 }
 
 /** Miniaturas de fotos guardadas en Drive: tocar abre la foto completa; la X la quita (con confirmación). */
-function Thumbs({ files, removeLabel, confirmLabel, busy, onRemove }: { files: WorkOrderFile[]; removeLabel: string; confirmLabel: string; busy: boolean; onRemove: (f: WorkOrderFile) => void }) {
+function Thumbs({ files, removeLabel, confirmLabel, busy, onRemove }: { files: WorkOrderFile[]; removeLabel: string; confirmLabel: string; busy: boolean; onRemove?: (f: WorkOrderFile) => void }) {
   if (files.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-2">
@@ -254,15 +268,17 @@ function Thumbs({ files, removeLabel, confirmLabel, busy, onRemove }: { files: W
             {/* eslint-disable-next-line @next/next/no-img-element -- la foto pasa por la app (Drive privado) */}
             <img src={driveThumb(f.driveFileId)} alt={f.name} loading="lazy" className="size-20 rounded-md border border-border bg-muted object-cover" />
           </a>
-          <ConfirmButton
-            iconOnly
-            icon={X}
-            label={removeLabel}
-            confirmLabel={confirmLabel}
-            disabled={busy}
-            className="absolute -top-2 -right-2 size-6 rounded-full bg-card text-muted-foreground shadow"
-            onConfirm={() => onRemove(f)}
-          />
+          {onRemove && (
+            <ConfirmButton
+              iconOnly
+              icon={X}
+              label={removeLabel}
+              confirmLabel={confirmLabel}
+              disabled={busy}
+              className="absolute -top-2 -right-2 size-6 rounded-full bg-card text-muted-foreground shadow"
+              onConfirm={() => onRemove(f)}
+            />
+          )}
         </div>
       ))}
     </div>

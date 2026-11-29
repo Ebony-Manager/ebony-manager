@@ -12,7 +12,7 @@ import { getProjectQuotes } from "@/services/cotizador";
 import { getProjectDeliveries, getUnassignedDeliveries } from "@/services/deliveries";
 import { getDesignerCandidates, getDesignerProjectQuotes, getProjectDesigners } from "@/services/project-designers";
 import { getProjectItems, quoteItemsPending } from "@/services/diseno";
-import { getTallerPainters, getTallerPeople, getTallerProjects, getVeneerTypes, getWorkOrders, withProjectNames } from "@/services/taller";
+import { getMyContractorId, getMyTallerKinds, getTallerPainters, getTallerPeople, getTallerProjects, getVeneerTypes, getWorkOrders, withProjectNames } from "@/services/taller";
 import { ProjectHub } from "./project-hub";
 import { getOrderSummaries } from "@/services/produccion";
 
@@ -59,8 +59,19 @@ export default async function ProjectPage({
     designerView ? none([]) : getDesignerCandidates().catch(() => []),
     designerView ? getDesignerProjectQuotes(id).catch(() => []) : none([]),
     canTaller
-      ? Promise.all([getWorkOrders({ projectId: id }), getTallerPeople(), getTallerProjects(), getTallerPainters(), getVeneerTypes()])
-          .then(([orders, people, projects, painters, veneers]) => ({ orders: withProjectNames(orders, projects), people, projects, painters, veneers, meUserId: profile.id, isAdmin: profile.role === "admin" }))
+      ? Promise.all([getWorkOrders({ projectId: id }), getTallerPeople(), getTallerProjects(), getTallerPainters(), getVeneerTypes(), getMyContractorId(), getMyTallerKinds()])
+          .then(([orders, people, projects, painters, veneers, meContractorId, myKinds]) => ({
+            orders: withProjectNames(orders, projects),
+            people,
+            projects,
+            painters,
+            veneers,
+            meUserId: profile.id,
+            isAdmin: profile.role === "admin",
+            meEmployeeId: people.find((p) => p.userId === profile.id)?.employeeId ?? null,
+            meContractorId,
+            myKinds: profile.role === "admin" ? null : myKinds,
+          }))
           .catch(() => null)
       : none(null),
     Promise.all([getProjectItems(id), quoteItemsPending(id), getOrderSummaries({ projectId: id }).catch(() => [])])

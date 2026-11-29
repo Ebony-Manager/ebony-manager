@@ -4,7 +4,7 @@ import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { isOptInModule, normalizeModules, type AppRole } from "@/lib/auth/modules";
 import type { Database } from "@/types/database";
-import type { AccessCandidate, AppUser, AppUserInput, LinkedEmployee } from "@/types/usuarios";
+import { TALLER_KINDS, type AccessCandidate, type AppUser, type AppUserInput, type LinkedEmployee, type TallerKind } from "@/types/usuarios";
 
 /**
  * Capa de datos de Settings → Usuarios. La lista de usuarios es
@@ -33,6 +33,10 @@ function cleanInput(input: AppUserInput) {
     role: input.role,
     ...(input.employeeId !== undefined ? { employee_id: input.employeeId } : {}),
     ...(input.contractorId !== undefined ? { contractor_id: input.contractorId } : {}),
+    // Taller por categoría (null = todas; el admin siempre todas).
+    ...(input.tallerKinds !== undefined
+      ? { taller_kinds: input.role === "admin" || !input.tallerKinds?.length ? null : [...new Set(input.tallerKinds.filter((k) => (TALLER_KINDS as readonly string[]).includes(k)))] }
+      : {}),
     // El admin entra a todo: no se le guardan módulos sueltos, salvo los "a elección" (Accesos rápidos).
     modules: input.role === "admin" ? normalizeModules(input.modules).filter(isOptInModule) : normalizeModules(input.modules),
     note: input.note?.trim() || null,
@@ -76,6 +80,7 @@ export async function getAppUsers(): Promise<AppUser[]> {
       avatarUrl: p?.avatar_url ?? null,
       lastSignInAt: p?.last_sign_in_at ?? null,
       employee: (a.employee_id && employeeById.get(a.employee_id)) || (a.contractor_id && contractorById.get(a.contractor_id)) || null,
+      tallerKinds: (a.taller_kinds as TallerKind[] | null) ?? null,
     };
   });
 }

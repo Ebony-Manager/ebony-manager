@@ -16,7 +16,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { ProfileCard } from "@/components/shared/profile-card";
 import { KpiCard } from "@/components/shared/kpi-card";
 import { ICON } from "@/lib/ui/concepts";
-import type { TallerPainter, TallerPerson, TallerProject, VeneerType, WorkOrder } from "@/types/taller";
+import type { TallerPainter, TallerPerson, TallerProject, VeneerType, WorkOrder, WorkOrderKind } from "@/types/taller";
 import { ProjectWorkOrders } from "@/app/(app)/taller/project-work-orders";
 import { ProjectItems } from "@/app/(app)/diseno/project-items";
 import type { ProjectItem } from "@/types/diseno";
@@ -122,7 +122,7 @@ export function ProjectHub({
   design?: { items: ProjectItem[]; pendingFromQuote: number; orders: OrderSummary[] } | null;
   /** Guardado en almacén para este proyecto (null = sin permiso). */
   stored?: { items: StoredItem[]; incoming: IncomingItem[] } | null;
-  taller?: { orders: WorkOrder[]; people: TallerPerson[]; projects: TallerProject[]; painters: TallerPainter[]; veneers: VeneerType[]; meUserId: string; isAdmin: boolean } | null;
+  taller?: { orders: WorkOrder[]; people: TallerPerson[]; projects: TallerProject[]; painters: TallerPainter[]; veneers: VeneerType[]; meUserId: string; isAdmin: boolean; meEmployeeId: string | null; meContractorId: string | null; myKinds: WorkOrderKind[] | null } | null;
 }) {
   const { lang } = useLang();
   const tt = (k: keyof typeof strings.proyectos) => t(lang, strings.proyectos[k]);

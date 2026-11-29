@@ -19,7 +19,13 @@ export interface AppUser {
   lastSignInAt: string | null;
   /** Su ficha en Personal o de contratista, si la tiene (ver `kind`). */
   employee: LinkedEmployee | null;
+  /** Categorías de Taller que ve (null = todas). */
+  tallerKinds: TallerKind[] | null;
 }
+
+/** Categorías de Taller (ver `allowed_emails.taller_kinds`). */
+export const TALLER_KINDS = ["muestra", "cnc"] as const;
+export type TallerKind = (typeof TALLER_KINDS)[number];
 
 /** De dónde sale la persona: Personal (planilla) o Contratistas. */
 export type LinkKind = "employee" | "contractor";
@@ -55,4 +61,6 @@ export interface AppUserInput {
   employeeId?: string | null;
   /** Su ficha de contratista (igual que `employeeId`). Es una u otra. */
   contractorId?: string | null;
+  /** Categorías de Taller que ve: undefined = no tocar; null = todas. */
+  tallerKinds?: TallerKind[] | null;
 }
