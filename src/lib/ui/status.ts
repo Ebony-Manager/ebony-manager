@@ -80,6 +80,8 @@ export const STATUS = {
   work_en_proceso: { icon: Hammer, tone: "info" },
   work_listo: { icon: CircleCheck, tone: "ok" },
   work_cancelado: { icon: CircleX, tone: "muted" },
+  // Un trabajo que pasó su fecha sin terminarse
+  work_atrasado: { icon: CalendarX, tone: "error" },
   /** Proyectos: en curso o terminado. */
   project_active: { icon: CircleDot, tone: "info" },
   project_completed: { icon: CircleCheck, tone: "muted" },

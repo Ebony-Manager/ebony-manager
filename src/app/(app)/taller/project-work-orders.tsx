@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronDown, Cpu, Palette, Plus } from "lucide-react";
+import { ChevronDown, Palette, Plus } from "lucide-react";
+import { WORK_KIND } from "@/lib/ui/work-kinds";
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -74,11 +75,11 @@ export function ProjectWorkOrders({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => setAdding("cnc")}>
-                <Cpu className="size-4" />
+                <WORK_KIND.cnc.icon className={`size-4 ${WORK_KIND.cnc.iconClass}`} />
                 {tt("new_cnc")}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setAdding("muestra")}>
-                <Palette className="size-4" />
+                <WORK_KIND.muestra.icon className={`size-4 ${WORK_KIND.muestra.iconClass}`} />
                 {tt("new_muestra")}
               </DropdownMenuItem>
             </DropdownMenuContent>

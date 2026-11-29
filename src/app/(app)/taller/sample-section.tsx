@@ -7,18 +7,12 @@ import { Camera, CheckCircle2, RotateCcw, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmButton } from "@/components/shared/confirm-button";
+import { Field } from "@/components/shared/field";
+import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { needsOfficialCode, type PaintSample, type VeneerType, type WorkOrder, type WorkOrderFile } from "@/types/taller";
 import { deleteSampleAction, removeWorkOrderFileAction, setSampleCodeAction, setSampleStatusAction } from "./actions";
 import { driveFile, driveThumb, uploadWorkOrderFiles, type Tt } from "./shared";
-
-/** Qué le falta a una muestra para quedar lista (vacío = completa). */
-export function sampleMissing(order: WorkOrder, s: PaintSample): ("photo" | "code")[] {
-  const out: ("photo" | "code")[] = [];
-  if (!order.files.some((f) => f.sampleId === s.id && f.role === "resultado")) out.push("photo");
-  if (needsOfficialCode(s.kind) && !s.officialCode?.trim()) out.push("code");
-  return out;
-}
 
 /** Cuántas muestras de la solicitud están listas. */
 export const samplesDone = (order: WorkOrder) => order.samples.filter((s) => s.status === "listo").length;
@@ -89,11 +83,27 @@ function SampleCard({
 
   const refs = order.files.filter((f) => f.sampleId === sample.id && f.role === "referencia");
   const results = order.files.filter((f) => f.sampleId === sample.id && f.role === "resultado");
-  const missing = sampleMissing(order, sample);
   const done = sample.status === "listo";
   const veneer = sample.kind === "chapilla" ? veneers.find((v) => v.id === sample.veneerTypeId)?.name : null;
   const wantsCode = needsOfficialCode(sample.kind);
   const codeDirty = code.trim() !== (sample.officialCode ?? "");
+  // «Marcar lista» siempre se puede tocar: si falta algo, se marca en rojo justo eso (y se quita al completarlo).
+  const [tried, setTried] = React.useState(false);
+  const photoError = tried && results.length === 0 ? tt("err_result_photo") : undefined;
+  const codeError = tried && wantsCode && !code.trim() ? tt("err_official_code") : undefined;
+
+  async function markDone() {
+    if (results.length === 0 || (wantsCode && !code.trim())) return void setTried(true);
+    // El código escrito y sin guardar se guarda en el mismo toque.
+    if (codeDirty) {
+      setBusy(true);
+      const saved = await setSampleCodeAction(sample.id, code, order.projectId);
+      setBusy(false);
+      if (!saved.ok) return void toast.error(saved.error);
+    }
+    setTried(false);
+    await setStatus("listo");
+  }
 
   async function saveCode() {
     setBusy(true);
@@ -157,8 +167,7 @@ function SampleCard({
         </div>
       )}
 
-      <div className="flex flex-col gap-1.5">
-        <p className="text-xs text-muted-foreground">{tt("result_photo")}</p>
+      <Field label={tt("result_photo")} required={!done} error={photoError}>
         <div className="flex flex-wrap items-center gap-2">
           <Thumbs files={results} removeLabel={tt("remove_file")} confirmLabel={tt("confirm_remove")} busy={busy} onRemove={removeFile} />
           <input
@@ -173,21 +182,24 @@ function SampleCard({
               void addResult(picked);
             }}
           />
-          <Button size="sm" variant="outline" className="h-8 px-2 text-xs" disabled={busy} onClick={() => fileRef.current?.click()}>
+          <Button
+            size="sm"
+            variant="outline"
+            aria-invalid={!!photoError}
+            className={cn("h-8 px-2 text-xs", photoError && "border-destructive text-destructive")}
+            disabled={busy}
+            onClick={() => fileRef.current?.click()}
+          >
             <Camera className="size-3.5" />
             {tt("add_result_photo")}
           </Button>
         </div>
-      </div>
+      </Field>
 
       {wantsCode && (
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={`code-${sample.id}`} className="text-xs text-muted-foreground">
-            {tt("official_code")}
-          </label>
+        <Field label={tt("official_code")} required={!done} error={codeError}>
           <div className="flex gap-2">
             <Input
-              id={`code-${sample.id}`}
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder={tt("official_code_ph")}
@@ -205,11 +217,11 @@ function SampleCard({
               </Button>
             )}
           </div>
-        </div>
+        </Field>
       )}
 
       {/* Su estado: lista con la foto (y el código si es de paleta). Una muestra lista ya se puede aprobar en Diseño. */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+      <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
         {canRemove ? (
           <ConfirmButton icon={Trash2} className="text-muted-foreground" label={tt("remove_sample")} confirmLabel={tt("confirm_remove")} disabled={busy} onConfirm={() => void removeSample()} />
         ) : (
@@ -221,17 +233,10 @@ function SampleCard({
             {tt("reopen")}
           </Button>
         ) : (
-          <div className="flex flex-col items-end gap-1">
-            <Button size="sm" disabled={busy || missing.length > 0} onClick={() => void setStatus("listo")}>
-              <CheckCircle2 className="size-3.5" />
-              {tt("sample_mark_done")}
-            </Button>
-            {missing.length > 0 && (
-              <span className="text-right text-xs text-muted-foreground">
-                {tt("sample_pending", { what: missing.map((m) => (m === "photo" ? tt("missing_photo") : tt("missing_code"))).join(", ") })}
-              </span>
-            )}
-          </div>
+          <Button size="sm" disabled={busy} onClick={() => void markDone()}>
+            <CheckCircle2 className="size-3.5" />
+            {tt("sample_mark_done")}
+          </Button>
         )}
       </div>
     </div>

@@ -2,10 +2,13 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Layers, MailWarning, Paintbrush, Plus } from "lucide-react";
+import { CalendarClock, Layers, MailWarning, Paintbrush, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Field } from "@/components/shared/field";
+import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { EmptyState } from "@/components/shared/page-header";
 import { FormSection } from "@/components/shared/form-section";
 import type { TallerPainter, VeneerType } from "@/types/taller";
@@ -20,6 +23,7 @@ export function PaintersView({ painters, veneers }: { painters: TallerPainter[];
   const { tt } = useTt();
   const [busy, setBusy] = React.useState(false);
   const [newVeneer, setNewVeneer] = React.useState("");
+  const { error, validate, clear } = useFormErrors<"veneer">();
 
   async function toggleTurn(p: TallerPainter) {
     setBusy(true);
@@ -31,7 +35,7 @@ export function PaintersView({ painters, veneers }: { painters: TallerPainter[];
   async function addVeneer(e: React.FormEvent) {
     e.preventDefault();
     const name = newVeneer.trim();
-    if (!name) return;
+    if (!validate([["veneer", !name, tt("err_veneer_name")]])) return;
     setBusy(true);
     const res = await addVeneerTypeAction(name);
     setBusy(false);
@@ -59,12 +63,17 @@ export function PaintersView({ painters, veneers }: { painters: TallerPainter[];
                 <PainterAvatar painter={p} size="md" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-foreground">{p.name}</p>
-                  <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                    {p.turnRank === 1 && <span className="font-medium text-primary">{tt("painter_turn")}</span>}
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                    {p.turnRank === 1 && (
+                      <Badge variant="secondary">
+                        <CalendarClock className="size-3" />
+                        {tt("painter_turn")}
+                      </Badge>
+                    )}
                     {!p.hasEmail && (
-                      <span className="flex items-center gap-1">
-                        <MailWarning className="size-3.5" />
-                        {tt("painter_no_email")}
+                      <span className="flex items-center gap-1 whitespace-nowrap text-warning">
+                        <MailWarning className="size-3.5 shrink-0" />
+                        {tt("painter_no_email_short")}
                       </span>
                     )}
                   </p>
@@ -81,12 +90,24 @@ export function PaintersView({ painters, veneers }: { painters: TallerPainter[];
 
       <FormSection icon={Layers} title={tt("veneers_title")}>
         <div className="flex flex-col gap-3">
-          <form onSubmit={addVeneer} className="flex gap-2">
-            <Input value={newVeneer} onChange={(e) => setNewVeneer(e.target.value)} placeholder={tt("veneer_add_ph")} aria-label={tt("veneer_add_ph")} className="h-9" />
-            <Button type="submit" size="sm" className="h-9 shrink-0" disabled={busy || !newVeneer.trim()}>
-              <Plus className="size-3.5" />
-              {tt("add")}
-            </Button>
+          <form onSubmit={addVeneer} noValidate>
+            <Field label={tt("veneer_add_ph")} error={error("veneer")}>
+              <div className="flex gap-2">
+                <Input
+                  value={newVeneer}
+                  onChange={(e) => {
+                    setNewVeneer(e.target.value);
+                    clear("veneer");
+                  }}
+                  placeholder={tt("veneer_add_example")}
+                  className="h-9"
+                />
+                <Button type="submit" size="sm" className="h-9 shrink-0" disabled={busy}>
+                  <Plus className="size-3.5" />
+                  {tt("add")}
+                </Button>
+              </div>
+            </Field>
           </form>
           {veneers.length === 0 ? (
             <EmptyState>{tt("no_veneers")}</EmptyState>

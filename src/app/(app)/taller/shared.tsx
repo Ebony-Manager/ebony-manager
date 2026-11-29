@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CalendarDays, Palette, Paperclip } from "lucide-react";
+import { CalendarDays, CircleCheck, Paperclip } from "lucide-react";
 
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
@@ -10,7 +10,8 @@ import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { THUMB_WIDTH, photoUrl } from "@/lib/photo-url";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ContractorAvatar } from "@/app/(app)/contratistas/contractor-avatar";
-import type { TallerPainter, TallerPerson, WorkOrder, WorkOrderFile, WorkOrderStatus } from "@/types/taller";
+import type { TallerPainter, TallerPerson, WorkOrder, WorkOrderFile, WorkOrderKind, WorkOrderStatus } from "@/types/taller";
+import { WORK_KIND } from "@/lib/ui/work-kinds";
 import { registerWorkOrderFilesAction, startWorkOrderUploadAction } from "./actions";
 
 export type Tt = (k: keyof typeof strings.taller, vars?: Record<string, string | number>) => string;
@@ -49,7 +50,29 @@ export function PersonAvatar({ person, size = "sm" }: { person: TallerPerson | u
 export const isOverdue = (o: Pick<WorkOrder, "dueDate" | "status">) =>
   !!o.dueDate && (o.status === "por_hacer" || o.status === "en_proceso") && o.dueDate < todayInPanama();
 
-/** Tarjeta de un trabajo (tablero, lista y ficha del proyecto). */
+/** La etiqueta del tipo de trabajo (CNC, Muestras…): ícono y color del registro único WORK_KIND. */
+export function WorkKindChip({ kind, tt }: { kind: WorkOrderKind; tt: Tt }) {
+  const { icon: Icon, chip, iconClass } = WORK_KIND[kind];
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-foreground ${chip}`}>
+      <Icon className={`size-3.5 ${iconClass}`} />
+      {tt(`kind_${kind}`)}
+    </span>
+  );
+}
+
+/** «Atrasado» con su ícono (tarjeta y ficha). */
+export function OverdueBadge({ tt }: { tt: Tt }) {
+  return <StatusBadge status="work_atrasado">{tt("overdue")}</StatusBadge>;
+}
+
+const SAMPLE_ROWS = 4;
+
+/**
+ * Tarjeta de un trabajo (tablero y ficha del proyecto). Arriba el tipo (etiqueta con su ícono y color) y el proyecto
+ * como título; en el medio qué hay que hacer (CNC) o una fila por muestra con su estado; abajo quién, para cuándo y
+ * cuánto va.
+ */
 export function WorkOrderCard({
   order,
   person,
@@ -63,6 +86,7 @@ export function WorkOrderCard({
   /** Para muestras: el pintor (contratista). */
   painter?: TallerPainter;
   tt: Tt;
+  /** En la ficha del proyecto no se repite el proyecto. */
   showProject?: boolean;
   onOpen: () => void;
 }) {
@@ -70,6 +94,7 @@ export function WorkOrderCard({
   const late = isOverdue(order);
   const isSample = order.kind === "muestra";
   const who = isSample ? painter?.name : person?.name;
+  const done = order.samples.filter((x) => x.status === "listo").length;
   return (
     <button
       type="button"
@@ -77,11 +102,36 @@ export function WorkOrderCard({
       className="flex w-full flex-col gap-2 rounded-lg border border-border bg-card p-3 text-left transition-colors hover:bg-muted/40"
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 text-sm font-medium text-foreground">{order.title}</p>
-        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">{isSample ? tt("kind_muestra") : tt("kind_cnc")}</span>
+        {showProject ? (
+          <p className="min-w-0 text-sm font-semibold text-foreground">{order.projectName ?? tt("internal")}</p>
+        ) : (
+          <span />
+        )}
+        <WorkKindChip kind={order.kind} tt={tt} />
       </div>
-      {showProject && <p className="truncate text-xs text-muted-foreground">{order.projectName ?? tt("internal")}</p>}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+
+      {isSample ? (
+        order.samples.length > 0 && (
+          <ul className="flex flex-col gap-1">
+            {order.samples.slice(0, SAMPLE_ROWS).map((x) => (
+              <li key={x.id} className="flex items-center justify-between gap-2 text-sm">
+                <span className="min-w-0">
+                  <span className="text-foreground">{x.name}</span>
+                  <span className="text-xs text-muted-foreground">{`\u00a0·\u00a0${tt(`sk_${x.kind}`).replace(/ /g, "\u00a0")}`}</span>
+                </span>
+                <StatusBadge status={`work_${x.status}`}>{x.status === "listo" ? tt("sample_done") : tt("status_por_hacer")}</StatusBadge>
+              </li>
+            ))}
+            {order.samples.length > SAMPLE_ROWS && (
+              <li className="text-xs text-muted-foreground">{tt("samples_more", { n: order.samples.length - SAMPLE_ROWS })}</li>
+            )}
+          </ul>
+        )
+      ) : (
+        <p className="text-sm text-foreground">{order.title}</p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border pt-2 text-xs text-muted-foreground">
         <span className="flex min-w-0 items-center gap-1.5">
           {isSample ? <PainterAvatar painter={painter} /> : <PersonAvatar person={person} />}
           <span className="truncate">{who ?? (isSample ? tt("no_painter") : tt("no_assignee"))}</span>
@@ -89,18 +139,14 @@ export function WorkOrderCard({
         {order.dueDate && (
           <span className={`flex items-center gap-1 ${late ? "font-medium text-destructive" : ""}`}>
             <CalendarDays className="size-3.5" />
-            {late ? `${tt("overdue")} · ` : ""}
             {formatDateCompact(lang, order.dueDate)}
           </span>
         )}
-        {isSample && order.samples.length > 0 && (
+        {late && <OverdueBadge tt={tt} />}
+        {isSample && order.samples.length > 1 && (
           <span className="flex items-center gap-1">
-            <Palette className="size-3.5" />
-            {order.status === "por_hacer" || order.status === "listo"
-              ? order.samples.length === 1
-                ? tt("samples_1")
-                : tt("samples_n", { n: order.samples.length })
-              : tt("samples_done", { done: order.samples.filter((x) => x.status === "listo").length, n: order.samples.length })}
+            <CircleCheck className="size-3.5" />
+            {tt("samples_done", { done, n: order.samples.length })}
           </span>
         )}
         {!isSample && order.files.length > 0 && (

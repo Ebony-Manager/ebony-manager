@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronDown, Cpu, Factory, Inbox, Palette, Plus, UserCheck } from "lucide-react";
+import { ChevronDown, Factory, Inbox, Palette, Plus, UserCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -12,6 +12,7 @@ import { EmptyState, PAGE_CLASS, PageHeader, ShowToggle } from "@/components/sha
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
 import { STATUS, TONE_TEXT } from "@/lib/ui/status";
 import { ICON } from "@/lib/ui/concepts";
+import { WORK_KIND, WORK_KINDS } from "@/lib/ui/work-kinds";
 import type { TallerData, WorkOrder, WorkOrderKind, WorkOrderStatus } from "@/types/taller";
 import { WorkOrderCard, statusLabel, useTt } from "./shared";
 import { WorkOrderDialog } from "./work-order-dialog";
@@ -155,11 +156,11 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => setAdding("cnc")}>
-                <Cpu className="size-4" />
+                <WORK_KIND.cnc.icon className={`size-4 ${WORK_KIND.cnc.iconClass}`} />
                 {tt("new_cnc")}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setAdding("muestra")}>
-                <Palette className="size-4" />
+                <WORK_KIND.muestra.icon className={`size-4 ${WORK_KIND.muestra.iconClass}`} />
                 {tt("new_muestra")}
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -182,48 +183,49 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
             { value: "requested" as const, label: tt("scope_requested"), icon: Inbox },
           ]}
         />
-        <Select value={personFilter} onValueChange={setPersonFilter}>
-          <SelectTrigger className="h-9 w-full min-w-44 sm:w-auto">
-            <ICON.owner className="size-3.5 shrink-0 text-muted-foreground" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{tt("all_people")}</SelectItem>
-            {assigneeOptions.map((p) => (
-              <SelectItem key={p.value} value={p.value}>
-                {p.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
         {hasSamples && (
-          <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as "all" | WorkOrderKind)}>
-            <SelectTrigger className="h-9 w-full min-w-36 sm:w-auto">
-              <Factory className="size-3.5 shrink-0 text-muted-foreground" />
+          <SegmentedFilter
+            fill
+            value={typeFilter}
+            onChange={setTypeFilter}
+            options={[
+              { value: "all" as const, label: tt("type_all") },
+              ...WORK_KINDS.map((k) => ({ value: k, label: tt(`kind_${k}`), icon: WORK_KIND[k].icon, iconClass: WORK_KIND[k].iconClass })),
+            ]}
+          />
+        )}
+        {/* Responsable y proyecto: lado a lado también en el teléfono. */}
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+          <Select value={personFilter} onValueChange={setPersonFilter}>
+            <SelectTrigger className="h-9 w-full min-w-0 sm:w-auto sm:min-w-44">
+              <ICON.owner className="size-3.5 shrink-0 text-muted-foreground" />
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">{tt("type_all")}</SelectItem>
-              <SelectItem value="cnc">{tt("kind_cnc")}</SelectItem>
-              <SelectItem value="muestra">{tt("kind_muestra")}</SelectItem>
+              <SelectItem value="all">{tt("all_people")}</SelectItem>
+              {assigneeOptions.map((p) => (
+                <SelectItem key={p.value} value={p.value}>
+                  {p.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
-        )}
-        <Select value={projectFilter} onValueChange={setProjectFilter}>
-          <SelectTrigger className="h-9 w-full min-w-44 sm:w-auto">
-            <ICON.project className="size-3.5 shrink-0 text-muted-foreground" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{tt("all_projects")}</SelectItem>
-            <SelectItem value="internal">{tt("internal")}</SelectItem>
-            {projectOptions.map((p) => (
-              <SelectItem key={p.id} value={p.id}>
-                {p.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <Select value={projectFilter} onValueChange={setProjectFilter}>
+            <SelectTrigger className="h-9 w-full min-w-0 sm:w-auto sm:min-w-44">
+              <ICON.project className="size-3.5 shrink-0 text-muted-foreground" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{tt("all_projects")}</SelectItem>
+              <SelectItem value="internal">{tt("internal")}</SelectItem>
+              {projectOptions.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         {cancelled.length > 0 && (
           <ShowToggle checked={showCancelled} onChange={setShowCancelled} label={`${tt("show_cancelled")} (${cancelled.length})`} />
         )}

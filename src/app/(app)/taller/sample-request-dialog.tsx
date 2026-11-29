@@ -154,7 +154,7 @@ export function SampleRequestDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && void requestClose()}>
-      <DialogContent className="max-h-[90vh] max-w-[min(95vw,40rem)] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-[min(95vw,40rem)] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{order ? order.title : tt("new_sample_title")}</DialogTitle>
           <div className="flex items-center justify-between gap-2">
@@ -172,8 +172,8 @@ export function SampleRequestDialog({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label={tt("f_project")} icon={ICON.project} required error={error("project")}>
               <SearchPicker
-                triggerLabel={project?.name ?? tt("f_project")}
-                searchPlaceholder={tt("f_project")}
+                triggerLabel={project?.name ?? tt("pick_project")}
+                searchPlaceholder={tt("search_project")}
                 emptyText={tt("no_results")}
                 groups={[{ options: projects.filter((p) => p.active || p.id === projectId).map((p) => ({ id: p.id, label: p.name })) }]}
                 onSelect={(id) => {
@@ -204,10 +204,10 @@ export function SampleRequestDialog({
                   <div className="flex items-start gap-2">
                     <span className="mt-2 text-xs font-semibold text-muted-foreground">{i + 1}</span>
                     <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
-                      <Field label={tt("sample_name")}>
+                      <Field label={tt("sample_name")} required>
                         <Input value={l.name} onChange={(e) => setLine(l.key, { name: e.target.value })} placeholder={isMatchSample(l.kind) ? tt("sample_name_ph_igualar") : tt("sample_name_ph")} />
                       </Field>
-                      <Field label={tt("sample_kind")}>
+                      <Field label={tt("sample_kind")} hint={isMatchSample(l.kind) ? tt("sk_igualar_hint") : undefined}>
                         <Select value={l.kind} onValueChange={(v) => setLine(l.key, { kind: v as PaintSampleKind })}>
                           <SelectTrigger className="w-full">
                             <SelectValue />
@@ -222,7 +222,7 @@ export function SampleRequestDialog({
                         </Select>
                       </Field>
                       {l.kind === "chapilla" && (
-                        <Field label={tt("veneer_type")}>
+                        <Field label={tt("veneer_type")} required>
                           <Select value={l.veneerTypeId ?? ""} onValueChange={(v) => setLine(l.key, { veneerTypeId: v })}>
                             <SelectTrigger className="w-full">
                               <SelectValue placeholder={tt("pick_veneer")} />
@@ -251,7 +251,7 @@ export function SampleRequestDialog({
                       </Button>
                     )}
                   </div>
-                  {!l.id && <PhotoPicker files={l.photos} onChange={(photos) => setLine(l.key, { photos })} label={tt("ref_photos")} addLabel={tt("add_photos")} removeLabel={tt("remove_file")} />}
+                  {!l.id && <PhotoPicker files={l.photos} onChange={(photos) => setLine(l.key, { photos })} required={isMatchSample(l.kind)} label={tt("ref_photos")} addLabel={tt("add_photos")} removeLabel={tt("remove_file")} />}
                 </div>
               ))}
               <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setLines((cur) => [...cur, newLine()])}>
@@ -293,13 +293,21 @@ export function SampleRequestDialog({
 }
 
 /** Elegir fotos (de la cámara o la galería) con su vista previa y una X para quitarlas. */
-function PhotoPicker({ files, onChange, label, addLabel, removeLabel }: { files: File[]; onChange: (files: File[]) => void; label: string; addLabel: string; removeLabel: string }) {
+function PhotoPicker({ files, onChange, label, addLabel, removeLabel, required = false }: { files: File[]; onChange: (files: File[]) => void; label: string; addLabel: string; removeLabel: string; required?: boolean }) {
   const ref = React.useRef<HTMLInputElement>(null);
   const urls = React.useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
   React.useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-xs text-muted-foreground">
+        {label}
+        {required && (
+          <span className="text-destructive" aria-hidden>
+            {" "}
+            *
+          </span>
+        )}
+      </p>
       <div className="flex flex-wrap gap-2">
         {urls.map((u, i) => (
           <div key={u} className="relative">

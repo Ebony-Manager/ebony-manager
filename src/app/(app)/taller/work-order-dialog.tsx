@@ -140,7 +140,7 @@ export function WorkOrderDialog({
             <Field label={tt("f_project")} icon={ICON.project}>
               <SearchPicker
                 triggerLabel={projectId ? (project?.name ?? "—") : tt("internal")}
-                searchPlaceholder={tt("f_project")}
+                searchPlaceholder={tt("search_project")}
                 emptyText={tt("no_results")}
                 groups={projectGroups}
                 onSelect={(id) => setProjectId(id && id !== INTERNAL ? id : null)}

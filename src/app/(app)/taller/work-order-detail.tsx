@@ -10,11 +10,11 @@ import { ConfirmButton } from "@/components/shared/confirm-button";
 import { EmptyState } from "@/components/shared/page-header";
 import { FormSection } from "@/components/shared/form-section";
 import { LoadingBlock } from "@/components/shared/loading-block";
-import { formatDateCompact } from "@/lib/planilla/format";
+import { formatDateCompact, formatDateTimeCompact } from "@/lib/planilla/format";
 import { WORK_ORDER_FILE_MAX, type TallerPainter, type TallerPerson, type VeneerType, type WorkOrder, type WorkOrderEvent, type WorkOrderStatus } from "@/types/taller";
 import { deleteWorkOrderAction, getWorkOrderEventsAction, removeWorkOrderFileAction, setWorkOrderStatusAction } from "./actions";
 import { SampleSection, samplesDone } from "./sample-section";
-import { PainterAvatar, PersonAvatar, WorkStatusBadge, formatSize, isOverdue, statusLabel, uploadWorkOrderFiles, useTt } from "./shared";
+import { OverdueBadge, PainterAvatar, PersonAvatar, WorkKindChip, WorkStatusBadge, formatSize, isOverdue, statusLabel, uploadWorkOrderFiles, useTt } from "./shared";
 
 /**
  * La ficha de un trabajo: de qué es, quién lo hace y para cuándo, sus archivos para descargar, el botón grande del
@@ -106,8 +106,7 @@ export function WorkOrderDetail({
     if (!res.ok) toast.error(res.error);
   }
 
-  const when = (iso: string) =>
-    new Date(iso).toLocaleString(lang === "es" ? "es-PA" : "en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const when = (iso: string) => formatDateTimeCompact(lang, iso);
   const eventText = (e: WorkOrderEvent) => {
     switch (e.kind) {
       case "estado":
@@ -144,11 +143,11 @@ export function WorkOrderDetail({
 
         <div className="flex flex-wrap items-center gap-2">
           <WorkStatusBadge status={order.status} tt={tt} />
-          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">{isSample ? tt("kind_muestra") : tt("kind_cnc")}</span>
-          {late && <span className="text-xs font-medium text-destructive">{tt("overdue")}</span>}
+          <WorkKindChip kind={order.kind} tt={tt} />
+          {late && <OverdueBadge tt={tt} />}
         </div>
 
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
           <Info label={tt("f_project")} value={order.projectName ?? tt("internal")} />
           {isSample ? (
             <Info
@@ -295,7 +294,7 @@ function Info({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="truncate text-foreground">{value}</dd>
+      <dd className="break-words text-foreground">{value}</dd>
     </div>
   );
 }

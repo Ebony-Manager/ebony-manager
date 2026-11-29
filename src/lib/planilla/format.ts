@@ -19,6 +19,18 @@ export function formatDateCompact(lang: Lang, iso: string): string {
 }
 
 /**
+ * Fecha y hora de un momento (timestamp ISO) en el formato de la app: "27-Nov-26, 1:09 p. m." (hora de Panamá).
+ * Para historiales y «Empezó / Terminó»; la fecha sola va con formatDateCompact.
+ */
+export function formatDateTimeCompact(lang: Lang, iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const day = d.toLocaleDateString("en-CA", { timeZone: "America/Panama" }); // YYYY-MM-DD
+  const time = d.toLocaleTimeString(lang === "en" ? "en-US" : "es-PA", { hour: "numeric", minute: "2-digit", timeZone: "America/Panama" });
+  return `${formatDateCompact(lang, day)}, ${time}`;
+}
+
+/**
  * Fecha `YYYY-MM-DD` para mostrar. Una sola forma en toda la app (UI-RULES): la compacta, "5-Sep-26".
  * Antes salía "5 sep 2026" en las fichas y "5-Sep-26" en las listas; se dejó este nombre para no tocar
  * cada pantalla, pero ya no depende del idioma del navegador (toLocaleDateString).
