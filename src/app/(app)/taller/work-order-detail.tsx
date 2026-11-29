@@ -61,7 +61,8 @@ export function WorkOrderDetail({
   const ownFiles = order.files.filter((f) => !f.sampleId);
   // Una muestra solo se marca lista con su foto terminada (y el código oficial si es de paleta).
   const blocked = isSample && order.status === "en_proceso" && !sampleReady(order);
-  const nameOfUser = (userId: string | null) => (userId ? people.find((p) => p.userId === userId)?.name : undefined) ?? tt("someone");
+  const nameOfUser = (userId: string | null, actorName?: string | null) =>
+    actorName ?? (userId ? people.find((p) => p.userId === userId)?.name : undefined) ?? tt("someone");
   const late = isOverdue(order);
 
   async function setStatus(status: WorkOrderStatus) {
@@ -186,59 +187,62 @@ export function WorkOrderDetail({
           </FormSection>
         )}
 
-        <FormSection
-          icon={Paperclip}
-          title={tt("files")}
-          action={
-            <>
-              <input
-                ref={fileRef}
-                type="file"
-                multiple
-                className="hidden"
-                onChange={(e) => {
-                  const picked = Array.from(e.target.files ?? []);
-                  e.target.value = "";
-                  void addFiles(picked);
-                }}
-              />
-              <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={busy} onClick={() => fileRef.current?.click()}>
-                {tt("add_files")}
-              </Button>
-            </>
-          }
-        >
-          {ownFiles.length === 0 ? (
-            <EmptyState>{tt("no_files")}</EmptyState>
-          ) : (
-            <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
-              {ownFiles.map((f) => (
-                <li key={f.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-                  <FileText className="size-4 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{formatSize(f.sizeBytes)}</span>
-                  {(f.sizeBytes ?? 0) <= WORK_ORDER_FILE_MAX && (
-                    <Button asChild size="sm" variant="outline" className="h-7 shrink-0 px-2 text-xs">
-                      <a href={`/api/drive/file/${f.driveFileId}?download=1`} download={f.name}>
-                        <Download className="size-3.5" />
-                        {tt("download")}
-                      </a>
-                    </Button>
-                  )}
-                  <ConfirmButton
-                    iconOnly
-                    icon={X}
-                    label={tt("remove_file")}
-                    confirmLabel={tt("confirm_remove")}
-                    disabled={busy}
-                    className="shrink-0 text-muted-foreground"
-                    onConfirm={() => void removeFile(f.id)}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </FormSection>
+        {/* Archivos del trabajo: son del CNC. Las muestras llevan sus fotos en cada muestra (si una vieja trae archivos sueltos, se muestran). */}
+        {(!isSample || ownFiles.length > 0) && (
+          <FormSection
+            icon={Paperclip}
+            title={tt("files")}
+            action={
+              <>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    const picked = Array.from(e.target.files ?? []);
+                    e.target.value = "";
+                    void addFiles(picked);
+                  }}
+                />
+                <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={busy} onClick={() => fileRef.current?.click()}>
+                  {tt("add_files")}
+                </Button>
+              </>
+            }
+          >
+            {ownFiles.length === 0 ? (
+              <EmptyState>{tt("no_files")}</EmptyState>
+            ) : (
+              <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+                {ownFiles.map((f) => (
+                  <li key={f.id} className="flex items-center gap-2 px-3 py-2 text-sm">
+                    <FileText className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{formatSize(f.sizeBytes)}</span>
+                    {(f.sizeBytes ?? 0) <= WORK_ORDER_FILE_MAX && (
+                      <Button asChild size="sm" variant="outline" className="h-7 shrink-0 px-2 text-xs">
+                        <a href={`/api/drive/file/${f.driveFileId}?download=1`} download={f.name}>
+                          <Download className="size-3.5" />
+                          {tt("download")}
+                        </a>
+                      </Button>
+                    )}
+                    <ConfirmButton
+                      iconOnly
+                      icon={X}
+                      label={tt("remove_file")}
+                      confirmLabel={tt("confirm_remove")}
+                      disabled={busy}
+                      className="shrink-0 text-muted-foreground"
+                      onConfirm={() => void removeFile(f.id)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </FormSection>
+        )}
 
         <FormSection icon={History} title={tt("history")}>
           {events === null ? (
@@ -248,7 +252,7 @@ export function WorkOrderDetail({
               {events.map((e) => (
                 <li key={e.id} className="flex items-baseline justify-between gap-3">
                   <span className="min-w-0 text-foreground">
-                    <span className="font-medium">{nameOfUser(e.actorId)}</span> · {eventText(e)}
+                    <span className="font-medium">{nameOfUser(e.actorId, e.actorName)}</span> · {eventText(e)}
                   </span>
                   <span className="shrink-0 text-muted-foreground">{when(e.createdAt)}</span>
                 </li>

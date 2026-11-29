@@ -93,6 +93,8 @@ export interface WorkOrderEvent {
   id: number;
   kind: "creado" | "estado" | "editado" | "responsable" | "archivo_agregado" | "archivo_borrado";
   actorId: string | null;
+  /** Nombre de quien lo hizo (empleado o contratista con usuario, p. ej. el pintor). */
+  actorName: string | null;
   fromStatus: WorkOrderStatus | null;
   toStatus: WorkOrderStatus | null;
   detail: string | null;

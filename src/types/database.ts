@@ -3850,6 +3850,10 @@ export type Database = {
         Args: { p_id: string | null; p_item: string; p_location: string | null; p_name: string; p_code: string | null; p_family: string | null; p_sample: string | null }
         Returns: string
       }
+      taller_user_names: {
+        Args: { p_ids: string[] }
+        Returns: { user_id: string; name: string | null }[]
+      }
       project_color_samples: {
         Args: { p_project: string }
         Returns: { id: string; name: string; family: string; code: string | null; status: string; photo_file_id: string | null; requested_at: string; items: number }[]

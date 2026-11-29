@@ -114,10 +114,18 @@ export async function getWorkOrderEvents(workOrderId: string): Promise<WorkOrder
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) throw new Error(error.message);
+  // Los nombres de quién lo hizo (también contratistas, como el pintor, que no están en Personal).
+  const ids = [...new Set((data ?? []).map((e) => e.actor_id).filter((x): x is string => !!x))];
+  const names = new Map<string, string>();
+  if (ids.length > 0) {
+    const { data: rows } = await supabase.rpc("taller_user_names", { p_ids: ids });
+    for (const r of rows ?? []) if (r.name) names.set(r.user_id, r.name);
+  }
   return (data ?? []).map((e) => ({
     id: e.id,
     kind: e.kind as WorkOrderEvent["kind"],
     actorId: e.actor_id,
+    actorName: e.actor_id ? (names.get(e.actor_id) ?? null) : null,
     fromStatus: e.from_status as WorkOrderStatus | null,
     toStatus: e.to_status as WorkOrderStatus | null,
     detail: e.detail,
