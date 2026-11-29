@@ -79,6 +79,8 @@ export async function saveWorkOrderAction(
 export async function setWorkOrderStatusAction(id: string, status: WorkOrderStatus, projectId: string | null): Promise<Result> {
   await requireModule("taller");
   if (!WORK_ORDER_STATUSES.includes(status)) return { ok: false, error: "Estado inválido." };
+  // Ya no se cancela: lo que no va lo borra quien lo pidió o un admin (así nadie lo cancela por error y se pierde).
+  if (status === "cancelado") return { ok: false, error: "Los trabajos ya no se cancelan: quien lo pidió o un administrador lo puede borrar." };
   const res = await run(async () => {
     await taller.setWorkOrderStatus(id, status);
     return null;

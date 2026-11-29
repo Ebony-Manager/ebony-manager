@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Ban, CheckCircle2, Download, FileText, History, Palette, Paperclip, Pencil, Play, RotateCcw, X } from "lucide-react";
+import { CheckCircle2, Download, FileText, History, Palette, Paperclip, Pencil, Play, RotateCcw, X } from "lucide-react";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -273,12 +273,6 @@ export function WorkOrderDetail({
             <span />
           )}
           <div className="flex flex-wrap gap-2">
-            {(order.status === "por_hacer" || order.status === "en_proceso") && (
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => void setStatus("cancelado")}>
-                <Ban className="size-3.5" />
-                {tt("cancel_job")}
-              </Button>
-            )}
             {order.status === "cancelado" && (
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => void setStatus("por_hacer")}>
                 <RotateCcw className="size-3.5" />
