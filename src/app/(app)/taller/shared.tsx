@@ -15,7 +15,7 @@ import { BOARD_CARD_DONE, boardCardAccent } from "@/components/shared/board-colu
 import { cn } from "@/lib/utils";
 import { STATUS, TONE_COLOR } from "@/lib/ui/status";
 import { ContractorAvatar } from "@/app/(app)/contratistas/contractor-avatar";
-import type { TallerPainter, TallerPerson, WorkOrder, WorkOrderFile, WorkOrderKind, WorkOrderStatus } from "@/types/taller";
+import { needsOfficialCode, type TallerPainter, type TallerPerson, type WorkOrder, type WorkOrderFile, type WorkOrderKind, type WorkOrderStatus } from "@/types/taller";
 import { WORK_KIND } from "@/lib/ui/work-kinds";
 import { registerWorkOrderFilesAction, startWorkOrderUploadAction } from "./actions";
 
@@ -130,9 +130,10 @@ export function WorkOrderCard({
               <li key={x.id} className="flex items-center justify-between gap-2 text-sm">
                 {/* El cuadrito de color, igual que en la ficha: se reconoce la muestra sin leer el código. */}
                 <ColorSwatch hex={x.hex} />
-                <span className="min-w-0 flex-1">
+                {/* Una línea por muestra. Las de paleta ya traen la marca en el nombre («Sable (SW 6083)»): no se repite. */}
+                <span className="min-w-0 flex-1 truncate">
                   <span className="text-foreground">{x.name}</span>
-                  <span className="text-xs text-muted-foreground">{`\u00a0·\u00a0${tt(`sk_${x.kind}`).replace(/ /g, "\u00a0")}`}</span>
+                  {!needsOfficialCode(x.kind) && <span className="text-xs text-muted-foreground">{`\u00a0·\u00a0${tt(`sk_${x.kind}`)}`}</span>}
                 </span>
                 <StatusBadge status={`work_${x.status}`}>{x.status === "listo" ? tt("sample_done") : tt("status_por_hacer")}</StatusBadge>
               </li>
