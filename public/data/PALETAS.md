@@ -8,3 +8,6 @@ Colores de paleta (código, nombre y color en pantalla aproximado) para mostrar 
 - `BM OC-56` Moonshine se copió de su número gemelo `BM 2140-60`.
 
 Formato: `[{ "c": "SW 7029", "n": "Agreeable Gray", "h": "#d1cbc1" }, …]`. Son aproximaciones de pantalla.
+- `BM OC-52` Gray Owl y `BM OC-31` Fog Mist se copiaron de sus números gemelos `BM 2137-60` y `BM 971` (coinciden
+  con los valores publicados: #D3D4CC y #E2DDD0). `BM OC-37` Glacier White: #ECEAE0 (matchmypaintcolor.com y
+  compositepaint.com).

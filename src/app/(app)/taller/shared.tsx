@@ -72,7 +72,8 @@ export function OverdueBadge({ dueDate, tt }: { dueDate: string; tt: Tt }) {
   return <StatusBadge status="work_atrasado">{`${tt("overdue")} · ${n === 1 ? tt("days_late_1") : tt("days_late_n", { n })}`}</StatusBadge>;
 }
 
-const SAMPLE_ROWS = 4;
+// Muestras que se ven en la tarjeta: hasta 6 (una solicitud normal se ve entera; más de eso, «+n más»).
+const SAMPLE_ROWS = 6;
 
 /**
  * Tarjeta de un trabajo (tablero y ficha del proyecto). Arriba el tipo (etiqueta con su ícono y color) y el proyecto
