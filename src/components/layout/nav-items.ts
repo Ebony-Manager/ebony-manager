@@ -153,6 +153,9 @@ export function breadcrumbFor(pathname: string, lang: "es" | "en"): string[] {
   return [];
 }
 
+/** Pestañas de módulos en la barra de abajo del teléfono; la quinta siempre es «Más» (el resto, sin repetir). */
+export const MOBILE_TABS = 4;
+
 /** Stable priorities after permission filtering; request-only Almacén stays secondary. */
 export function orderNavigation<T extends { key: string }>(entries: T[], device: "mobile" | "desktop", subject: AccessSubject | null | undefined): T[] {
   const primary = device === "mobile"

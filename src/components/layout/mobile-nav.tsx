@@ -21,6 +21,7 @@ import {
   isNavItemActive,
   panelHome,
   type NavPanel,
+  MOBILE_TABS,
 } from "./nav-items";
 import type { PendingCounts } from "./sidebar";
 
@@ -39,8 +40,7 @@ interface Destination {
   pending: number;
 }
 
-/** Pestañas de módulos en la barra de abajo; la quinta siempre es "Más" (menú completo y perfil). */
-const MAX_TABS = 4;
+
 
 function useNav(pending: PendingCounts) {
   const { lang } = useLang();
@@ -131,8 +131,8 @@ export function MobileTopBar({ pending }: { pending: PendingCounts }) {
 /** Barra de abajo (solo celular): los módulos a un toque y "Más" para el menú completo. */
 export function MobileBottomNav({ pending, onOpenMenu }: { pending: PendingCounts; onOpenMenu: () => void }) {
   const { lang, destinations } = useNav(pending);
-  const tabs = destinations.slice(0, MAX_TABS);
-  const hidden = destinations.slice(MAX_TABS);
+  const tabs = destinations.slice(0, MOBILE_TABS);
+  const hidden = destinations.slice(MOBILE_TABS);
   const hiddenActive = hidden.some((d) => d.active);
   const hiddenPending = hidden.reduce((sum, d) => sum + d.pending, 0);
 

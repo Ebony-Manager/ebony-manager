@@ -11,7 +11,7 @@ import { useTheme, type ThemePref } from "@/context/theme-context";
 import { t, strings } from "@/lib/i18n";
 import { PendingBadge } from "@/components/shared/pending-badge";
 import type { LucideIcon } from "lucide-react";
-import { orderNavigation, RAIL_ITEMS, ALMACEN_PANEL, PERSONAL_PANEL, SETTINGS_PANEL, canSeeNavItem, isNavItemActive, panelHome, type NavItem } from "./nav-items";
+import { MOBILE_TABS, orderNavigation, RAIL_ITEMS, ALMACEN_PANEL, PERSONAL_PANEL, SETTINGS_PANEL, canSeeNavItem, isNavItemActive, panelHome, type NavItem } from "./nav-items";
 import type { PendingCounts } from "./sidebar";
 import { shareLink, visibleQuickLinks, type QuickLink } from "./quick-links";
 import { ProjectFormPicker } from "./project-form-picker";
@@ -22,32 +22,21 @@ const THEMES: { value: ThemePref; icon: typeof Sun; label: keyof typeof strings.
   { value: "system", icon: Monitor, label: "theme_system" },
 ];
 
-/** Secciones grandes (botón grande, con sus pestañas debajo) y accesos chicos. */
-const BIG = ["/dashboard", "almacen", "/proyectos", "personal"];
-/** Herramientas: chicas, salvo para quien no tiene ninguna sección grande (solo el Dashboard), que las ve grandes. */
-const TOOLS = ["/diseno", "/taller", "/inspecciones", "/cotizacion/seguimiento"]; // mismo orden que el menú de la computadora
-const SMALL = ["/directorio", "settings"];
-
 interface Entry {
   key: string;
   href: string;
   icon: LucideIcon;
   label: string;
-  /** Las pestañas que trae (solo secciones con panel). */
-  tabs: string[];
   active: boolean;
   pending: number;
 }
 
 /**
- * "Más" en el celular: una hoja que sube desde abajo. Arriba, botones grandes
- * para las secciones principales (Dashboard, Almacén, Proyectos, Personal),
- * cada uno con las pestañas que trae; abajo, accesos chicos (Cotización,
- * Inspecciones, Directorio, Settings) y las preferencias del perfil en una
- * franja. Quien solo tiene herramientas (ej. solo Inspecciones) las ve en
- * grande. Cada
- * botón lleva al inicio de su sección (ver `panelHome`); adentro, pestañas.
- * Solo muestra lo que el usuario puede abrir.
+ * "Más" en el celular: una hoja que sube desde abajo, como la pantalla de inicio de un teléfono. Arriba el perfil
+ * (con «Mis notificaciones»); luego, en una cuadrícula de un solo tamaño, los módulos que NO están en la barra de
+ * abajo (nada se repite); los formularios de JotForm si los usa; y al pie tema, idioma y salir. Cada módulo lleva al
+ * inicio de su sección (ver `panelHome`); sus secciones son las pestañas de arriba al entrar. Solo muestra lo que el
+ * usuario puede abrir.
  */
 export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onClose: () => void; pending: PendingCounts }) {
   const { user, role, modules, signOut } = useAuth();
@@ -73,7 +62,7 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
 
   const entries: Entry[] = [];
   for (const item of RAIL_ITEMS.filter((i) => canSeeNavItem(i, access))) {
-    entries.push({ key: item.href, href: item.href, icon: item.icon, label: tl(item.label), tabs: [], active: isNavItemActive(item, pathname), pending: 0 });
+    entries.push({ key: item.href, href: item.href, icon: item.icon, label: tl(item.label), active: isNavItemActive(item, pathname), pending: 0 });
   }
   for (const panel of [ALMACEN_PANEL, PERSONAL_PANEL, SETTINGS_PANEL]) {
     const items = panel.items.filter((i) => canSeeNavItem(i, access));
@@ -84,17 +73,12 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
       href: home.href,
       icon: panel.icon,
       label: t(lang, panel.title),
-      tabs: items.length > 1 ? items.map((i) => tl(i.label)) : [],
       active: items.some((i) => isNavItemActive(i, pathname)),
       pending: items.reduce((sum, i) => sum + pendingFor(i.href), 0),
     });
   }
-  const pick = (keys: string[]) => keys.map((k) => entries.find((e) => e.key === k)).filter((e): e is Entry => !!e);
-  const sections = pick(BIG);
-  // Almacén con solo Compras (pedir lo que haga falta, lo ven todos) no cuenta como sección propia.
-  const toolsBig = sections.every((e) => e.key === "/dashboard" || (e.key === "almacen" && e.tabs.length === 0));
-  const big = orderNavigation(toolsBig ? [...pick(TOOLS), ...sections] : sections, "mobile", access);
-  const small = toolsBig ? pick(SMALL) : pick([...TOOLS, ...SMALL]);
+  // Lo que ya está en la barra de abajo no se repite: mismo orden y mismo corte que `MobileBottomNav`.
+  const modulesHere = orderNavigation(entries, "mobile", access).slice(MOBILE_TABS);
   const forms = visibleQuickLinks(access);
 
   return (
@@ -130,6 +114,15 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
               {role ? ` · ${t(lang, role === "admin" ? strings.usuarios.role_admin : strings.usuarios.role_user)}` : ""}
             </div>
           </div>
+          <Link
+            href="/perfil/notificaciones"
+            onClick={close}
+            aria-label={t(lang, strings.nav.my_notifications)}
+            title={t(lang, strings.nav.my_notifications)}
+            className="flex size-10 items-center justify-center rounded-full text-muted-foreground active:bg-muted"
+          >
+            <BellRing size={20} />
+          </Link>
           <button
             type="button"
             onClick={close}
@@ -141,10 +134,10 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
         </div>
 
         <div className="flex-1 overflow-y-auto overscroll-contain px-3 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {/* Secciones principales: botones grandes, dos por fila (el último solo, a todo el ancho). */}
-          {big.length > 0 && (
-            <nav className="grid grid-cols-2 gap-2 pt-1 pb-3" aria-label={t(lang, strings.nav.menu)}>
-              {big.map((e, i) => {
+          {/* Módulos que no están en la barra: todos del mismo tamaño, cuatro por fila. */}
+          {modulesHere.length > 0 && (
+            <nav className="grid grid-cols-4 gap-x-1 gap-y-2 pt-2 pb-3" aria-label={t(lang, strings.nav.menu)}>
+              {modulesHere.map((e) => {
                 const Icon = e.icon;
                 return (
                   <Link
@@ -152,18 +145,13 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
                     href={e.href}
                     onClick={close}
                     aria-current={e.active ? "page" : undefined}
-                    className={`relative flex min-h-24 flex-col justify-between gap-2 rounded-xl border p-3 ${
-                      big.length % 2 === 1 && i === big.length - 1 ? "col-span-2" : ""
-                    } ${e.active ? "border-primary bg-primary/10" : "border-border bg-background active:bg-muted"}`}
+                    className="relative flex flex-col items-center gap-1.5 rounded-xl py-2 text-center active:bg-muted"
                   >
-                    <span className={`flex size-10 items-center justify-center rounded-lg ${e.active ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"}`}>
+                    <span className={`flex size-12 items-center justify-center rounded-2xl ${e.active ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"}`}>
                       <Icon size={22} strokeWidth={1.8} />
                     </span>
-                    <span className="min-w-0">
-                      <span className="block text-[15px] font-semibold text-foreground">{e.label}</span>
-                      {e.tabs.length > 0 && <span className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">{e.tabs.join(" · ")}</span>}
-                    </span>
-                    <PendingBadge count={e.pending} className="absolute top-2 right-2" title={t(lang, strings.nav.pending)} />
+                    <span className={`max-w-full truncate px-0.5 text-[11.5px] leading-tight ${e.active ? "font-semibold text-primary" : "text-foreground"}`}>{e.label}</span>
+                    <PendingBadge count={e.pending} className="absolute top-1 right-2" title={t(lang, strings.nav.pending)} />
                   </Link>
                 );
               })}
@@ -221,39 +209,6 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
               </div>
             </section>
           )}
-
-          {/* Accesos chicos. */}
-          {small.length > 0 && (
-            <nav className={`grid gap-2 border-t border-border py-3 ${small.length > 3 ? "grid-cols-4" : "grid-cols-3"}`}>
-              {small.map((e) => {
-                const Icon = e.icon;
-                return (
-                  <Link
-                    key={e.key}
-                    href={e.href}
-                    onClick={close}
-                    aria-current={e.active ? "page" : undefined}
-                    className={`relative flex h-16 flex-col items-center justify-center gap-1 rounded-lg text-xs ${
-                      e.active ? "bg-primary/10 font-semibold text-primary" : "text-foreground active:bg-muted"
-                    }`}
-                  >
-                    <Icon size={20} strokeWidth={1.7} />
-                    <span className="max-w-full truncate px-1">{e.label}</span>
-                    <PendingBadge count={e.pending} className="absolute top-1 right-3" title={t(lang, strings.nav.pending)} />
-                  </Link>
-                );
-              })}
-            </nav>
-          )}
-
-          <Link
-            href="/perfil/notificaciones"
-            onClick={close}
-            className="flex h-12 items-center gap-2.5 border-t border-border px-2 text-sm font-medium text-foreground active:bg-muted"
-          >
-            <BellRing size={18} className="text-primary" />
-            {t(lang, strings.nav.my_notifications)}
-          </Link>
 
           {/* Preferencias en una franja: tema (íconos), idioma y salir. */}
           <div className="flex items-center gap-2 border-t border-border pt-3">
