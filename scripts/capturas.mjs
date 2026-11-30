@@ -77,6 +77,12 @@ for (const [tag, viewport] of sizes) {
       else await page.locator(sel).first().click();
       await page.waitForTimeout(800);
     }
+    // TYPE="<selector> => <texto>": escribe en un campo después de los clics (ej. ver la lista de un buscador). Nunca guarda.
+    if (process.env.TYPE) {
+      const [sel, text] = process.env.TYPE.split(" => ");
+      await page.locator(sel).first().pressSequentially(text, { delay: 40 });
+      await page.waitForTimeout(800);
+    }
     // WAIT=<ms>: espera extra para pantallas que cargan sus datos después de abrir.
     if (process.env.WAIT) await page.waitForTimeout(Number(process.env.WAIT));
     const file = `${outDir}/${route.replace(/\W+/g, "_")}${process.env.CLICK ? "-click" : ""}-${tag}.png`;

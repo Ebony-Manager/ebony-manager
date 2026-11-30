@@ -10,6 +10,7 @@ import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { daysSince } from "@/lib/ventas/opportunities";
 import { THUMB_WIDTH, photoUrl } from "@/lib/photo-url";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { ColorSwatch } from "@/components/shared/color-swatch";
 import { BOARD_CARD_DONE, boardCardAccent } from "@/components/shared/board-column";
 import { cn } from "@/lib/utils";
 import { STATUS, TONE_COLOR } from "@/lib/ui/status";
@@ -126,7 +127,9 @@ export function WorkOrderCard({
           <ul className="flex flex-col gap-1">
             {order.samples.slice(0, SAMPLE_ROWS).map((x) => (
               <li key={x.id} className="flex items-center justify-between gap-2 text-sm">
-                <span className="min-w-0">
+                {/* El cuadrito de color, igual que en la ficha: se reconoce la muestra sin leer el código. */}
+                <ColorSwatch hex={x.hex} />
+                <span className="min-w-0 flex-1">
                   <span className="text-foreground">{x.name}</span>
                   <span className="text-xs text-muted-foreground">{`\u00a0·\u00a0${tt(`sk_${x.kind}`).replace(/ /g, "\u00a0")}`}</span>
                 </span>
