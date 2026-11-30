@@ -92,7 +92,7 @@ export function ColorsHistory({ catalog, uses }: { catalog: PaintColor[]; uses: 
                       tt("history_unused")
                     ) : (
                       <>
-                        <span className="block">{tt("history_projects", { n: g.projects })}</span>
+                        <span className="block">{g.projects === 1 ? tt("history_projects_1") : tt("history_projects", { n: g.projects })}</span>
                         {g.last && <span className="block">{formatDateCompact(lang, g.last)}</span>}
                       </>
                     )}
