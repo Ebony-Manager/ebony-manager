@@ -90,3 +90,21 @@ Todo lo que haga la app más barata, más rápida o más estable:
   Arreglo propuesto (pendiente del sí de Carlos): pasar el cliente y token del webhook a esa nota, o no anotar cuando no hay sesión.
 - Código nuevo que toca Drive: subidas de hasta 200 MB directo del navegador a Drive (`5f53040`) y elegir archivos del Drive del
   proyecto sin copiarlos (`e88c746`) — no pasan por el servidor, así que no suman tráfico a Vercel.
+
+### 30 nov 2026 (revisión del lunes; cubre jue 26 22:38 → lun 30 22:38 UTC)
+| Día (UTC) | Consultas | Fotos (HIT) | `save_quote` | `projects` | ledger / payroll | node GCP |
+|---|---|---|---|---|---|---|
+| Vie 27 | 10,601 | 1,162 (81 %) | 748 | 393 | 122 / 33 | 903 |
+| Sáb 28 | 1,264 | 60 | 19 | 49 | 39 / 29 | 59 |
+| Dom 29 | 3,344 | 170 | 0 | 77 | 57 / 28 | 454 |
+| Lun 30 (hasta 22:38) | 14,080 | 864 (62 %) | 494 | 271 | 158 / 123 | 1,497 |
+- Lunes 30 = el día más alto desde el 17 nov, pero sin bucles: pico 205/min (21:31 UTC, 8 IP), sin 5xx. ~1,500 son sesiones de
+  trabajo (Google Cloud). El resto es uso real: estreno de Taller por categoría / muestras / colores (cada carga de Taller pide
+  ~6 RPC: `taller_projects`, `taller_painters`, `taller_people`, `my_taller_kinds`, `my_contractor_id`, `veneer_types`, ~340–390 c/u).
+- **`profiles` 2,121 y `app_notification_recipients` 1,122 el lunes** (lun 23: 1,105 y 459). Salen del layout `(app)`
+  (`requireProfile` + `getUnseenNoticeCount`) en cada armado completo de página o acción que revalida. Crecieron al ritmo del
+  uso; no se vio la misma ficha armada varias veces por segundo (máx. 4–6/s por servidor). Vigilar el jueves; si sigue subiendo
+  más que el uso, revisar qué acciones revalidan el layout entero.
+- `/auth/v1/user`: 2 el lunes (0 el resto). `jwks` 122–791. Fotos: caché más baja el lunes (62 %) por fotos nuevas de muestras.
+- Vercel: `url.parse()` (inofensivo); 1 «Push falló» 410 de Apple (se limpia sola). `drive TOKEN_INVALIDO`: 1 más (sáb 28).
+  El arreglo de la nota de Drive sigue esperando el sí de Carlos (ver 26 nov).
