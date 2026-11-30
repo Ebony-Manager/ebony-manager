@@ -42,6 +42,7 @@ export function SegmentedFilter<T extends string>({
   onChange,
   fill = false,
   wrap = false,
+  compact = false,
   className,
 }: {
   value: T;
@@ -50,6 +51,8 @@ export function SegmentedFilter<T extends string>({
   fill?: boolean;
   /** En un formulario todas las opciones deben verse: si no caben, pasan a otra fila (dos por fila) en vez de desplazarse de lado. */
   wrap?: boolean;
+  /** Para cuando comparte la fila con un botón (ej. las etapas con «Filtros»): menos relleno y, en teléfonos angostos, sin íconos. */
+  compact?: boolean;
   className?: string;
 }) {
   return (
@@ -69,13 +72,14 @@ export function SegmentedFilter<T extends string>({
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md px-[13px] py-1.5 text-[12.5px] whitespace-nowrap transition-colors",
+            "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md py-1.5 text-[12.5px] whitespace-nowrap transition-colors",
+            compact ? "px-2" : "px-[13px]",
             fill && "flex-1 sm:flex-none",
             wrap && "flex-1 basis-[calc(50%-2px)] sm:basis-auto sm:flex-none",
             value === o.value ? "bg-card font-semibold text-foreground shadow-sm" : "font-medium text-muted-foreground hover:text-foreground",
           )}
         >
-          {o.icon && <o.icon className={cn("size-3.5", o.iconClass)} />}
+          {o.icon && <o.icon className={cn("size-3.5", compact && "max-[379px]:hidden", o.iconClass)} />}
           {o.label}
         </button>
       ))}

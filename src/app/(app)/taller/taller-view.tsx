@@ -14,6 +14,7 @@ import { STATUS, TONE_COLOR, TONE_TEXT } from "@/lib/ui/status";
 import { BoardColumn, BoardColumnEmpty } from "@/components/shared/board-column";
 import { ActiveFilterChips, FilterBlock, FiltersButton } from "@/components/shared/filters-button";
 import { ICON } from "@/lib/ui/concepts";
+import { cn } from "@/lib/utils";
 import { WORK_KIND, WORK_KINDS } from "@/lib/ui/work-kinds";
 import { canActOnWorkOrder, type TallerData, type WorkOrder, type WorkOrderKind, type WorkOrderStatus } from "@/types/taller";
 import { WorkOrderCard, statusLabel, useTt } from "./shared";
@@ -105,6 +106,56 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
     );
   };
 
+  // En el teléfono las etapas se eligen arriba de la lista; «Filtros» va en esa misma fila (a la derecha).
+  const stageRow = data.orders.length > 0 && filtered.length > 0;
+  const filtersButton = (
+    <FiltersButton
+      active={(personFilter !== "all" ? 1 : 0) + (projectFilter !== "all" ? 1 : 0) + (showCancelled ? 1 : 0)}
+      label={tt("filters")}
+      clearLabel={tt("clear_filters")}
+      onClear={() => {
+        setPersonFilter("all");
+        setProjectFilter("all");
+        setShowCancelled(false);
+      }}
+    >
+      <FilterBlock label={tt("f_assignee")}>
+        <Select value={personFilter} onValueChange={setPersonFilter}>
+          <SelectTrigger className="h-9 w-full [&_[data-slot=select-value]]:flex-1">
+            <ICON.owner className="size-3.5 shrink-0 text-muted-foreground" />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{tt("all_people")}</SelectItem>
+            {assigneeOptions.map((p) => (
+              <SelectItem key={p.value} value={p.value}>
+                {p.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FilterBlock>
+      <FilterBlock label={tt("f_project")}>
+        <Select value={projectFilter} onValueChange={setProjectFilter}>
+          <SelectTrigger className="h-9 w-full [&_[data-slot=select-value]]:flex-1">
+            <ICON.project className="size-3.5 shrink-0 text-muted-foreground" />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{tt("all_projects")}</SelectItem>
+            <SelectItem value="internal">{tt("internal")}</SelectItem>
+            {projectOptions.map((p) => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FilterBlock>
+      {cancelled.length > 0 && <ShowToggle checked={showCancelled} onChange={setShowCancelled} label={`${tt("show_cancelled")} (${cancelled.length})`} />}
+    </FiltersButton>
+  );
+
   return (
     <div className={PAGE_CLASS}>
       <PageHeader
@@ -115,7 +166,9 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
             <Button asChild variant="outline">
             <Link href="/taller/colores">
               <Palette className="size-4" />
-              {tt("colors_button")}
+              {/* En el teléfono, corto: así cabe junto a «Nuevo trabajo». */}
+              <span className="sm:hidden">{tt("tab_colores")}</span>
+              <span className="hidden sm:inline">{tt("colors_button")}</span>
             </Link>
           </Button>
           <DropdownMenu>
@@ -145,8 +198,9 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
         }
       />
 
-      {/* Categoría a la vista (quien ve más de una); responsable, proyecto y cancelados en «Filtros», como en Inspecciones. */}
-      <div className="flex items-center gap-2">
+      {/* Categoría a la vista (quien ve más de una). «Filtros» (responsable, proyecto, cancelados), como en Inspecciones:
+          en el teléfono va en la fila de las etapas; en la computadora, aquí. */}
+      <div className={cn("flex items-center gap-2", kinds.length <= 1 && stageRow && "hidden lg:flex")}>
         {kinds.length > 1 && (
           <SegmentedFilter
             fill
@@ -159,53 +213,7 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
             ]}
           />
         )}
-        <div className="ml-auto">
-          <FiltersButton
-            active={(personFilter !== "all" ? 1 : 0) + (projectFilter !== "all" ? 1 : 0) + (showCancelled ? 1 : 0)}
-            label={tt("filters")}
-            clearLabel={tt("clear_filters")}
-            onClear={() => {
-              setPersonFilter("all");
-              setProjectFilter("all");
-              setShowCancelled(false);
-            }}
-          >
-            <FilterBlock label={tt("f_assignee")}>
-              <Select value={personFilter} onValueChange={setPersonFilter}>
-                <SelectTrigger className="h-9 w-full [&_[data-slot=select-value]]:flex-1">
-                  <ICON.owner className="size-3.5 shrink-0 text-muted-foreground" />
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{tt("all_people")}</SelectItem>
-                  {assigneeOptions.map((p) => (
-                    <SelectItem key={p.value} value={p.value}>
-                      {p.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FilterBlock>
-            <FilterBlock label={tt("f_project")}>
-              <Select value={projectFilter} onValueChange={setProjectFilter}>
-                <SelectTrigger className="h-9 w-full [&_[data-slot=select-value]]:flex-1">
-                  <ICON.project className="size-3.5 shrink-0 text-muted-foreground" />
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{tt("all_projects")}</SelectItem>
-                  <SelectItem value="internal">{tt("internal")}</SelectItem>
-                  {projectOptions.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FilterBlock>
-            {cancelled.length > 0 && <ShowToggle checked={showCancelled} onChange={setShowCancelled} label={`${tt("show_cancelled")} (${cancelled.length})`} />}
-          </FiltersButton>
-        </div>
+        <div className={cn("ml-auto", stageRow && "hidden lg:block")}>{filtersButton}</div>
       </div>
       <ActiveFilterChips
         chips={[
@@ -228,17 +236,22 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
         <>
           {/* Teléfono: una columna a la vez. */}
           <div className="flex flex-col gap-3 lg:hidden">
-            <SegmentedFilter
-              fill
-              value={mobileColumn}
-              onChange={setMobileColumn}
-              options={COLUMNS.map((s) => ({
-                value: s,
-                label: `${statusLabel(tt, s)} (${byStatus(s).length})`,
-                icon: STATUS[`work_${s}`].icon,
-                iconClass: TONE_TEXT[STATUS[`work_${s}`].tone],
-              }))}
-            />
+            <div className="flex items-center gap-2">
+              <SegmentedFilter
+                fill
+                compact
+                className="min-w-0 flex-1 sm:w-auto sm:flex-none"
+                value={mobileColumn}
+                onChange={setMobileColumn}
+                options={COLUMNS.map((s) => ({
+                  value: s,
+                  label: `${statusLabel(tt, s)} (${byStatus(s).length})`,
+                  icon: STATUS[`work_${s}`].icon,
+                  iconClass: TONE_TEXT[STATUS[`work_${s}`].tone],
+                }))}
+              />
+              <div className="ml-auto shrink-0">{filtersButton}</div>
+            </div>
             {column(mobileColumn, false)}
           </div>
           {/* Computadora: el tablero completo. */}

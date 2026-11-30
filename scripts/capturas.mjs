@@ -63,7 +63,8 @@ const sizes = process.env.SIZES
       ["esc", { width: 1440, height: tall ? 2400 : 900 }],
     ];
 for (const [tag, viewport] of sizes) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, locale: "es-PA" });
+  // DARK=1: el teléfono en modo oscuro (la app sigue al sistema).
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, locale: "es-PA", colorScheme: process.env.DARK ? "dark" : "light" });
   await ctx.addCookies(cookies);
   const page = await ctx.newPage();
   for (const route of routes) {

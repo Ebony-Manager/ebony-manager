@@ -58,7 +58,8 @@ export function PageHeader({
         </h1>
         {subtitle && <p className="hidden max-w-2xl text-sm text-muted-foreground sm:block">{subtitle}</p>}
       </div>
-      {action && <div className="ml-auto flex shrink-0 items-center gap-2">{action}</div>}
+      {/* max-w-full: si los botones no caben ni en su propia fila (teléfono angosto), se acomodan en dos en vez de salirse. */}
+      {action && <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 [&>*]:max-w-full [&>*]:flex-wrap [&>*]:justify-end">{action}</div>}
     </div>
   );
 }
