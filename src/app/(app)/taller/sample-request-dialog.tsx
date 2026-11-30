@@ -18,6 +18,8 @@ import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { nextSampleSaturday } from "@/lib/taller/sample-date";
 import { SearchPicker } from "@/app/(app)/contratistas/search-picker";
 import { isGenericColorName } from "@/lib/colores/codes";
+import { loadPalette, searchPalette, type PaletteColor } from "@/lib/colores/palette";
+import { ColorSwatch } from "@/components/shared/color-swatch";
 import { PAINT_SAMPLE_KINDS, isMatchSample, type PaintSampleKind, type TallerPainter, type TallerProject, type VeneerType, type WorkOrder } from "@/types/taller";
 import { saveSampleRequestAction } from "./actions";
 import { uploadWorkOrderFiles, useTt } from "./shared";
@@ -31,6 +33,8 @@ interface Line {
   veneerTypeId: string | null;
   /** Fotos de referencia nuevas (se suben al guardar). */
   photos: File[];
+  /** El color de la paleta escogido (SW/BM); undefined = no se tocó. */
+  hex?: string | null;
 }
 
 const newLine = (): Line => ({ key: crypto.randomUUID(), id: null, name: "", kind: "sherwin_williams", veneerTypeId: null, photos: [] });
@@ -95,7 +99,7 @@ export function SampleRequestDialog({
     setNotes(order?.notes ?? "");
     setLines(
       order && order.samples.length
-        ? order.samples.map((x) => ({ key: x.id, id: x.id, name: x.name, kind: x.kind, veneerTypeId: x.veneerTypeId, photos: [] }))
+        ? order.samples.map((x) => ({ key: x.id, id: x.id, name: x.name, kind: x.kind, veneerTypeId: x.veneerTypeId, photos: [], hex: x.hex }))
         : [newLine()],
     );
     markSeeded();
@@ -131,7 +135,7 @@ export function SampleRequestDialog({
     setSaving(true);
     const res = await saveSampleRequestAction(
       order?.id ?? null,
-      { projectId, contractorId, dueDate: dueDate || null, notes, samples: named.map((l) => ({ id: l.id, name: l.name, kind: l.kind, veneerTypeId: l.veneerTypeId })) },
+      { projectId, contractorId, dueDate: dueDate || null, notes, samples: named.map((l) => ({ id: l.id, name: l.name, kind: l.kind, veneerTypeId: l.veneerTypeId, hex: l.hex })) },
       order ? { projectId: order.projectId, contractorId: order.assigneeContractorId } : undefined,
     );
     if (!res.ok) {
@@ -207,8 +211,18 @@ export function SampleRequestDialog({
                   <div className="flex items-start gap-2">
                     <span className="mt-2 text-xs font-semibold text-muted-foreground">{i + 1}</span>
                     <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
-                      <Field label={tt("sample_name")} required>
-                        <Input value={l.name} onChange={(e) => setLine(l.key, { name: e.target.value })} placeholder={isMatchSample(l.kind) ? tt("sample_name_ph_igualar") : tt("sample_name_ph")} />
+                      <Field label={tt("sample_name")} required hint={paletteBrand(l.kind) ? tt("sample_name_palette_hint") : undefined}>
+                        {paletteBrand(l.kind) ? (
+                          <PaletteNameInput
+                            value={l.name}
+                            hex={l.hex ?? null}
+                            brand={paletteBrand(l.kind)!}
+                            placeholder={tt("sample_name_ph")}
+                            onChange={(name, hex) => setLine(l.key, { name, hex })}
+                          />
+                        ) : (
+                          <Input value={l.name} onChange={(e) => setLine(l.key, { name: e.target.value })} placeholder={isMatchSample(l.kind) ? tt("sample_name_ph_igualar") : tt("sample_name_ph")} />
+                        )}
                       </Field>
                       <Field label={tt("sample_kind")} hint={isMatchSample(l.kind) ? tt("sk_igualar_hint") : undefined}>
                         <Select value={l.kind} onValueChange={(v) => setLine(l.key, { kind: v as PaintSampleKind })}>
@@ -348,6 +362,80 @@ function PhotoPicker({ files, onChange, label, addLabel, removeLabel, required =
           {addLabel}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** De qué paleta es una muestra (SW o BM), para buscar en la tabla mientras se escribe. */
+function paletteBrand(kind: PaintSampleKind): "SW" | "BM" | null {
+  return kind === "sherwin_williams" ? "SW" : kind === "benjamin_moore" ? "BM" : null;
+}
+
+/**
+ * El nombre de una muestra de paleta: se escribe el código o el nombre («7029», «agreeable») y salen los colores de la
+ * tabla con su cuadrito; al tocar uno queda «Agreeable Gray (SW 7029)» con su color. Escribir a mano sigue sirviendo
+ * (un código que no esté en la tabla queda sin cuadrito).
+ */
+function PaletteNameInput({
+  value,
+  hex,
+  brand,
+  placeholder,
+  onChange,
+}: {
+  value: string;
+  hex: string | null;
+  brand: "SW" | "BM";
+  placeholder: string;
+  onChange: (name: string, hex: string | null) => void;
+}) {
+  const [palette, setPalette] = React.useState<PaletteColor[]>([]);
+  const [open, setOpen] = React.useState(false);
+  React.useEffect(() => {
+    let alive = true;
+    void loadPalette().then((p) => alive && setPalette(p));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const hits = open ? searchPalette(palette, value, brand) : [];
+  return (
+    <div className="relative">
+      <div className="flex items-center gap-2">
+        {hex && <ColorSwatch hex={hex} size="md" />}
+        <Input
+          value={value}
+          onChange={(e) => {
+            onChange(e.target.value, null);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+          placeholder={placeholder}
+          autoComplete="off"
+        />
+      </div>
+      {hits.length > 0 && (
+        <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-md border border-border bg-popover py-1 shadow-md">
+          {hits.map((p) => (
+            <li key={p.c}>
+              <button
+                type="button"
+                className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-sm hover:bg-muted"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  onChange(`${p.n} (${p.c})`, p.h);
+                  setOpen(false);
+                }}
+              >
+                <ColorSwatch hex={p.h} />
+                <span className="min-w-0 flex-1 truncate">{p.n}</span>
+                <span className="shrink-0 font-mono text-xs text-muted-foreground">{p.c}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

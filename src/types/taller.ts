@@ -36,6 +36,8 @@ export interface PaintSample {
   /** Cada muestra tiene su estado: la solicitud pasa sola a lista cuando lo están todas. */
   status: "por_hacer" | "listo";
   doneAt: string | null;
+  /** Cómo se ve en pantalla (aprox.): de la paleta al pedirla o de la foto terminada. */
+  hex: string | null;
 }
 
 export interface VeneerType {
@@ -146,6 +148,8 @@ export interface PaintColor {
   paletteCode: string | null;
   /** Producto: PU 20 gloss, Metalizado multiusos… */
   line: string | null;
+  /** Cómo se ve en pantalla (aprox.). */
+  hex: string | null;
 }
 
 /** Un uso de un color: del historial viejo (Google Sheet) o el color de un ítem de Diseño. */

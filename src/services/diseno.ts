@@ -12,7 +12,7 @@ import type { BoardItem, DesignerOption, ItemEvent, ItemFile, ItemFileKind, Item
  */
 
 const ITEM_SELECT =
-  "*, project_item_files(id, kind, round, drive_file_id, name, mime_type, size_bytes, created_at), project_item_colors(id, sort_order, location, name, code, family, sample_id, created_at)";
+  "*, project_item_files(id, kind, round, drive_file_id, name, mime_type, size_bytes, created_at), project_item_colors(id, sort_order, location, name, code, family, sample_id, created_at, hex)";
 
 type ItemRow = {
   id: string;
@@ -40,13 +40,13 @@ type ItemRow = {
   project_item_files: { id: string; kind: string; round: number; drive_file_id: string; name: string; mime_type: string | null; size_bytes: number | null; created_at: string }[] | null;
 };
 
-type ColorRow = { id: string; sort_order: number; location: string | null; name: string; code: string | null; family: string | null; sample_id: string | null; created_at: string };
+type ColorRow = { id: string; sort_order: number; location: string | null; name: string; code: string | null; family: string | null; sample_id: string | null; created_at: string; hex?: string | null };
 
 /** Los colores de un ítem, en su orden. */
 export function mapColors(rows: ColorRow[] | null | undefined): ItemColorEntry[] {
   return [...(rows ?? [])]
     .sort((a, b) => a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at))
-    .map((c) => ({ id: c.id, location: c.location, name: c.name, code: c.code, family: c.family, sampleId: c.sample_id }));
+    .map((c) => ({ id: c.id, location: c.location, name: c.name, code: c.code, family: c.family, sampleId: c.sample_id, hex: c.hex ?? null }));
 }
 
 function mapItem(r: ItemRow): ProjectItem {
@@ -211,6 +211,7 @@ export async function getProjectColorSamples(projectId: string): Promise<Project
     photoFileId: s.photo_file_id,
     requestedAt: s.requested_at,
     items: s.items,
+    hex: s.hex ?? null,
   }));
 }
 
@@ -219,7 +220,7 @@ export async function getKnownColors(): Promise<KnownColor[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("known_colors");
   if (error) throw new Error(error.message);
-  return (data ?? []).map((c) => ({ name: c.name, code: c.code, family: c.family, projects: c.projects, fromSamples: c.from_samples }));
+  return (data ?? []).map((c) => ({ name: c.name, code: c.code, family: c.family, projects: c.projects, fromSamples: c.from_samples, hex: c.hex ?? null }));
 }
 
 /** Asigna (o quita, con null) la diseñadora de varios ítems a la vez: un área entera. */

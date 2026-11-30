@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SearchInput } from "@/components/shared/search-input";
 import { Field } from "@/components/shared/field";
+import { ColorSwatch } from "@/components/shared/color-swatch";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { EmptyState } from "@/components/shared/page-header";
 import { LoadingBlock } from "@/components/shared/loading-block";
@@ -253,7 +254,10 @@ export function ColorPicker({
                               </span>
                             )}
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate font-medium text-foreground">{s.name}</span>
+                              <span className="flex items-center gap-1.5 font-medium text-foreground">
+                                <ColorSwatch hex={s.hex} />
+                                <span className="truncate">{s.name}</span>
+                              </span>
                               <span className="block font-mono text-xs text-muted-foreground">
                                 {s.code ?? (s.family === "chapilla" ? td("color_family_chapilla") : ready ? td("color_sample_no_code") : td("color_sample_code_later"))}
                               </span>
@@ -296,7 +300,8 @@ export function ColorPicker({
                         onClick={() => void pick({ name: c.name, code: c.code, family: c.family })}
                         className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted/50"
                       >
-                        <span className="min-w-0">
+                        <ColorSwatch hex={c.hex} size="md" />
+                        <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium text-foreground">{c.name}</span>
                           {c.code && <span className="block font-mono text-xs text-muted-foreground">{c.code}</span>}
                         </span>

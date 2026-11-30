@@ -10,7 +10,7 @@ import type { PaintColor, PaintColorUse, PaintSample, PaintSampleKind, TallerPai
  */
 
 const ORDER_SELECT =
-  "*, work_order_files(id, drive_file_id, name, mime_type, size_bytes, created_at, sample_id, role), paint_samples(id, name, kind, veneer_type_id, official_code, sort_order, status, done_at)";
+  "*, work_order_files(id, drive_file_id, name, mime_type, size_bytes, created_at, sample_id, role), paint_samples(id, name, kind, veneer_type_id, official_code, sort_order, status, done_at, hex)";
 
 type OrderRow = {
   id: string;
@@ -27,7 +27,7 @@ type OrderRow = {
   notes: string | null;
   created_at: string;
   work_order_files: { id: string; drive_file_id: string; name: string; mime_type: string | null; size_bytes: number | null; created_at: string; sample_id: string | null; role: string }[] | null;
-  paint_samples: { id: string; name: string; kind: string; veneer_type_id: string | null; official_code: string | null; sort_order: number; status?: string; done_at?: string | null }[] | null;
+  paint_samples: { id: string; name: string; kind: string; veneer_type_id: string | null; official_code: string | null; sort_order: number; status?: string; done_at?: string | null; hex?: string | null }[] | null;
 };
 
 function mapOrder(r: OrderRow): WorkOrder {
@@ -68,6 +68,7 @@ function mapOrder(r: OrderRow): WorkOrder {
         sortOrder: x.sort_order,
         status: (x.status === "listo" ? "listo" : "por_hacer") as PaintSample["status"],
         doneAt: x.done_at ?? null,
+        hex: x.hex ?? null,
       }))
       .sort((a, b) => a.sortOrder - b.sortOrder),
   };
@@ -177,6 +178,13 @@ export async function setWorkOrderStatus(id: string, status: WorkOrderStatus): P
 }
 
 /** Borra el trabajo; devuelve los archivos que tenía (para mandarlos a la papelera de Drive). */
+/** Cómo se ve una muestra (de la foto terminada o de la paleta). */
+export async function setSampleHex(sampleId: string, hex: string | null): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("paint_samples").update({ hex }).eq("id", sampleId);
+  if (error) throw new Error(error.message);
+}
+
 /** Marca una muestra lista (la base exige su foto y, si es de paleta, su código) o la reabre. La solicitud sigue sola. */
 export async function setSampleStatus(sampleId: string, status: PaintSample["status"]): Promise<void> {
   const supabase = await createClient();
@@ -294,6 +302,8 @@ export interface SampleLineInput {
   name: string;
   kind: PaintSampleKind;
   veneerTypeId: string | null;
+  /** Cómo se ve (de la tabla de paletas); undefined = no tocar. */
+  hex?: string | null;
 }
 
 export interface SampleRequestInput {
@@ -322,7 +332,7 @@ export async function createSampleRequest(input: SampleRequestInput): Promise<{ 
     .select("id")
     .single();
   if (error) throw new Error(error.message);
-  const rows = input.samples.map((x, i) => ({ work_order_id: data.id, sort_order: i, name: x.name.trim(), kind: x.kind, veneer_type_id: x.kind === "chapilla" ? x.veneerTypeId : null }));
+  const rows = input.samples.map((x, i) => ({ work_order_id: data.id, sort_order: i, name: x.name.trim(), kind: x.kind, veneer_type_id: x.kind === "chapilla" ? x.veneerTypeId : null, hex: x.hex ?? null }));
   const { data: inserted, error: sErr } = await supabase.from("paint_samples").insert(rows).select("id, sort_order");
   if (sErr) {
     await supabase.from("work_orders").delete().eq("id", data.id);
@@ -349,7 +359,7 @@ export async function updateSampleRequest(id: string, input: SampleRequestInput)
   }
   const created: string[] = [];
   for (const [i, x] of input.samples.entries()) {
-    const row = { name: x.name.trim(), kind: x.kind, veneer_type_id: x.kind === "chapilla" ? x.veneerTypeId : null, sort_order: i };
+    const row = { name: x.name.trim(), kind: x.kind, veneer_type_id: x.kind === "chapilla" ? x.veneerTypeId : null, sort_order: i, ...(x.hex !== undefined ? { hex: x.hex } : {}) };
     if (x.id) {
       const { error: uErr } = await supabase.from("paint_samples").update({ ...row, updated_at: new Date().toISOString() }).eq("id", x.id);
       if (uErr) throw new Error(uErr.message);
@@ -444,9 +454,9 @@ export type { PaintSample };
 /** El catálogo oficial de colores (la lista del proveedor). */
 export async function getPaintColors(): Promise<PaintColor[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("paint_colors").select("code, name, palette_code, line").eq("active", true).order("name");
+  const { data, error } = await supabase.from("paint_colors").select("code, name, palette_code, line, hex").eq("active", true).order("name");
   if (error) throw new Error(error.message);
-  return (data ?? []).map((c) => ({ code: c.code, name: c.name, paletteCode: c.palette_code, line: c.line }));
+  return (data ?? []).map((c) => ({ code: c.code, name: c.name, paletteCode: c.palette_code, line: c.line, hex: c.hex }));
 }
 
 /** Cada uso de un color: el historial viejo y los colores de los ítems. */

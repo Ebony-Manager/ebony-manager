@@ -219,7 +219,7 @@ export async function saveSampleRequestAction(
 ): Promise<Result<{ id: string; newSampleIds: string[]; emailWarning: string | null }>> {
   const profile = await requireModule("taller");
   const samples = input.samples
-    .map((x) => ({ ...x, name: x.name.trim() }))
+    .map((x) => ({ ...x, name: x.name.trim(), ...(x.hex !== undefined ? { hex: x.hex && /^#[0-9a-f]{6}$/.test(x.hex) ? x.hex : null } : {}) }))
     .filter((x) => x.name);
   if (samples.length === 0) return { ok: false, error: "Agrega al menos una muestra con su nombre." };
   if (samples.some((x) => !PAINT_SAMPLE_KINDS.includes(x.kind))) return { ok: false, error: "Tipo de muestra inválido." };
@@ -275,6 +275,18 @@ export async function deleteSampleAction(sampleId: string, projectId: string | n
   const res = await run(async () => {
     const files = await taller.deleteSample(sampleId);
     if (driveEnabled()) await Promise.all(files.map((f) => trashItem(f).catch(() => undefined)));
+    return null;
+  });
+  if (res.ok) revalidate([projectId]);
+  return res;
+}
+
+/** Cómo se ve una muestra (sale de la foto terminada); solo un color #rrggbb. */
+export async function setSampleHexAction(sampleId: string, hex: string | null, projectId: string | null): Promise<Result> {
+  await requireModule("taller");
+  if (hex !== null && !/^#[0-9a-f]{6}$/.test(hex)) return { ok: false, error: "Color inválido." };
+  const res = await run(async () => {
+    await taller.setSampleHex(sampleId, hex);
     return null;
   });
   if (res.ok) revalidate([projectId]);

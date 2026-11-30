@@ -34,6 +34,8 @@ export interface ItemColor {
 export interface ItemColorEntry extends ItemColor {
   id: string;
   location: string | null;
+  /** Cómo se ve en pantalla (aprox.), de la muestra o del catálogo. */
+  hex: string | null;
 }
 
 /** Una muestra de pintura del proyecto, para escoger el color de un ítem. */
@@ -49,12 +51,14 @@ export interface ProjectColorSample {
   requestedAt: string;
   /** Cuántos ítems ya la usan. */
   items: number;
+  hex: string | null;
 }
 
 /** Un color ya usado, para escoger (de otros ítems o de las muestras de pintura). */
 export interface KnownColor extends ItemColor {
   projects: number;
   fromSamples: boolean;
+  hex: string | null;
 }
 
 export interface ProjectItem {

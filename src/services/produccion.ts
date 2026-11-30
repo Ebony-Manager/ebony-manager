@@ -33,7 +33,7 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
   const [items, files, labor, hardware, materials] = await Promise.all([
     supabase
       .from("production_order_items")
-      .select("item_id, color, sort_order, project_items(area, name, kind, sort_order, needs_paint, project_item_colors(id, sort_order, location, name, code, family, sample_id, created_at), project_item_files(kind, drive_file_id, name, round, created_at))")
+      .select("item_id, color, sort_order, project_items(area, name, kind, sort_order, needs_paint, project_item_colors(id, sort_order, location, name, code, family, sample_id, created_at, hex), project_item_files(kind, drive_file_id, name, round, created_at))")
       .eq("order_id", id),
     supabase.from("production_order_files").select("*").eq("order_id", id).order("created_at"),
     supabase.from("production_order_labor").select("*").eq("order_id", id).order("created_at"),
@@ -51,7 +51,7 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
       kind: string;
       sort_order: number;
       needs_paint: boolean | null;
-      project_item_colors: { id: string; sort_order: number; location: string | null; name: string; code: string | null; family: string | null; sample_id: string | null; created_at: string }[] | null;
+      project_item_colors: { id: string; sort_order: number; location: string | null; name: string; code: string | null; family: string | null; sample_id: string | null; created_at: string; hex: string | null }[] | null;
       project_item_files: { kind: string; drive_file_id: string; name: string; round: number; created_at: string }[] | null;
     } | null;
   };

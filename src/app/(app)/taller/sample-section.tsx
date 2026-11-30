@@ -12,7 +12,9 @@ import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { isMatchSample, needsColorCode, type PaintSample, type VeneerType, type WorkOrder, type WorkOrderFile } from "@/types/taller";
 import { SUPPLIER_CODE_EXAMPLE, normalizeSupplierCode } from "@/lib/colores/codes";
-import { deleteSampleAction, removeWorkOrderFileAction, setSampleCodeAction, setSampleStatusAction } from "./actions";
+import { averageColorFromFile } from "@/lib/colores/palette";
+import { ColorSwatch } from "@/components/shared/color-swatch";
+import { deleteSampleAction, removeWorkOrderFileAction, setSampleCodeAction, setSampleHexAction, setSampleStatusAction } from "./actions";
 import { driveFile, driveThumb, uploadWorkOrderFiles, type Tt } from "./shared";
 
 /** Cuántas muestras de la solicitud están listas. */
@@ -137,6 +139,12 @@ function SampleCard({
     setBusy(false);
     for (const f of up.failed) toast.error(tt("upload_failed", { name: f.name, error: f.error }), { duration: 8000 });
     if (up.done > 0) toast.success(tt("uploaded"));
+    // El cuadrito de color sale de la foto terminada, salvo en las de paleta que ya lo traen de la tabla.
+    const fromPalette = (sample.kind === "sherwin_williams" || sample.kind === "benjamin_moore") && !!sample.hex;
+    if (up.done > 0 && !fromPalette && sample.kind !== "chapilla") {
+      const hex = await averageColorFromFile(list[0]);
+      if (hex) await setSampleHexAction(sample.id, hex, order.projectId);
+    }
   }
 
   async function setStatus(status: "por_hacer" | "listo") {
@@ -166,9 +174,10 @@ function SampleCard({
     <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-foreground">
-            <span className="mr-1.5 text-xs text-muted-foreground">{index}.</span>
-            {sample.name}
+          <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+            <span className="text-xs text-muted-foreground">{index}.</span>
+            {sample.hex && <ColorSwatch hex={sample.hex} title={sample.hex} />}
+            <span className="min-w-0">{sample.name}</span>
           </p>
           <p className="text-xs text-muted-foreground">{[tt(`sk_${sample.kind}`), veneer].filter(Boolean).join(" · ")}</p>
         </div>

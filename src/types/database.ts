@@ -3706,9 +3706,9 @@ export type Database = {
         ]
       }
       paint_colors: {
-        Row: { code: string; name: string; palette_code: string | null; line: string | null; active: boolean; source: string; created_at: string; updated_at: string }
-        Insert: { code: string; name: string; palette_code?: string | null; line?: string | null; active?: boolean; source?: string; created_at?: string; updated_at?: string }
-        Update: { code?: string; name?: string; palette_code?: string | null; line?: string | null; active?: boolean; source?: string; created_at?: string; updated_at?: string }
+        Row: { hex: string | null; code: string; name: string; palette_code: string | null; line: string | null; active: boolean; source: string; created_at: string; updated_at: string }
+        Insert: { hex?: string | null; code: string; name: string; palette_code?: string | null; line?: string | null; active?: boolean; source?: string; created_at?: string; updated_at?: string }
+        Update: { hex?: string | null; code?: string; name?: string; palette_code?: string | null; line?: string | null; active?: boolean; source?: string; created_at?: string; updated_at?: string }
         Relationships: []
       }
       paint_color_uses: {
@@ -3718,9 +3718,9 @@ export type Database = {
         Relationships: []
       }
       project_item_colors: {
-        Row: { id: string; item_id: string; sort_order: number; location: string | null; name: string; code: string | null; family: string | null; sample_id: string | null; created_by: string | null; created_at: string }
-        Insert: { id?: string; item_id: string; sort_order?: number; location?: string | null; name: string; code?: string | null; family?: string | null; sample_id?: string | null; created_by?: string | null; created_at?: string }
-        Update: { id?: string; item_id?: string; sort_order?: number; location?: string | null; name?: string; code?: string | null; family?: string | null; sample_id?: string | null; created_by?: string | null; created_at?: string }
+        Row: { hex: string | null; id: string; item_id: string; sort_order: number; location: string | null; name: string; code: string | null; family: string | null; sample_id: string | null; created_by: string | null; created_at: string }
+        Insert: { hex?: string | null; id?: string; item_id: string; sort_order?: number; location?: string | null; name: string; code?: string | null; family?: string | null; sample_id?: string | null; created_by?: string | null; created_at?: string }
+        Update: { hex?: string | null; id?: string; item_id?: string; sort_order?: number; location?: string | null; name?: string; code?: string | null; family?: string | null; sample_id?: string | null; created_by?: string | null; created_at?: string }
         Relationships: [
           { foreignKeyName: "project_item_colors_item_id_fkey"; columns: ["item_id"]; isOneToOne: false; referencedRelation: "project_items"; referencedColumns: ["id"] },
         ]
@@ -3782,9 +3782,9 @@ export type Database = {
         Relationships: []
       }
       paint_samples: {
-        Row: { created_at: string; id: string; kind: string; name: string; official_code: string | null; sort_order: number; status: string; done_at: string | null; updated_at: string; veneer_type_id: string | null; work_order_id: string }
-        Insert: { created_at?: string; id?: string; kind: string; name: string; official_code?: string | null; sort_order?: number; status?: string; done_at?: string | null; updated_at?: string; veneer_type_id?: string | null; work_order_id: string }
-        Update: { created_at?: string; id?: string; kind?: string; name?: string; official_code?: string | null; sort_order?: number; status?: string; done_at?: string | null; updated_at?: string; veneer_type_id?: string | null; work_order_id?: string }
+        Row: { hex: string | null; created_at: string; id: string; kind: string; name: string; official_code: string | null; sort_order: number; status: string; done_at: string | null; updated_at: string; veneer_type_id: string | null; work_order_id: string }
+        Insert: { hex?: string | null; created_at?: string; id?: string; kind: string; name: string; official_code?: string | null; sort_order?: number; status?: string; done_at?: string | null; updated_at?: string; veneer_type_id?: string | null; work_order_id: string }
+        Update: { hex?: string | null; created_at?: string; id?: string; kind?: string; name?: string; official_code?: string | null; sort_order?: number; status?: string; done_at?: string | null; updated_at?: string; veneer_type_id?: string | null; work_order_id?: string }
         Relationships: []
       }
       veneer_types: {
@@ -3859,7 +3859,7 @@ export type Database = {
       }
       known_colors: {
         Args: Record<string, never>
-        Returns: { name: string; code: string | null; family: string | null; projects: number; from_samples: boolean }[]
+        Returns: { name: string; code: string | null; family: string | null; projects: number; from_samples: boolean; hex: string | null }[]
       }
       save_item_color: {
         Args: { p_id: string | null; p_item: string; p_location: string | null; p_name: string; p_code: string | null; p_family: string | null; p_sample: string | null }
@@ -3883,7 +3883,7 @@ export type Database = {
       }
       project_color_samples: {
         Args: { p_project: string }
-        Returns: { id: string; name: string; family: string; code: string | null; status: string; photo_file_id: string | null; requested_at: string; items: number }[]
+        Returns: { id: string; name: string; family: string; code: string | null; status: string; photo_file_id: string | null; requested_at: string; items: number; hex: string | null }[]
       }
       set_item_color_sample: {
         Args: { p_item: string; p_sample: string }

@@ -6,6 +6,7 @@ import { BadgeCheck, Pencil, Plus } from "lucide-react";
 
 import type { ItemColor, ItemColorEntry } from "@/types/diseno";
 import { Button } from "@/components/ui/button";
+import { ColorSwatch } from "@/components/shared/color-swatch";
 import { colorLabel } from "@/lib/colores/codes";
 import { ColorPicker } from "./color-picker";
 import { deleteItemColorAction, saveItemColorAction } from "./actions";
@@ -71,6 +72,7 @@ export function ItemColors({
                 className="group flex w-full items-center gap-2 rounded-md px-1 py-0.5 text-left text-sm hover:bg-muted/50"
                 title={td("color_change")}
               >
+                <ColorSwatch hex={c.hex} />
                 <span className="min-w-0 flex-1 truncate">
                   <span className="text-muted-foreground">{c.location || td("color_loc_all")}: </span>
                   <span className="font-medium text-foreground">{colorLabel(c)}</span>

@@ -8,6 +8,7 @@ import { EmptyState, ShowToggle } from "@/components/shared/page-header";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { normalizeSearchText } from "@/lib/search";
 import { cn } from "@/lib/utils";
+import { ColorSwatch } from "@/components/shared/color-swatch";
 import type { PaintColor, PaintColorUse } from "@/types/taller";
 import { useTt } from "../shared";
 
@@ -20,6 +21,7 @@ interface ColorGroup {
   code: string | null;
   paletteCode: string | null;
   line: string | null;
+  hex: string | null;
   uses: PaintColorUse[];
   projects: number;
   last: string | null;
@@ -38,10 +40,10 @@ export function ColorsHistory({ catalog, uses }: { catalog: PaintColor[]; uses: 
 
   const groups = React.useMemo(() => {
     const byKey = new Map<string, ColorGroup>();
-    for (const c of catalog) byKey.set(c.code, { key: c.code, name: c.name, code: c.code, paletteCode: c.paletteCode, line: c.line, uses: [], projects: 0, last: null });
+    for (const c of catalog) byKey.set(c.code, { key: c.code, name: c.name, code: c.code, paletteCode: c.paletteCode, line: c.line, hex: c.hex, uses: [], projects: 0, last: null });
     for (const u of uses) {
       const key = u.code ?? `sin:${u.colorName.trim().toLowerCase()}`;
-      const g = byKey.get(key) ?? { key, name: u.colorName, code: u.code, paletteCode: null, line: null, uses: [], projects: 0, last: null };
+      const g = byKey.get(key) ?? { key, name: u.colorName, code: u.code, paletteCode: null, line: null, hex: null, uses: [], projects: 0, last: null };
       g.uses.push(u);
       byKey.set(key, g);
     }
@@ -81,6 +83,7 @@ export function ColorsHistory({ catalog, uses }: { catalog: PaintColor[]; uses: 
                   onClick={() => setOpen(expanded ? null : g.key)}
                   className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/40 disabled:cursor-default disabled:hover:bg-transparent"
                 >
+                  <ColorSwatch hex={g.hex} size="md" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-foreground">{g.name}</span>
                     <span className="block truncate text-xs text-muted-foreground">
