@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { STATUS, TONE_COLOR } from "@/lib/ui/status";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/shared/confirm-button";
+import { useConfirm } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/page-header";
 import { FormSection } from "@/components/shared/form-section";
 import { LoadingBlock } from "@/components/shared/loading-block";
@@ -45,6 +46,7 @@ export function WorkOrderDetail({
 }) {
   const { lang, tt } = useTt();
   const [busy, setBusy] = React.useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [events, setEvents] = React.useState<WorkOrderEvent[] | null>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const orderId = order?.id ?? null;
@@ -74,6 +76,16 @@ export function WorkOrderDetail({
 
   async function setStatus(status: WorkOrderStatus) {
     if (!order) return;
+    // Al empezar una solicitud de muestras: recordatorio de pedir el material al proveedor (sin evidencia, solo la pregunta).
+    if (order.kind === "muestra" && order.status === "por_hacer" && status === "en_proceso") {
+      const ok = await confirm({
+        title: tt("start_material_title"),
+        message: tt("start_material_message"),
+        confirmLabel: tt("start_material_yes"),
+        cancelLabel: tt("start_material_no"),
+      });
+      if (!ok) return void toast(tt("start_material_later"), { icon: "🛒" });
+    }
     setBusy(true);
     const res = await setWorkOrderStatusAction(order.id, status, order.projectId);
     setBusy(false);
@@ -294,6 +306,7 @@ export function WorkOrderDetail({
           </div>
         </div>
       </DialogContent>
+      {confirmDialog}
     </Dialog>
   );
 }
