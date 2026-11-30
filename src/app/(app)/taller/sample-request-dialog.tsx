@@ -18,7 +18,7 @@ import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { nextSampleSaturday } from "@/lib/taller/sample-date";
 import { SearchPicker } from "@/app/(app)/contratistas/search-picker";
 import { isGenericColorName } from "@/lib/colores/codes";
-import { loadPalette, searchPalette, type PaletteColor } from "@/lib/colores/palette";
+import { loadPalette, matchPalette, searchPalette, type PaletteColor } from "@/lib/colores/palette";
 import { ColorSwatch } from "@/components/shared/color-swatch";
 import { PAINT_SAMPLE_KINDS, isMatchSample, type PaintSampleKind, type TallerPainter, type TallerProject, type VeneerType, type WorkOrder } from "@/types/taller";
 import { saveSampleRequestAction } from "./actions";
@@ -410,7 +410,14 @@ function PaletteNameInput({
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
-          onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+          onBlur={() => {
+            window.setTimeout(() => setOpen(false), 150);
+            // Escrito sin escoger de la lista («SW 6082»): si se reconoce el color, queda con su cuadrito.
+            if (!hex && value.trim()) {
+              const m = matchPalette(palette, value, brand);
+              if (m) onChange(value, m.h);
+            }
+          }}
           placeholder={placeholder}
           autoComplete="off"
         />
@@ -424,7 +431,10 @@ function PaletteNameInput({
                 className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-sm hover:bg-muted"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
-                  onChange(`${p.n} (${p.c})`, p.h);
+                  // Si lo escrito es el nombre completo y la tabla lo trae corto («Crisp»), se queda lo escrito.
+                  const typed = value.trim();
+                  const keep = typed.length > p.n.length && typed.toLowerCase().startsWith(p.n.toLowerCase()) && !/\d/.test(typed);
+                  onChange(`${keep ? typed : p.n} (${p.c})`, p.h);
                   setOpen(false);
                 }}
               >

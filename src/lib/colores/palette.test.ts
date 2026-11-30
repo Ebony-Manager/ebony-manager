@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { findPalette, searchPalette, type PaletteColor } from "./palette";
+import { findPalette, matchPalette, searchPalette, type PaletteColor } from "./palette";
 
 const list = JSON.parse(readFileSync("public/data/paletas.json", "utf8")) as PaletteColor[];
 
@@ -17,5 +17,13 @@ describe("tabla de paletas", () => {
     expect(searchPalette(list, "agreeable", "SW")[0].n).toBe("Agreeable Gray");
     expect(searchPalette(list, "oc-17", "BM")[0].c).toBe("BM OC-17");
     expect(searchPalette(list, "agreeable", "BM").every((p) => p.c.startsWith("BM"))).toBe(true);
+  });
+});
+
+describe("matchPalette", () => {
+  it("reconoce lo ya escrito", () => {
+    expect(matchPalette(list, "SW 6082", "SW")?.c).toBe("SW 6082");
+    expect(matchPalette(list, "Crisp Romaine 686", "BM")?.c).toBe("BM 686");
+    expect(matchPalette(list, "Agreeable Gray", "SW")?.c).toBe("SW 7029");
   });
 });

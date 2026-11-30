@@ -47,10 +47,39 @@ export function searchPalette(list: PaletteColor[], query: string, brand?: "SW" 
     if (brand && !p.c.startsWith(brand)) continue;
     const code = plain(p.c.slice(3));
     const name = plain(p.n);
-    const score = code === q || code === q.padStart(4, "0") ? 0 : code.startsWith(q) ? 1 : name.startsWith(q) ? 2 : name.includes(q) ? 3 : code.includes(q) ? 4 : -1;
+    // La tabla de Benjamin Moore trae a veces solo la primera palabra del nombre («Crisp» por «Crisp Romaine»):
+    // también cuenta lo escrito que empieza con ese nombre.
+    const score =
+      code === q || code === q.padStart(4, "0")
+        ? 0
+        : code.startsWith(q)
+          ? 1
+          : name.startsWith(q)
+            ? 2
+            : name.length >= 4 && q.startsWith(name)
+              ? 2.5
+              : name.includes(q)
+                ? 3
+                : code.includes(q)
+                  ? 4
+                  : -1;
     if (score >= 0) scored.push([score, p]);
   }
   return scored.sort((a, b) => a[0] - b[0] || a[1].n.localeCompare(b[1].n)).slice(0, limit).map((x) => x[1]);
+}
+
+/**
+ * El color de paleta que corresponde a un nombre ya escrito («SW 6082», «Crisp Romaine 686», «Agreeable Gray»):
+ * primero por el número que trae, luego por nombre. Solo si hay uno claro; si no, undefined.
+ */
+export function matchPalette(list: PaletteColor[], text: string, brand: "SW" | "BM"): PaletteColor | undefined {
+  const num = /(?:^|\s|\()(?:sw|bm)?\s*((?:[a-z]{2,3}-)?\d{3,4}(?:-\d{2})?)\b/i.exec(text)?.[1];
+  if (num) {
+    const hit = findPalette(list, `${brand} ${brand === "SW" ? num.padStart(4, "0") : num.toUpperCase()}`);
+    if (hit) return hit;
+  }
+  const hits = searchPalette(list, text, brand, 2);
+  return hits.length === 1 || (hits[0] && plain(hits[0].n) === plain(text)) ? hits[0] : undefined;
 }
 
 /** El color de paleta por su código exacto («SW 7029»), o undefined. */
