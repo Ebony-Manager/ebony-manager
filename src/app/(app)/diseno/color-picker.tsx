@@ -7,7 +7,6 @@ import type { ItemColor, ItemColorEntry, KnownColor, ProjectColorSample } from "
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SearchInput } from "@/components/shared/search-input";
 import { Field } from "@/components/shared/field";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
@@ -17,7 +16,7 @@ import { ListGroupHeader } from "@/components/shared/list-group-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import type { StatusKey } from "@/lib/ui/status";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
-import { CODE_EXAMPLE, COLOR_FAMILIES, NO_CODE_FAMILIES, colorLabel, normalizeColorCode, type ColorFamily } from "@/lib/colores/codes";
+import { SUPPLIER_CODE_EXAMPLE, colorLabel, familyOfCode, normalizeSupplierCode } from "@/lib/colores/codes";
 import { normalizeSearchText } from "@/lib/search";
 import { cn } from "@/lib/utils";
 import { getKnownColorsAction, getProjectColorSamplesAction } from "./actions";
@@ -63,7 +62,8 @@ export function ColorPicker({
   const [samples, setSamples] = React.useState<ProjectColorSample[] | null>(null);
   const [known, setKnown] = React.useState<KnownColor[] | null>(null);
   const [query, setQuery] = React.useState("");
-  const [family, setFamily] = React.useState<ColorFamily>("base_6501");
+  // Sin código: chapilla o «según muestra» (lo demás lleva el código real del proveedor).
+  const [noCode, setNoCode] = React.useState(false);
   const [name, setName] = React.useState("");
   const [code, setCode] = React.useState("");
   const [saving, setSaving] = React.useState(false);
@@ -82,7 +82,7 @@ export function ColorPicker({
     setQuery("");
     setName("");
     setCode("");
-    setFamily("base_6501");
+    setNoCode(false);
     setSaving(false);
     setSamples(null);
     reset();
@@ -98,10 +98,9 @@ export function ColorPicker({
 
   const q = compact(query);
   const list = (known ?? []).filter((c) => !q || compact(`${c.name} ${c.code ?? ""}`).includes(q));
-  const noCode = NO_CODE_FAMILIES.includes(family);
-  const norm = noCode ? "" : code.trim() ? normalizeColorCode(family, code) : null;
-  // El código ya se usó con otro nombre: casi siempre es un error de anotación.
-  const clash = norm ? (known ?? []).find((c) => c.code === norm && c.name.trim().toLowerCase() !== name.trim().toLowerCase()) : undefined;
+  const norm = noCode ? "" : code.trim() ? normalizeSupplierCode(code) : null;
+  // Ese código ya está en el catálogo: mejor escogerlo de ahí (con su nombre oficial).
+  const inCatalog = norm ? (known ?? []).find((c) => c.code === norm) : undefined;
 
   async function pick(c: ItemColor) {
     setSaving(true);
@@ -121,11 +120,11 @@ export function ColorPicker({
     if (
       !validate([
         ["name", !name.trim(), td("color_name_required")],
-        ["code", !noCode && (!code.trim() || norm === null), td("color_code_invalid", { ex: CODE_EXAMPLE[family] })],
+        ["code", !noCode && (!code.trim() || norm === null), td("color_code_invalid", { ex: SUPPLIER_CODE_EXAMPLE })],
       ])
     )
       return;
-    await pick({ name: name.trim(), code: norm || null, family });
+    await pick({ name: name.trim(), code: norm || null, family: noCode ? "chapilla" : familyOfCode(norm || null) });
   }
 
   return (
@@ -163,26 +162,6 @@ export function ColorPicker({
               <ArrowLeft />
               {td("color_back")}
             </Button>
-            <Field label={td("color_family")}>
-              <Select
-                value={family}
-                onValueChange={(v) => {
-                  setFamily(v as ColorFamily);
-                  clear("code");
-                }}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {COLOR_FAMILIES.map((f) => (
-                    <SelectItem key={f} value={f}>
-                      {td(`color_family_${f}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
             <Field label={td("color_name")} required error={error("name")}>
               <Input
                 value={name}
@@ -199,7 +178,7 @@ export function ColorPicker({
                 label={td("color_code")}
                 required
                 error={error("code")}
-                hint={norm ? `${td("color_code_saved_as")} ${norm}` : CODE_EXAMPLE[family] ? `${td("color_code_example")} ${CODE_EXAMPLE[family]}` : undefined}
+                hint={norm ? `${td("color_code_saved_as")} ${norm}` : `${td("color_code_example")} ${SUPPLIER_CODE_EXAMPLE}`}
               >
                 <Input
                   value={code}
@@ -208,11 +187,29 @@ export function ColorPicker({
                     clear("code");
                   }}
                   className="font-mono"
-                  placeholder={CODE_EXAMPLE[family]}
+                  placeholder={SUPPLIER_CODE_EXAMPLE}
                 />
               </Field>
             )}
-            {clash && <p className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">{td("color_code_clash", { code: clash.code ?? "", name: clash.name })}</p>}
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={noCode}
+                onChange={(e) => {
+                  setNoCode(e.target.checked);
+                  clear("code");
+                }}
+              />
+              {td("color_no_code")}
+            </label>
+            {inCatalog && (
+              <p className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">
+                {td("color_in_catalog", { code: inCatalog.code ?? "", name: inCatalog.name })}{" "}
+                <button type="button" className="font-medium underline" onClick={() => void pick({ name: inCatalog.name, code: inCatalog.code, family: inCatalog.family })}>
+                  {td("color_use_catalog")}
+                </button>
+              </p>
+            )}
             <Button type="submit" disabled={saving}>
               {td("color_use")}
             </Button>

@@ -11,6 +11,7 @@ import { Field } from "@/components/shared/field";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { isMatchSample, needsColorCode, type PaintSample, type VeneerType, type WorkOrder, type WorkOrderFile } from "@/types/taller";
+import { SUPPLIER_CODE_EXAMPLE, normalizeSupplierCode } from "@/lib/colores/codes";
 import { deleteSampleAction, removeWorkOrderFileAction, setSampleCodeAction, setSampleStatusAction } from "./actions";
 import { driveFile, driveThumb, uploadWorkOrderFiles, type Tt } from "./shared";
 
@@ -97,10 +98,17 @@ function SampleCard({
   // «Marcar lista» siempre se puede tocar: si falta algo, se marca en rojo justo eso (y se quita al completarlo).
   const [tried, setTried] = React.useState(false);
   const photoError = tried && results.length === 0 ? tt("err_result_photo") : undefined;
-  const codeError = tried && wantsCode && !code.trim() ? tt(matchCode ? "err_match_code" : "err_official_code") : undefined;
+  // El código es el real del proveedor (WFOB.6501.1622): se pone en forma solo y si no cuadra, se marca.
+  const norm = code.trim() ? normalizeSupplierCode(code) : "";
+  const codeError =
+    code.trim() && norm === null
+      ? tt("err_code_format", { ex: SUPPLIER_CODE_EXAMPLE })
+      : tried && wantsCode && !code.trim()
+        ? tt(matchCode ? "err_match_code" : "err_official_code")
+        : undefined;
 
   async function markDone() {
-    if (results.length === 0 || (wantsCode && !code.trim())) return void setTried(true);
+    if (results.length === 0 || (wantsCode && !code.trim()) || norm === null) return void setTried(true);
     // El código escrito y sin guardar se guarda en el mismo toque.
     if (codeDirty) {
       setBusy(true);
@@ -209,13 +217,18 @@ function SampleCard({
       </Field>
 
       {wantsCode && (
-        <Field label={tt(matchCode ? "match_code" : "official_code")} required={!done} error={codeError} hint={matchCode ? tt("match_code_hint") : undefined}>
+        <Field
+          label={tt(matchCode ? "match_code" : "official_code")}
+          required={!done}
+          error={codeError}
+          hint={norm && norm !== code.trim() ? `${tt("code_saved_as")} ${norm}` : matchCode ? tt("match_code_hint") : undefined}
+        >
           <div className="flex gap-2">
             <Input
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder={tt(matchCode ? "match_code_ph" : "official_code_ph")}
-              className="h-9"
+              placeholder={SUPPLIER_CODE_EXAMPLE}
+              className="h-9 font-mono"
               readOnly={!canAct}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && codeDirty) {

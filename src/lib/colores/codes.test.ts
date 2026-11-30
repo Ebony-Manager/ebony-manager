@@ -1,29 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { colorLabel, isGenericColorName, normalizeColorCode } from "./codes";
+import { colorLabel, familyOfCode, isGenericColorName, normalizeSupplierCode } from "./codes";
 
-describe("normalizeColorCode", () => {
-  it("base 6501: todas las formas del historial quedan igual", () => {
-    for (const raw of ["6501.1622", "65011622", "6501-1622", "6501 1622", "WFOB.6501.1622", "wfob. 6501 1622"]) {
-      expect(normalizeColorCode("base_6501", raw)).toBe("6501.1622");
+describe("normalizeSupplierCode", () => {
+  it("pone en forma lo que se escribe a mano", () => {
+    for (const raw of ["WFOB.6501.1622", "wfob 6501 1622", "WFOB6501.1622", "WFOB.6501-1622", "WFOB.6501.1622G", " wfob.6501.1622g "]) {
+      expect(normalizeSupplierCode(raw)).toBe("WFOB.6501.1622");
     }
-    expect(normalizeColorCode("base_6501", "6501750")).toBe("6501.750");
-    expect(normalizeColorCode("base_6501", "1622")).toBeNull();
+    expect(normalizeSupplierCode("J020. 7666.985H")).toBe("J020.7666.985H");
+    expect(normalizeSupplierCode("WFOT.TEXT.013")).toBe("WFOT.TEXT.013");
+    expect(normalizeSupplierCode("wjob 7585 1318")).toBe("WJOB.7585.1318");
   });
-  it("metalizado 7666, con letra al final", () => {
-    expect(normalizeColorCode("metalizado_7666", "JO20.7666.985H")).toBe("7666.985H");
-    expect(normalizeColorCode("metalizado_7666", "WOJ1. 7666.1623")).toBe("7666.1623");
+  it("rechaza lo que no tiene las tres partes", () => {
+    for (const raw of ["6501.1622", "65011622", "1622", "SW 7004", "Gris coco"]) expect(normalizeSupplierCode(raw)).toBeNull();
+    expect(normalizeSupplierCode("  ")).toBe("");
   });
-  it("Sherwin-Williams, Benjamin Moore y NCS", () => {
-    expect(normalizeColorCode("sherwin_williams", "Sw7532")).toBe("SW 7532");
-    expect(normalizeColorCode("sherwin_williams", "753")).toBeNull();
-    expect(normalizeColorCode("benjamin_moore", "Bm 1650")).toBe("1650");
-    expect(normalizeColorCode("benjamin_moore", "af 155")).toBe("AF-155");
-    expect(normalizeColorCode("ncs", "Ncs1502y50R")).toBe("S 1502-Y50R");
-    expect(normalizeColorCode("ncs", "NCS S 0300-N")).toBe("S 0300-N");
-  });
-  it("chapilla no lleva código; otro queda como se escribe", () => {
-    expect(normalizeColorCode("chapilla", "")).toBe("");
-    expect(normalizeColorCode("otro", " según muestra ")).toBe("SEGÚN MUESTRA");
+});
+
+describe("familyOfCode / colorLabel", () => {
+  it("tipo por el producto y etiqueta", () => {
+    expect(familyOfCode("WFOB.6501.1622")).toBe("base_6501");
+    expect(familyOfCode("J020.7666.1524")).toBe("metalizado_7666");
+    expect(familyOfCode("WFOT.TEXT.013")).toBe("texturizado");
+    expect(colorLabel({ name: "Gris coco", code: "WFOB.6501.1622" })).toBe("Gris coco · WFOB.6501.1622");
+    expect(colorLabel({ name: "Chapilla roble claro", code: null })).toBe("Chapilla roble claro");
   });
 });
 
@@ -37,12 +36,5 @@ describe("isGenericColorName", () => {
     for (const n of ["Gris puerta cliente Royal", "Beige mueble existente", "Agreeable Gray", "Nogal claro"]) {
       expect(isGenericColorName(n)).toBe(false);
     }
-  });
-});
-
-describe("colorLabel", () => {
-  it("nombre · código, o solo el nombre", () => {
-    expect(colorLabel({ name: "Gris coco", code: "6501.1622" })).toBe("Gris coco · 6501.1622");
-    expect(colorLabel({ name: "Chapilla roble claro", code: "" })).toBe("Chapilla roble claro");
   });
 });

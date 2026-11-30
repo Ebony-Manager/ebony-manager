@@ -137,3 +137,24 @@ export function canActOnWorkOrder(
 
 /** Hasta este tamaño un archivo se descarga a través de la app (límite del servidor). Los DXF pesan ~80–180 KB. */
 export const WORK_ORDER_FILE_MAX = 4 * 1024 * 1024;
+
+/** Un color del catálogo oficial (la lista del proveedor de pintura). */
+export interface PaintColor {
+  code: string;
+  name: string;
+  /** Código de paleta (SW 7029, BM 1465, NCS S 0300-N…), si es de paleta. */
+  paletteCode: string | null;
+  /** Producto: PU 20 gloss, Metalizado multiusos… */
+  line: string | null;
+}
+
+/** Un uso de un color: del historial viejo (Google Sheet) o el color de un ítem de Diseño. */
+export interface PaintColorUse {
+  code: string | null;
+  colorName: string;
+  projectId: string | null;
+  projectName: string | null;
+  piece: string | null;
+  usedOn: string | null;
+  source: "historial" | "item";
+}

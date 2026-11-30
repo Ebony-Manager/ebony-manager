@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import type { PaintSample, PaintSampleKind, TallerPainter, TallerPerson, TallerProject, VeneerType, WorkOrder, WorkOrderEvent, WorkOrderFile, WorkOrderKind, WorkOrderStatus } from "@/types/taller";
+import type { PaintColor, PaintColorUse, PaintSample, PaintSampleKind, TallerPainter, TallerPerson, TallerProject, VeneerType, WorkOrder, WorkOrderEvent, WorkOrderFile, WorkOrderKind, WorkOrderStatus } from "@/types/taller";
 
 /**
  * Taller · Trabajos (pide el permiso `taller`; la RLS lo exige igual). Nombres, fotos y proyectos salen de
@@ -440,3 +440,27 @@ export async function getWorkOrder(id: string): Promise<WorkOrder | null> {
 }
 
 export type { PaintSample };
+
+/** El catálogo oficial de colores (la lista del proveedor). */
+export async function getPaintColors(): Promise<PaintColor[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("paint_colors").select("code, name, palette_code, line").eq("active", true).order("name");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((c) => ({ code: c.code, name: c.name, paletteCode: c.palette_code, line: c.line }));
+}
+
+/** Cada uso de un color: el historial viejo y los colores de los ítems. */
+export async function getPaintColorHistory(): Promise<PaintColorUse[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("paint_color_history");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((u) => ({
+    code: u.code,
+    colorName: u.color_name,
+    projectId: u.project_id,
+    projectName: u.project_name,
+    piece: u.piece,
+    usedOn: u.used_on,
+    source: u.source === "item" ? "item" : "historial",
+  }));
+}

@@ -7,7 +7,7 @@ import { requireAnyModule } from "@/lib/auth/dal";
 import { driveEnabled, ensureSubfolders, getItem as getDriveItem, startUpload, trashItem } from "@/lib/google/drive";
 import * as diseno from "@/services/diseno";
 import { ITEM_FILE_MAX, type ItemColor, type ItemEvent, type ItemFileKind, type ItemStage, type KnownColor, type ProjectColorSample } from "@/types/diseno";
-import { CODE_EXAMPLE, COLOR_FAMILIES, normalizeColorCode, type ColorFamily } from "@/lib/colores/codes";
+import { SUPPLIER_CODE_EXAMPLE, familyOfCode, normalizeSupplierCode } from "@/lib/colores/codes";
 import { tidyCase } from "@/lib/diseno/text";
 import { STEP_FILE, STEP_FROM, STEP_TO, fileAction, fileRound, hasStepFile, type FileStep } from "@/lib/diseno/steps";
 import { ensureProjectFolderAction } from "@/app/(app)/drive-actions";
@@ -77,13 +77,14 @@ export async function saveItemColorAction(colorId: string | null, itemId: string
   } else {
     const name = color.name.trim();
     if (!name) return { ok: false, error: "Escribe el nombre del color." };
-    const family = (COLOR_FAMILIES as readonly string[]).includes(color.family ?? "") ? (color.family as ColorFamily) : null;
-    let code = color.code?.trim() || null;
-    if (family && code) {
-      const norm = normalizeColorCode(family, code);
-      if (norm === null) return { ok: false, error: `El código «${code}» no tiene el formato de ese tipo (ej. ${CODE_EXAMPLE[family]}).` };
-      code = norm || null;
+    // El código real del proveedor (WFOB.6501.1622); sin código solo la chapilla o «según muestra».
+    let code: string | null = null;
+    if (color.code?.trim()) {
+      const norm = normalizeSupplierCode(color.code);
+      if (!norm) return { ok: false, error: `El código «${color.code.trim()}» no es un código del proveedor completo (ej. ${SUPPLIER_CODE_EXAMPLE}).` };
+      code = norm;
     }
+    const family = code ? familyOfCode(code) : color.family === "chapilla" ? "chapilla" : "otro";
     clean = { name, code, family, sampleId: null };
   }
   const res = await run(async () => {

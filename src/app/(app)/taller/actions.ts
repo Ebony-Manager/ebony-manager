@@ -7,7 +7,7 @@ import { requireModule } from "@/lib/auth/dal";
 import { driveEnabled, driveRoot, ensureSubfolders, getItem, startUpload, trashItem } from "@/lib/google/drive";
 import { dispatchPendingPush } from "@/lib/notifications/push";
 import * as taller from "@/services/taller";
-import { isGenericColorName } from "@/lib/colores/codes";
+import { SUPPLIER_CODE_EXAMPLE, isGenericColorName, normalizeSupplierCode } from "@/lib/colores/codes";
 import { PAINT_SAMPLE_KINDS, WORK_ORDER_FILE_MAX, WORK_ORDER_STATUSES, type WorkOrderEvent, type WorkOrderFile, type WorkOrderStatus } from "@/types/taller";
 import { sendEmail, simpleEmail } from "@/lib/email/send";
 import { formatDate } from "@/lib/planilla/format";
@@ -283,8 +283,11 @@ export async function deleteSampleAction(sampleId: string, projectId: string | n
 
 export async function setSampleCodeAction(sampleId: string, code: string, projectId: string | null): Promise<Result> {
   await requireModule("taller");
+  // El código real del proveedor, en su forma (WFOB.6501.1622).
+  const norm = normalizeSupplierCode(code);
+  if (norm === null) return { ok: false, error: `«${code.trim()}» no es un código del proveedor completo (ej. ${SUPPLIER_CODE_EXAMPLE}).` };
   const res = await run(async () => {
-    await taller.setSampleOfficialCode(sampleId, code.trim() || null);
+    await taller.setSampleOfficialCode(sampleId, norm || null);
     return null;
   });
   if (res.ok) revalidate([projectId]);

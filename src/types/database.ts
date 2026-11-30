@@ -3705,6 +3705,18 @@ export type Database = {
           { foreignKeyName: "project_items_project_id_fkey"; columns: ["project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] },
         ]
       }
+      paint_colors: {
+        Row: { code: string; name: string; palette_code: string | null; line: string | null; active: boolean; source: string; created_at: string; updated_at: string }
+        Insert: { code: string; name: string; palette_code?: string | null; line?: string | null; active?: boolean; source?: string; created_at?: string; updated_at?: string }
+        Update: { code?: string; name?: string; palette_code?: string | null; line?: string | null; active?: boolean; source?: string; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      paint_color_uses: {
+        Row: { id: string; color_code: string | null; color_label: string | null; project_id: string | null; project_label: string | null; piece: string | null; used_on: string | null; recorded_by: string | null; raw_name: string | null; raw_code: string | null; source: string; source_ref: string | null; created_at: string }
+        Insert: { id?: string; color_code?: string | null; color_label?: string | null; project_id?: string | null; project_label?: string | null; piece?: string | null; used_on?: string | null; recorded_by?: string | null; raw_name?: string | null; raw_code?: string | null; source?: string; source_ref?: string | null; created_at?: string }
+        Update: { id?: string; color_code?: string | null; color_label?: string | null; project_id?: string | null; project_label?: string | null; piece?: string | null; used_on?: string | null; recorded_by?: string | null; raw_name?: string | null; raw_code?: string | null; source?: string; source_ref?: string | null; created_at?: string }
+        Relationships: []
+      }
       project_item_colors: {
         Row: { id: string; item_id: string; sort_order: number; location: string | null; name: string; code: string | null; family: string | null; sample_id: string | null; created_by: string | null; created_at: string }
         Insert: { id?: string; item_id: string; sort_order?: number; location?: string | null; name: string; code?: string | null; family?: string | null; sample_id?: string | null; created_by?: string | null; created_at?: string }
@@ -3856,6 +3868,10 @@ export type Database = {
       taller_not_started_notices: {
         Args: { p_token: string }
         Returns: number
+      }
+      paint_color_history: {
+        Args: Record<string, never>
+        Returns: { code: string | null; color_name: string; project_id: string | null; project_name: string | null; piece: string | null; used_on: string | null; source: string }[]
       }
       my_taller_kinds: {
         Args: Record<string, never>
