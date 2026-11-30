@@ -133,8 +133,17 @@ export function WorkOrderCard({
                 <StatusBadge status={`work_${x.status}`}>{x.status === "listo" ? tt("sample_done") : tt("status_por_hacer")}</StatusBadge>
               </li>
             ))}
-            {order.samples.length > SAMPLE_ROWS && (
-              <li className="text-xs text-muted-foreground">{tt("samples_more", { n: order.samples.length - SAMPLE_ROWS })}</li>
+            {/* Última fila: lo que no cabe a la izquierda y el avance a la derecha (el pie queda en una línea). */}
+            {(order.samples.length > SAMPLE_ROWS || order.samples.length > 1) && (
+              <li className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>{order.samples.length > SAMPLE_ROWS ? tt("samples_more", { n: order.samples.length - SAMPLE_ROWS }) : ""}</span>
+                {order.samples.length > 1 && (
+                  <span className="flex items-center gap-1">
+                    <CircleCheck className="size-3.5" />
+                    {tt("samples_done", { done, n: order.samples.length })}
+                  </span>
+                )}
+              </li>
             )}
           </ul>
         )
@@ -142,28 +151,29 @@ export function WorkOrderCard({
         <p className="text-sm text-foreground">{order.title}</p>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border pt-2 text-xs text-muted-foreground">
-        <span className="flex min-w-0 items-center gap-1.5">
+      {/* Pie en una sola línea: quién, cuándo (o «Atrasado · n días», que ya lo dice todo) y, en CNC, cuántos archivos. */}
+      <div className="flex items-center gap-3 border-t border-border pt-2 text-xs text-muted-foreground">
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
           {isSample ? <PainterAvatar painter={painter} /> : <PersonAvatar person={person} />}
           <span className="truncate">{who ?? (isSample ? tt("no_painter") : tt("no_assignee"))}</span>
         </span>
-        {order.dueDate && (
-          <span className={`flex items-center gap-1 ${late ? "font-medium text-destructive" : ""}`}>
-            <CalendarDays className="size-3.5" />
-            {formatDateCompact(lang, order.dueDate)}
-          </span>
-        )}
-        {late && order.dueDate && <OverdueBadge dueDate={order.dueDate} tt={tt} />}
-        {isSample && order.samples.length > 1 && (
-          <span className="flex items-center gap-1">
-            <CircleCheck className="size-3.5" />
-            {tt("samples_done", { done, n: order.samples.length })}
-          </span>
-        )}
+        {order.dueDate &&
+          (late ? (
+            <OverdueBadge dueDate={order.dueDate} tt={tt} />
+          ) : (
+            <span className="flex shrink-0 items-center gap-1">
+              <CalendarDays className="size-3.5" />
+              {formatDateCompact(lang, order.dueDate)}
+            </span>
+          ))}
         {!isSample && order.files.length > 0 && (
-          <span className="flex items-center gap-1">
+          <span
+            className="flex shrink-0 items-center gap-1"
+            title={order.files.length === 1 ? tt("files_1") : tt("files_n", { n: order.files.length })}
+            aria-label={order.files.length === 1 ? tt("files_1") : tt("files_n", { n: order.files.length })}
+          >
             <Paperclip className="size-3.5" />
-            {order.files.length === 1 ? tt("files_1") : tt("files_n", { n: order.files.length })}
+            {order.files.length}
           </span>
         )}
       </div>
