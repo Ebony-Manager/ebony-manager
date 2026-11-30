@@ -4723,6 +4723,7 @@ export const strings = {
     match_code: { es: "Código del color", en: "Color code" },
     match_code_hint: { es: "El código que dio el proveedor al sacar el color, para poder pedirlo igual.", en: "The code the supplier gave when matching the color, so it can be ordered again." },
     err_match_code: { es: "Falta el código del color.", en: "The color code is missing." },
+    sample_no_code: { es: "No lleva código (chapilla o acabado amaderado)", en: "No code (veneer or wood finish)" },
     samples_more: { es: "+{n} más", en: "+{n} more" },
     colors_search_ph: { es: "Buscar color, código o proyecto…", en: "Search color, code or project…" },
     colors_empty: { es: "Todavía no hay muestras de color.", en: "No color samples yet." },

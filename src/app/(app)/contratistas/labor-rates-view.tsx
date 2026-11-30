@@ -43,6 +43,8 @@ export function LaborRatesView({ rates }: { rates: LaborRate[] }) {
       return true;
     });
   }, [rates, filter, showInactive]);
+  // «Fase» solo si alguna tarifa a la vista la tiene (las de pintor no llevan).
+  const showPhase = filtered.some((r) => !!r.fase);
 
   async function onToggleActive(rate: LaborRate) {
     setTogglingId(rate.id);
@@ -79,11 +81,12 @@ export function LaborRatesView({ rates }: { rates: LaborRate[] }) {
             { value: "pintor", label: tt("type_pintor"), icon: ICON.pintura },
           ]}
         />
-        <Button size="sm" onClick={() => setAddOpen(true)}>
+        <ShowToggle checked={showInactive} onChange={setShowInactive} label={tt("rates_show_inactive")} />
+        {/* La acción principal a la derecha, como en el resto de la app. */}
+        <Button size="sm" className="ml-auto" onClick={() => setAddOpen(true)}>
           <Plus className="size-3.5" />
           {tt("add_rate")}
         </Button>
-        <ShowToggle checked={showInactive} onChange={setShowInactive} label={tt("rates_show_inactive")} />
       </div>
 
       {filtered.length === 0 ? (
@@ -130,7 +133,7 @@ export function LaborRatesView({ rates }: { rates: LaborRate[] }) {
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
                   <th className="px-3 py-2 text-left font-medium">{tt("rates_col_description")}</th>
-                  <th className="px-3 py-2 text-left font-medium">{tt("rates_col_phase")}</th>
+                  {showPhase && <th className="px-3 py-2 text-left font-medium">{tt("rates_col_phase")}</th>}
                   <th className="px-3 py-2 text-left font-medium">{tt("rates_col_unit")}</th>
                   <th className="px-3 py-2 text-right font-medium">{tt("rates_col_price")}</th>
                   <th className="px-3 py-2 text-left font-medium">{tt("rates_col_status")}</th>
@@ -141,36 +144,33 @@ export function LaborRatesView({ rates }: { rates: LaborRate[] }) {
                 {filtered.map((r) => (
                   <tr key={r.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/40">
                     <td className="px-3 py-2 font-medium text-foreground">
-                      {r.descripcion}
-                      <StatusBadge status={r.contractorType === "pintor" ? "contractor_pintor" : "contractor_ebanista"}>
-                        {r.contractorType === "pintor" ? tt("type_pintor") : tt("type_ebanista")}
-                      </StatusBadge>
+                      <span className="flex flex-wrap items-center gap-2">
+                        {r.descripcion}
+                        {/* El tipo solo hace falta viendo «Todos»: filtrado, ya se sabe. */}
+                        {filter === "all" && (
+                          <StatusBadge status={r.contractorType === "pintor" ? "contractor_pintor" : "contractor_ebanista"}>
+                            {r.contractorType === "pintor" ? tt("type_pintor") : tt("type_ebanista")}
+                          </StatusBadge>
+                        )}
+                      </span>
                     </td>
-                    <td className="px-3 py-2 text-muted-foreground">{phaseLabel(r)}</td>
+                    {showPhase && <td className="px-3 py-2 text-muted-foreground">{phaseLabel(r)}</td>}
                     <td className="px-3 py-2 text-muted-foreground">{unitLabel(r)}</td>
                     <td className="px-3 py-2 text-right font-medium tabular-nums text-foreground">{formatCents(r.precioCents)}</td>
                     <td className="px-3 py-2">
                       <StatusBadge status={r.activo ? "record_active" : "record_inactive"}>{r.activo ? tt("rates_active") : tt("rates_inactive")}</StatusBadge>
                     </td>
-                    <td className="whitespace-nowrap px-2 py-2 text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-6 text-muted-foreground hover:text-foreground"
-                        title={tt("action_edit")}
-                        onClick={() => setEditing(r)}
-                      >
-                        <Pencil className="size-3.5" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="ml-1 h-6 px-2 text-xs"
-                        disabled={togglingId === r.id}
-                        onClick={() => onToggleActive(r)}
-                      >
-                        {r.activo ? tt("action_deactivate") : tt("action_activate")}
-                      </Button>
+                    <td className="px-2 py-2">
+                      {/* Las mismas dos acciones que en el teléfono, alineadas. */}
+                      <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+                        <Button size="sm" variant="outline" className="h-8" onClick={() => setEditing(r)}>
+                          <Pencil className="size-3.5" />
+                          {tt("action_edit")}
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-8" disabled={togglingId === r.id} onClick={() => onToggleActive(r)}>
+                          {r.activo ? tt("action_deactivate") : tt("action_activate")}
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}

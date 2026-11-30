@@ -340,7 +340,8 @@ export function PagosClient({
         )}
         {canContractors && (
           <Dialog open={ratesOpen} onOpenChange={setRatesOpen}>
-            <DialogContent className="max-h-[85vh] max-w-4xl overflow-y-auto">
+            {/* Sin foco automático: si no, «Mostrar inactivas» abre marcado en azul como si estuviera elegido. */}
+            <DialogContent className="max-h-[85vh] max-w-4xl overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
               <DialogHeader>
                 <DialogTitle>{tg("rates_title")}</DialogTitle>
               </DialogHeader>

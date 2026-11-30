@@ -94,8 +94,10 @@ function SampleCard({
   const results = order.files.filter((f) => f.sampleId === sample.id && f.role === "resultado");
   const done = sample.status === "listo";
   const veneer = sample.kind === "chapilla" ? veneers.find((v) => v.id === sample.veneerTypeId)?.name : null;
-  const wantsCode = needsColorCode(sample.kind);
   const matchCode = isMatchSample(sample.kind);
+  // Igualar una chapilla o un acabado amaderado no tiene código del proveedor: se marca la casilla y no se pide.
+  const [noCode, setNoCode] = React.useState(false);
+  const wantsCode = needsColorCode(sample.kind) && !(matchCode && noCode);
   const codeDirty = code.trim() !== (sample.officialCode ?? "");
   // «Marcar lista» siempre se puede tocar: si falta algo, se marca en rojo justo eso (y se quita al completarlo).
   const [tried, setTried] = React.useState(false);
@@ -225,7 +227,7 @@ function SampleCard({
         </div>
       </Field>
 
-      {wantsCode && (
+      {needsColorCode(sample.kind) && !(matchCode && noCode) && (
         <Field
           label={tt(matchCode ? "match_code" : "official_code")}
           required={!done}
@@ -253,6 +255,20 @@ function SampleCard({
             )}
           </div>
         </Field>
+      )}
+      {matchCode && canAct && !done && !sample.officialCode && (
+        <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={noCode}
+            onChange={(e) => {
+              setNoCode(e.target.checked);
+              setCode("");
+            }}
+          />
+          {tt("sample_no_code")}
+        </label>
       )}
 
       {/* Su estado: lista con la foto (y el código si es de paleta). Una muestra lista ya se puede aprobar en Diseño. */}
