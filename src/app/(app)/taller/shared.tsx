@@ -66,6 +66,26 @@ export function WorkKindChip({ kind, tt }: { kind: WorkOrderKind; tt: Tt }) {
   );
 }
 
+/** Días que faltan para la fecha de entrega (0 = hoy). */
+export const daysUntil = (dueDate: string) => Math.round((Date.parse(`${dueDate.slice(0, 10)}T00:00:00Z`) - Date.parse(`${todayInPanama()}T00:00:00Z`)) / 86_400_000);
+
+/**
+ * Cuándo hay que entregarlo, a simple vista (tarjeta y ficha), para lo que todavía está por hacer o en proceso:
+ * hoy o mañana, una etiqueta amarilla; más adelante, la fecha y «en n días». Atrasado lo dice `OverdueBadge`.
+ */
+export function DueLabel({ dueDate, tt }: { dueDate: string; tt: Tt }) {
+  const { lang } = useLang();
+  const n = daysUntil(dueDate);
+  if (n <= 1) return <StatusBadge status="work_vence_pronto">{n <= 0 ? tt("due_today") : tt("due_tomorrow")}</StatusBadge>;
+  return (
+    <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+      <CalendarDays className="size-3.5" />
+      {formatDateCompact(lang, dueDate)}
+      <span className="font-medium text-foreground">{`· ${tt("due_in_n", { n })}`}</span>
+    </span>
+  );
+}
+
 /** «Atrasado · 3 días»: cuántos días hace que debió quedar (tarjeta y ficha). */
 export function OverdueBadge({ dueDate, tt }: { dueDate: string; tt: Tt }) {
   const n = daysSince(dueDate, todayInPanama());
@@ -165,6 +185,8 @@ export function WorkOrderCard({
         {order.dueDate &&
           (late ? (
             <OverdueBadge dueDate={order.dueDate} tt={tt} />
+          ) : !closed ? (
+            <DueLabel dueDate={order.dueDate} tt={tt} />
           ) : (
             <span className="flex shrink-0 items-center gap-1">
               <CalendarDays className="size-3.5" />

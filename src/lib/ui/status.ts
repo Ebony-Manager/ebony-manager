@@ -1,4 +1,4 @@
-import { Ban, Briefcase, CalendarX, CircleDashed, CircleDot, CirclePause, Flag, Hammer, PaintBucket, CircleCheck, CircleX, Clock, FilePen, HandHelping, PackageCheck, PackageOpen, PackageX, Send, ShieldAlert, ShoppingCart, UserRound, SearchX, Truck, TriangleAlert, Wrench, type LucideIcon } from "lucide-react";
+import { Ban, Briefcase, CalendarClock, CalendarX, CircleDashed, CircleDot, CirclePause, Flag, Hammer, PaintBucket, CircleCheck, CircleX, Clock, FilePen, HandHelping, PackageCheck, PackageOpen, PackageX, Send, ShieldAlert, ShoppingCart, UserRound, SearchX, Truck, TriangleAlert, Wrench, type LucideIcon } from "lucide-react";
 
 /**
  * Los estados de la app, cada uno con UN ícono y UN tono (colores del tema),
@@ -82,6 +82,8 @@ export const STATUS = {
   work_cancelado: { icon: CircleX, tone: "muted" },
   // Un trabajo que pasó su fecha sin terminarse
   work_atrasado: { icon: CalendarX, tone: "error" },
+  // Se entrega hoy o mañana
+  work_vence_pronto: { icon: CalendarClock, tone: "warn" },
   /** Proyectos: en curso o terminado. */
   project_active: { icon: CircleDot, tone: "info" },
   project_completed: { icon: CircleCheck, tone: "muted" },

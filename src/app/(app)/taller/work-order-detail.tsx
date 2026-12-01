@@ -16,7 +16,7 @@ import { formatDateCompact, formatDateTimeCompact } from "@/lib/planilla/format"
 import { WORK_ORDER_FILE_MAX, type TallerPainter, type TallerPerson, type VeneerType, type WorkOrder, type WorkOrderEvent, type WorkOrderStatus } from "@/types/taller";
 import { deleteWorkOrderAction, getWorkOrderEventsAction, removeWorkOrderFileAction, setWorkOrderStatusAction } from "./actions";
 import { SampleSection, samplesDone } from "./sample-section";
-import { OverdueBadge, PainterAvatar, PersonAvatar, WorkKindChip, WorkStatusBadge, formatSize, isOverdue, statusLabel, uploadWorkOrderFiles, useTt } from "./shared";
+import { DueLabel, OverdueBadge, PainterAvatar, daysUntil, PersonAvatar, WorkKindChip, WorkStatusBadge, formatSize, isOverdue, statusLabel, uploadWorkOrderFiles, useTt } from "./shared";
 
 /**
  * La ficha de un trabajo: de qué es, quién lo hace y para cuándo, sus archivos para descargar, el botón grande del
@@ -187,7 +187,25 @@ export function WorkOrderDetail({
               }
             />
           )}
-          <Info label={tt("f_due")} value={order.dueDate ? formatDateCompact(lang, order.dueDate) : "—"} />
+          <Info
+            label={tt("f_due")}
+            value={
+              !order.dueDate ? (
+                "—"
+              ) : order.status === "por_hacer" || order.status === "en_proceso" ? (
+                late ? (
+                  formatDateCompact(lang, order.dueDate)
+                ) : (
+                  <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                    {formatDateCompact(lang, order.dueDate)}
+                    {daysUntil(order.dueDate) <= 1 ? <DueLabel dueDate={order.dueDate} tt={tt} /> : <span className="text-muted-foreground">{`· ${tt("due_in_n", { n: daysUntil(order.dueDate) })}`}</span>}
+                  </span>
+                )
+              ) : (
+                formatDateCompact(lang, order.dueDate)
+              )
+            }
+          />
           <Info
             label={tt("requested_by")}
             value={
