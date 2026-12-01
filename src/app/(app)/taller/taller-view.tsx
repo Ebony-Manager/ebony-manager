@@ -146,8 +146,9 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
     </div>
   );
 
-  // En el teléfono las etapas se eligen arriba de la lista; «Filtros» va en esa misma fila (a la derecha).
-  const stageRow = data.orders.length > 0 && filtered.length > 0;
+  // En el teléfono las etapas se eligen arriba de la lista; «Filtros» va en esa misma fila (a la derecha). Quien ve
+  // su lista simple (pintores, CNC) no tiene esa fila: su «Filtros» queda arriba, a la derecha.
+  const stageRow = data.orders.length > 0 && filtered.length > 0 && !simple;
   const filtersButton = (
     <FiltersButton
       active={(personFilter !== "all" ? 1 : 0) + (projectFilter !== "all" ? 1 : 0) + (showCancelled ? 1 : 0)}
