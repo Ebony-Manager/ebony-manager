@@ -12,6 +12,7 @@ import { EmptyState, PAGE_CLASS, PageHeader, ShowToggle } from "@/components/sha
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
 import { STATUS, TONE_COLOR, TONE_TEXT } from "@/lib/ui/status";
 import { BoardColumn, BoardColumnEmpty } from "@/components/shared/board-column";
+import { ListGroupHeader } from "@/components/shared/list-group-header";
 import { ActiveFilterChips, FilterBlock, FiltersButton } from "@/components/shared/filters-button";
 import { ICON } from "@/lib/ui/concepts";
 import { cn } from "@/lib/utils";
@@ -46,6 +47,11 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
   const [openId, setOpenId] = React.useState<string | null>(initialOpenId ?? null);
   const [editing, setEditing] = React.useState<WorkOrder | null>(null);
   const [adding, setAdding] = React.useState<WorkOrderKind | null>(null);
+  // Quien está limitado a una categoría (pintores, CNC) ve en el teléfono una sola lista: lo suyo en proceso arriba,
+  // lo suyo por hacer debajo; lo terminado y lo de sus compañeros, a un toque.
+  const simple = data.myKinds !== null;
+  const [showDone, setShowDone] = React.useState(false);
+  const [showOthers, setShowOthers] = React.useState(false);
 
 
   // Se refresca sola mientras está a la vista, y al volver a la pestaña.
@@ -81,21 +87,20 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
   const projectOptions = data.projects.filter((p) => data.orders.some((o) => o.projectId === p.id));
   const openOrder = data.orders.find((o) => o.id === openId) ?? data.extraOrders.find((o) => o.id === openId) ?? null;
 
+  const card = (o: WorkOrder) => (
+    <WorkOrderCard
+      key={o.id}
+      order={o}
+      person={o.assigneeId ? peopleById.get(o.assigneeId) : undefined}
+      painter={o.assigneeContractorId ? paintersById.get(o.assigneeContractorId) : undefined}
+      tt={tt}
+      onOpen={() => setOpenId(o.id)}
+    />
+  );
+
   const column = (s: WorkOrderStatus, inBoard: boolean) => {
     const list = s === "listo" && showCancelled ? [...byStatus("listo"), ...cancelled] : byStatus(s);
-    const cards =
-      list.length === 0
-        ? null
-        : list.map((o) => (
-            <WorkOrderCard
-              key={o.id}
-              order={o}
-              person={o.assigneeId ? peopleById.get(o.assigneeId) : undefined}
-              painter={o.assigneeContractorId ? paintersById.get(o.assigneeContractorId) : undefined}
-              tt={tt}
-              onOpen={() => setOpenId(o.id)}
-            />
-          ));
+    const cards = list.length === 0 ? null : list.map(card);
     // Teléfono y tableta: la etapa ya está elegida arriba, solo van las tarjetas. Computadora: columna como en Ventas.
     if (!inBoard) return <div className="flex flex-col gap-2">{cards ?? <EmptyState>{tt("empty_column")}</EmptyState>}</div>;
     const { icon, tone } = STATUS[`work_${s}`];
@@ -105,6 +110,41 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
       </BoardColumn>
     );
   };
+
+  const isMine = (o: WorkOrder) =>
+    o.requestedBy === data.meUserId ||
+    (!!data.meEmployeeId && o.assigneeId === data.meEmployeeId) ||
+    (!!data.meContractorId && o.assigneeContractorId === data.meContractorId);
+  const mine = filtered.filter(isMine);
+  const others = filtered.filter((o) => !isMine(o) && o.status !== "cancelado" && o.status !== "listo");
+  const group = (list: WorkOrder[], s: WorkOrderStatus) => {
+    const items = list.filter((o) => o.status === s);
+    if (items.length === 0) return null;
+    return (
+      <section key={s} className="flex flex-col gap-2">
+        <ListGroupHeader title={statusLabel(tt, s)} count={items.length} icon={STATUS[`work_${s}`].icon} />
+        {items.map(card)}
+      </section>
+    );
+  };
+  const minePending = mine.filter((o) => o.status === "por_hacer" || o.status === "en_proceso").length;
+  const mineDone = mine.filter((o) => o.status === "listo").length;
+  const simpleList = (
+    <div className="flex flex-col gap-5 lg:hidden">
+      {minePending === 0 && <EmptyState>{tt("my_nothing_pending")}</EmptyState>}
+      {group(mine, "en_proceso")}
+      {group(mine, "por_hacer")}
+      {mineDone > 0 && <ShowToggle checked={showDone} onChange={setShowDone} label={`${tt("show_done")} (${mineDone})`} />}
+      {showDone && group(mine, "listo")}
+      {others.length > 0 && <ShowToggle checked={showOthers} onChange={setShowOthers} label={`${tt("show_colleagues")} (${others.length})`} />}
+      {showOthers && (
+        <>
+          {group(others, "en_proceso")}
+          {group(others, "por_hacer")}
+        </>
+      )}
+    </div>
+  );
 
   // En el teléfono las etapas se eligen arriba de la lista; «Filtros» va en esa misma fila (a la derecha).
   const stageRow = data.orders.length > 0 && filtered.length > 0;
@@ -234,7 +274,8 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
         <EmptyState size="page">{tt("no_results")}</EmptyState>
       ) : (
         <>
-          {/* Teléfono: una columna a la vez. */}
+          {/* Teléfono: una columna a la vez (o, para pintores y CNC, su lista). */}
+          {simple ? simpleList : (
           <div className="flex flex-col gap-3 lg:hidden">
             <div className="flex items-center gap-2">
               <SegmentedFilter
@@ -254,6 +295,7 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
             </div>
             {column(mobileColumn, false)}
           </div>
+          )}
           {/* Computadora: el tablero completo. */}
           <div className="hidden gap-3 lg:grid lg:grid-cols-3">{COLUMNS.map((s) => column(s, true))}</div>
         </>

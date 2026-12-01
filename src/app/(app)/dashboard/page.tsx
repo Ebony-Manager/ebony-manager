@@ -1,4 +1,6 @@
+import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth/dal";
+import { getMyTallerKinds } from "@/services/taller";
 import { hasAnyModule, hasModule } from "@/lib/auth/modules";
 import { computeAdminDashboard } from "@/lib/admin/dashboard";
 import { computeContractorsDashboard } from "@/lib/contractors/dashboard";
@@ -28,6 +30,8 @@ function parseMonth(value: string | undefined): { year: number; month: number } 
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const profile = await requireProfile();
+  // Pintores y operario de CNC (Taller limitado a su categoría): aquí no tienen nada; entran directo a su trabajo.
+  if (profile.role !== "admin" && hasModule(profile, "taller") && (await getMyTallerKinds()) !== null) redirect("/taller");
   const { year, month } = parseMonth((await searchParams).mes);
   const can = {
     quotes: hasModule(profile, "cotizacion"),
