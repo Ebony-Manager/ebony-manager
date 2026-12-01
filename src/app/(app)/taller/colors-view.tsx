@@ -6,6 +6,7 @@ import { Palette, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { EmptyState, ShowToggle } from "@/components/shared/page-header";
 import { formatDateCompact } from "@/lib/planilla/format";
+import { ColorSwatch } from "@/components/shared/color-swatch";
 import type { TallerPainter, VeneerType, WorkOrder } from "@/types/taller";
 import { PainterAvatar, WorkStatusBadge, driveThumb, useTt } from "./shared";
 
@@ -20,6 +21,9 @@ interface ColorRow {
   kindLabel: string;
   code: string | null;
   resultFileId: string | null;
+  hex: string | null;
+  /** La muestra lista va como lista aunque su solicitud siga en proceso. */
+  status: WorkOrder["status"];
 }
 
 export function colorRows(orders: WorkOrder[], veneers: VeneerType[], tt: ReturnType<typeof useTt>["tt"]): ColorRow[] {
@@ -34,6 +38,8 @@ export function colorRows(orders: WorkOrder[], veneers: VeneerType[], tt: Return
         kindLabel: [tt(`sk_${s.kind}`), s.kind === "chapilla" ? veneerName(s.veneerTypeId) : null].filter(Boolean).join(" · "),
         code: s.officialCode,
         resultFileId: o.files.find((f) => f.sampleId === s.id && f.role === "resultado")?.driveFileId ?? null,
+        hex: s.hex,
+        status: s.status === "listo" ? ("listo" as const) : o.status,
       })),
     )
     .sort((a, b) => (b.order.doneAt ?? b.order.createdAt).localeCompare(a.order.doneAt ?? a.order.createdAt));
@@ -62,7 +68,7 @@ export function ColorsList({
   const all = React.useMemo(() => colorRows(orders, veneers, tt), [orders, veneers, tt]);
   const needle = q.trim().toLowerCase();
   const rows = all.filter((r) => {
-    if (onlyDone && r.order.status !== "listo") return false;
+    if (onlyDone && r.status !== "listo") return false;
     if (!needle) return true;
     return [r.name, r.code, r.order.projectName, r.kindLabel].some((v) => v?.toLowerCase().includes(needle));
   });
@@ -91,7 +97,10 @@ export function ColorsList({
                   onClick={() => onOpen(r.order.id)}
                   className="flex w-full items-center gap-3 rounded-lg border border-border bg-card p-2.5 text-left transition-colors hover:bg-muted/40"
                 >
-                  {r.resultFileId ? (
+                  {/* El color directo; la foto de la muestra terminada queda como evidencia en la ficha. */}
+                  {r.hex ? (
+                    <ColorSwatch hex={r.hex} title={r.name} className="size-16 rounded-md" />
+                  ) : r.resultFileId ? (
                     // eslint-disable-next-line @next/next/no-img-element -- la foto pasa por la app (Drive privado)
                     <img src={driveThumb(r.resultFileId)} alt={r.name} loading="lazy" className="size-16 shrink-0 rounded-md border border-border bg-muted object-cover" />
                   ) : (
@@ -107,7 +116,7 @@ export function ColorsList({
                     </span>
                     {showProject && <span className="truncate text-xs text-muted-foreground">{r.order.projectName ?? tt("internal")}</span>}
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                      <WorkStatusBadge status={r.order.status} tt={tt} />
+                      <WorkStatusBadge status={r.status} tt={tt} />
                       {painter && (
                         <span className="flex items-center gap-1">
                           <PainterAvatar painter={painter} />
