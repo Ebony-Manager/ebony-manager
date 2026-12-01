@@ -188,7 +188,15 @@ export function WorkOrderDetail({
             />
           )}
           <Info label={tt("f_due")} value={order.dueDate ? formatDateCompact(lang, order.dueDate) : "—"} />
-          <Info label={tt("requested_by")} value={nameOfUser(order.requestedBy)} />
+          <Info
+            label={tt("requested_by")}
+            value={
+              <span className="flex items-center gap-1.5">
+                <PersonAvatar person={people.find((p) => !!order.requestedBy && p.userId === order.requestedBy)} />
+                {nameOfUser(order.requestedBy)}
+              </span>
+            }
+          />
           {/* Cuándo se pidió importa más que cuándo se empezó (eso queda en el historial). */}
           <Info label={tt("requested_on")} value={when(order.createdAt)} />
           {order.doneAt && <Info label={tt("finished")} value={when(order.doneAt)} />}

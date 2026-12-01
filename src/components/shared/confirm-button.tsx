@@ -56,13 +56,14 @@ export function ConfirmButton({
         type="button"
         disabled={disabled}
         aria-label={armed ? confirmLabel : label}
-        title={armed ? confirmLabel : label}
+        // Armado ya dice la pregunta: sin el globo del navegador encima (salía repetido).
+        title={armed ? undefined : label}
         onClick={onClick}
         className={cn(
-          armed
-            ? "inline-flex shrink-0 items-center gap-1 rounded-full bg-destructive px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-white"
-            : "inline-flex shrink-0 items-center justify-center text-muted-foreground hover:text-destructive disabled:opacity-40",
+          "inline-flex shrink-0 items-center justify-center text-muted-foreground hover:text-destructive disabled:opacity-40",
           className,
+          // Después de `className`: armado, la pastilla toma su ancho aunque el botón tenga tamaño fijo (ej. la X sobre una foto).
+          armed && "size-auto h-6 gap-1 rounded-full bg-destructive px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-white hover:text-white",
         )}
       >
         {armed ? (
