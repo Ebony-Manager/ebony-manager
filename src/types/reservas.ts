@@ -1,6 +1,6 @@
 /** Reservas de material (ver la migración 20261203120000_reservas_material.sql). */
 
-export const THICKNESSES_MM = [6, 9, 12, 15, 16, 18, 19, 25, 36] as const;
+export const THICKNESSES_MM = [3, 6, 7, 9, 12, 15, 16, 18, 19, 25, 36] as const;
 
 export interface ReserveLineUse {
   orderId: string;
