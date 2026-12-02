@@ -129,14 +129,12 @@ export function DesignerSelect({
             : (className ?? "w-full")
         }
       >
-        {compact &&
-          (selected ? (
-            <PersonAvatar name={selected.name} photoUrl={selected.photoPath ? photoUrl("employee-photos", selected.photoPath, THUMB_WIDTH) : null} />
-          ) : (
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground">
-              <Palette className="size-3.5" />
-            </span>
-          ))}
+        {/* La opción elegida ya trae su foto (la muestra el valor); sin diseñadora, un círculo punteado. */}
+        {compact && !selected && (
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground">
+            <Palette className="size-3.5" />
+          </span>
+        )}
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

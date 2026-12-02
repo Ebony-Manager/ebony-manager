@@ -164,7 +164,12 @@ export function ItemDialog({
   return (
     // ui-allow: sin-campos (la ficha no tiene nada que escribir; editar y los pasos abren su propio formulario)
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-[min(95vw,34rem)] overflow-y-auto" accent={TONE_COLOR[STATUS[`item_${item.stage}`].tone]}>
+      {/* Sin foco automático: si no, la diseñadora del encabezado (lo primero que se puede tocar) abre marcada. */}
+      <DialogContent
+        className="max-h-[90vh] max-w-[min(95vw,34rem)] overflow-y-auto"
+        accent={TONE_COLOR[STATUS[`item_${item.stage}`].tone]}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
         {/* Encabezado con un tono suave del color de la etapa: el ítem, su proyecto y cómo va. */}
         <div
           className="-mx-5 -mt-5 flex flex-col gap-2 border-b border-border px-5 pt-5 pb-4 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6"
