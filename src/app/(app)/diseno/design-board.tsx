@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronRight, Palette, UserCheck } from "lucide-react";
+import { ChevronRight, Clock, Palette, UserCheck } from "lucide-react";
 
 import { EmptyState, PAGE_CLASS, PageHeader, SubTabs } from "@/components/shared/page-header";
 import { ListGroupHeader } from "@/components/shared/list-group-header";
@@ -21,6 +21,9 @@ import { hasStepFile } from "@/lib/diseno/steps";
 import { CircleCheck } from "lucide-react";
 import { STAGE_STEP } from "@/lib/diseno/steps";
 import { formatDateCompact } from "@/lib/planilla/format";
+import { PersonAvatar } from "@/components/shared/person-avatar";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { photoUrl, THUMB_WIDTH } from "@/lib/photo-url";
 import { ItemFeatureIcons, daysInStage, daysLabel, designerName, isLate, stageLabel, useTd } from "./shared";
 import { ItemDialog } from "./item-dialog";
 
@@ -154,7 +157,8 @@ export function DesignBoard({
     const first = b.items[0];
     const step = STAGE_STEP[b.stage];
     const ready = step ? b.items.filter((i) => hasStepFile(i, step)).length : 0;
-    const names = [...new Set(b.items.map((i) => designerName(td, i.designerId, i.designers)))];
+    // Las diseñadoras del bloque (las de sus ítems), con su foto.
+    const owners = [...new Map(b.items.filter((i) => i.designerId).map((i) => [i.designerId!, i.designers.find((d) => d.id === i.designerId) ?? { id: i.designerId!, name: designerName(td, i.designerId, i.designers) }])).values()];
     const single = b.items.length === 1;
     return (
       <li key={b.key} className="flex flex-col gap-1.5 rounded-lg border border-l-[3px] border-border bg-card p-3 transition-colors hover:bg-muted/40" style={boardCardAccent(TONE_COLOR[STATUS[`item_${b.stage}`].tone])}>
@@ -192,35 +196,49 @@ export function DesignBoard({
             </li>
           )}
         </ul>
-        <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-          <span className={late ? "font-medium text-destructive" : ""}>
-            {late ? `${td("late")} · ` : ""}
-            {daysLabel(td, daysInStage({ stageSince: b.since }))}
+        {/* Cómo va el bloque (documentos del paso, esperando al cliente, área no lista): a la derecha, como el avance en Taller. */}
+        {((step && ready > 0) || b.items.every((i) => i.waitingClient) || b.items.some((i) => i.areaNotReady)) && (
+          <span className="flex flex-wrap items-center justify-end gap-x-2 text-xs text-muted-foreground">
+            {step && ready > 0 && (
+              <span className={`inline-flex items-center gap-1 ${ready === b.items.length ? "font-medium text-success" : ""}`}>
+                <CircleCheck className="size-3.5" />
+                {td("docs_count", { doc: td(`doc_short_${step}`), n: ready, total: b.items.length })}
+              </span>
+            )}
+            {b.items.every((i) => i.waitingClient) && <span>{td("waiting_client")}</span>}
+            {b.items.some((i) => i.areaNotReady) && (
+              <span>
+                {td("area_not_ready")}
+                {nextVisit(b) ? ` · ${td("visit_on", { date: formatDateCompact(lang, nextVisit(b)!) })}` : ""}
+              </span>
+            )}
           </span>
-          {
-            <>
-              {step && ready > 0 && (
-                <span className={`inline-flex items-center gap-1 font-medium ${ready === b.items.length ? "text-primary" : "text-foreground"}`}>
-                  · {ready === b.items.length && <CircleCheck className="size-3" />}
-                  {td("docs_count", { doc: td(`doc_short_${step}`), n: ready, total: b.items.length })}
-                </span>
-              )}
-              {b.items.every((i) => i.waitingClient) && <span>· {td("waiting_client")}</span>}
-              {b.items.some((i) => i.areaNotReady) && (
-                <span>
-                  · {td("area_not_ready")}
-                  {nextVisit(b) ? ` · ${td("visit_on", { date: formatDateCompact(lang, nextVisit(b)!) })}` : ""}
-                </span>
-              )}
-            </>
-          }
-          {(scope === "all" || b.items.some((i) => !i.designerId)) && first.designers.length > 0 && (
-            <span className="flex items-center gap-1">
-              · <ICON.designer className="size-3" />
-              {names.join(", ")}
+        )}
+        {/* Pie como en Taller: quién lo lleva (foto y nombre) y, a la derecha, desde cuándo o cuánto va atrasado. */}
+        <div className="flex items-center gap-3 border-t border-border pt-2 text-xs text-muted-foreground">
+          <span className="flex min-w-0 flex-1 items-center gap-1.5">
+            {owners.length === 0 ? (
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-border">
+                <ICON.designer className="size-3.5" />
+              </span>
+            ) : (
+              <span className="flex shrink-0 -space-x-2">
+                {owners.slice(0, 3).map((o) => (
+                  <PersonAvatar key={o.id} name={o.name} photoUrl={o.photoPath ? photoUrl("employee-photos", o.photoPath, THUMB_WIDTH) : null} />
+                ))}
+              </span>
+            )}
+            <span className="truncate">{owners.length ? owners.map((o) => o.name).join(", ") : td("unassigned")}</span>
+          </span>
+          {late ? (
+            <StatusBadge status="work_atrasado">{`${td("late")} · ${daysLabel(td, daysInStage({ stageSince: b.since }) - STAGE_LATE_DAYS)}`}</StatusBadge>
+          ) : (
+            <span className="flex shrink-0 items-center gap-1">
+              <Clock className="size-3.5" />
+              {daysInStage({ stageSince: b.since }) === 0 ? td("in_stage_today") : td("in_stage_since", { days: daysLabel(td, daysInStage({ stageSince: b.since })) })}
             </span>
           )}
-        </span>
+        </div>
       </li>
     );
   };
@@ -238,9 +256,20 @@ export function DesignBoard({
             <OrderStatusBadge status={o.status} to={to} />
           </span>
           <OrderCardBody order={o} to={to} />
-          <span className={`text-xs ${late ? "font-medium text-destructive" : "text-muted-foreground"}`}>
-            {late ? `${td("late")} · ` : ""}
-            {daysLabel(td, daysInStage({ stageSince: o.statusSince }))}
+          {/* Pie como en Taller: las diseñadoras del proyecto y desde cuándo está en su etapa (o cuánto va atrasada). */}
+          <span className="flex items-center gap-3 border-t border-border pt-2 text-xs text-muted-foreground">
+            <span className="flex min-w-0 flex-1 items-center gap-1.5">
+              <ICON.designer className="size-3.5 shrink-0" />
+              <span className="truncate">{o.designers.length ? o.designers.join(", ") : td("unassigned")}</span>
+            </span>
+            {late ? (
+              <StatusBadge status="work_atrasado">{`${td("late")} · ${daysLabel(td, daysInStage({ stageSince: o.statusSince }) - ORDER_LATE_DAYS)}`}</StatusBadge>
+            ) : (
+              <span className="flex shrink-0 items-center gap-1">
+                <Clock className="size-3.5" />
+                {daysInStage({ stageSince: o.statusSince }) === 0 ? td("in_stage_today") : td("in_stage_since", { days: daysLabel(td, daysInStage({ stageSince: o.statusSince })) })}
+              </span>
+            )}
           </span>
         </button>
       </li>
