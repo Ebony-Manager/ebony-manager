@@ -154,14 +154,30 @@ export function StagePanel({ items, defaultChecked, onOpenItem }: { items: Proje
             }}
           />
           {!listOpen ? (
-            <p className="flex items-baseline gap-2 text-xs text-muted-foreground">
-              <span className="min-w-0 flex-1">
-                {td("for_items_short")}: <span className="text-foreground">{n ? picked.map((i) => i.name).join(", ") : td("none_picked")}</span>
-              </span>
-              <button type="button" className="shrink-0 text-primary hover:underline" onClick={() => setShowItems(true)}>
-                {td("change")}
-              </button>
-            </p>
+            <>
+              <p className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
+                {td("for_items")}
+                <button type="button" className="shrink-0 text-primary hover:underline" onClick={() => setShowItems(true)}>
+                  {td("change")}
+                </button>
+              </p>
+              {/* Los ítems a los que va el documento, uno por fila (como en el tablero), con su check si ya lo tienen. */}
+              {n === 0 ? (
+                <p className="text-sm text-muted-foreground">{td("none_picked")}</p>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {picked.map((i) => {
+                    const has = hasStepFile(i, step);
+                    return (
+                      <li key={i.id} className="flex items-center gap-2 rounded-md bg-background px-2.5 py-1.5 text-sm">
+                        <span className="min-w-0 flex-1 truncate text-foreground">{i.name}</span>
+                        {has ? <CircleCheck className="size-4 shrink-0 text-success" aria-label={td("doc_ok_short")} /> : <span className="shrink-0 text-xs text-muted-foreground">{td("doc_missing_short")}</span>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </>
           ) : (
             <>
               <p className="text-xs font-medium text-muted-foreground">{td("for_items")}</p>
@@ -309,7 +325,7 @@ export function BlockDialog({
   return (
     // ui-allow: sin-campos (el panel sube un archivo y mueve los ítems; no hay nada que escribir)
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>

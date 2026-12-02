@@ -4473,6 +4473,7 @@ export const strings = {
     dlg_aprobado_desc: { es: "La presentación que aprobó el cliente. Al cargarla se habilita «Cliente aprobó».", en: "The presentation the client approved. Uploading it enables “Client approved”." },
     for_items: { es: "Para qué ítems", en: "For which items" },
     for_items_short: { es: "Para", en: "For" },
+    doc_ok_short: { es: "Ya tiene su documento", en: "Has its document" },
     none_picked: { es: "ningún ítem", en: "no item" },
     change: { es: "Cambiar", en: "Change" },
     other_version: { es: "Otra versión", en: "Another version" },
