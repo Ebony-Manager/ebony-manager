@@ -153,7 +153,7 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
   const supabase = await createClient();
   let q = supabase
     .from("production_orders")
-    .select("id, project_id, number, status, status_since, projects!inner(name, status), production_order_items(item_id, color, project_items(needs_paint)), production_order_files(kind, supplier_row_id), production_order_labor(id), production_order_suppliers(id)")
+    .select("id, project_id, number, status, status_since, projects!inner(name, status), production_order_items(item_id, color, project_items(name, sort_order, needs_paint, project_item_colors(name, hex, sort_order))), production_order_files(kind, supplier_row_id), production_order_labor(id), production_order_suppliers(id, delivery_date)")
     .order("status_since");
   if (filter.projectId) q = q.eq("project_id", filter.projectId);
   else q = q.eq("projects.status", "ACTIVE");
@@ -168,10 +168,14 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
     status: string;
     status_since: string;
     projects: { name: string };
-    production_order_items: { item_id: string; color: string | null; project_items: { needs_paint: boolean | null } | null }[];
+    production_order_items: {
+      item_id: string;
+      color: string | null;
+      project_items: { name: string; sort_order: number; needs_paint: boolean | null; project_item_colors: { name: string; hex: string | null; sort_order: number }[] | null } | null;
+    }[];
     production_order_files: { kind: string; supplier_row_id: string | null }[];
     production_order_labor: { id: string }[];
-    production_order_suppliers: { id: string }[];
+    production_order_suppliers: { id: string; delivery_date: string | null }[];
   };
   return ((data ?? []) as unknown as Row[]).map((r) => ({
     id: r.id,
@@ -183,6 +187,15 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
     itemIds: r.production_order_items.map((i) => i.item_id),
     fileKinds: r.production_order_files.map((f) => f.kind as OrderFileKind),
     laborCount: r.production_order_labor.length,
+    suppliersWithDate: r.production_order_suppliers.filter((s) => s.delivery_date).length,
+    items: r.production_order_items
+      .filter((i) => i.project_items)
+      .sort((a, b) => a.project_items!.sort_order - b.project_items!.sort_order)
+      .map((i) => {
+        const pi = i.project_items!;
+        const colors = [...(pi.project_item_colors ?? [])].sort((a, b) => a.sort_order - b.sort_order).map((c) => ({ name: c.name, hex: c.hex }));
+        return { id: i.item_id, name: pi.name, needsPaint: pi.needs_paint ?? true, colors: colors.length ? colors : i.color?.trim() ? [{ name: i.color.trim(), hex: null }] : [] };
+      }),
     ...supplierCounts({ suppliers: r.production_order_suppliers, files: r.production_order_files.map((f) => ({ supplierRowId: f.supplier_row_id })) }),
     // Solo cuenta lo que lleva pintura: a lo que no se pinta no se le pide color.
     colorsPending: r.production_order_items.filter((i) => (i.project_items?.needs_paint ?? true) && !i.color?.trim()).length,

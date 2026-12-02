@@ -15,8 +15,7 @@ import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import type { DesignerOption, ProjectItem } from "@/types/diseno";
 import type { OrderSummary } from "@/types/produccion";
-import { orderMissing } from "@/lib/produccion/missing";
-import { NewOrderDialog, OrderStatusBadge, itemsLabel, missingText, useTo } from "./orden/shared";
+import { NewOrderDialog, OrderCardBody, OrderStatusBadge, useTo } from "./orden/shared";
 import { OrderDialog } from "./orden/order-dialog";
 import { Factory } from "lucide-react";
 import { FormSection } from "@/components/shared/form-section";
@@ -51,7 +50,7 @@ export function ProjectItems({
   const [adding, setAdding] = React.useState(false);
   const [importing, setImporting] = React.useState(false);
   const groups = byArea(items);
-  const { lang, to } = useTo();
+  const { to } = useTo();
   const [ordering, setOrdering] = React.useState(false);
   const [orderId, setOrderId] = React.useState<string | null>(null);
   const orderOf = new Map(orders.flatMap((o) => o.itemIds.map((id) => [id, o] as const)));
@@ -110,24 +109,17 @@ export function ProjectItems({
             <EmptyState>{to("new_order_desc")}</EmptyState>
           ) : (
             <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
-              {orders.map((o) => {
-                const missing = orderMissing({ itemCount: o.itemIds.length, fileKinds: o.fileKinds, laborCount: o.laborCount, supplierCount: o.supplierCount, suppliersWithoutQuote: o.suppliersWithoutQuote });
-                const showMissing = (o.status === "borrador" || o.status === "por_corregir") && missing.length > 0;
-                return (
-                  <li key={o.id}>
-                    <button type="button" onClick={() => setOrderId(o.id)} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-left hover:bg-muted/40">
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium text-foreground">{to("title", { n: o.number })}</span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {itemsLabel(to, o.itemIds.length)}
-                          {showMissing && ` · ${to("missing", { list: missingText(to, missing, lang) })}`}
-                        </span>
-                      </span>
+              {orders.map((o) => (
+                <li key={o.id}>
+                  <button type="button" onClick={() => setOrderId(o.id)} className="flex w-full flex-col gap-2 px-3 py-2.5 text-left hover:bg-muted/40">
+                    <span className="flex items-center justify-between gap-3">
+                      <span className="text-sm font-medium text-foreground">{to("title", { n: o.number })}</span>
                       <OrderStatusBadge status={o.status} to={to} />
-                    </button>
-                  </li>
-                );
-              })}
+                    </span>
+                    <OrderCardBody order={o} to={to} />
+                  </button>
+                </li>
+              ))}
             </ul>
           )}
         </FormSection>

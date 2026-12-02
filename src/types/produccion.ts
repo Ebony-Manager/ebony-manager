@@ -108,6 +108,14 @@ export interface ProductionOrder {
   suppliers: OrderSupplier[];
 }
 
+export interface OrderSummaryItem {
+  id: string;
+  name: string;
+  needsPaint: boolean;
+  /** Los colores del ítem (cuadrito y nombre); vacío = por definir (si lleva pintura). */
+  colors: { name: string; hex: string | null }[];
+}
+
 /** Resumen para el tablero y la ficha del proyecto. */
 export interface OrderSummary {
   id: string;
@@ -122,6 +130,10 @@ export interface OrderSummary {
   /** Proveedores y cuántos todavía sin su cotización (para saber qué falta). */
   supplierCount: number;
   suppliersWithoutQuote: number;
+  /** Proveedores con fecha de entrega (ya aprobada). */
+  suppliersWithDate: number;
+  /** Los ítems con su color, para verlos en la tarjeta. */
+  items: OrderSummaryItem[];
   colorsPending: number;
   designers: string[];
 }

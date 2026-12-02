@@ -12,12 +12,14 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
-import type { MissingKey } from "@/lib/produccion/missing";
-import type { OrderStatus } from "@/types/produccion";
+import { ColorSwatch } from "@/components/shared/color-swatch";
+import { orderMissing, type MissingKey } from "@/lib/produccion/missing";
+import { cn } from "@/lib/utils";
+import type { OrderStatus, OrderSummary } from "@/types/produccion";
 import type { ProjectItem } from "@/types/diseno";
 import { createOrderAction } from "./actions";
 import { orderPath } from "./paths";
-import { ListChecks } from "lucide-react";
+import { Circle, CircleCheck, ListChecks, Truck } from "lucide-react";
 
 export type To = (k: keyof typeof strings.orden, vars?: Record<string, string | number>) => string;
 
@@ -43,6 +45,72 @@ export function missingText(to: To, keys: readonly MissingKey[], lang: "es" | "e
   const words = keys.map((k) => to(`m_${k}`));
   if (words.length <= 1) return words.join("");
   return `${words.slice(0, -1).join(", ")} ${lang === "es" ? "y" : "and"} ${words.at(-1)}`;
+}
+
+/** Lo que se revisa para enviar la orden, en el orden en que se llena. */
+const CHECKS: MissingKey[] = ["items", "hoja_ruta", "despiece", "optimizacion", "proveedores", "mano_obra"];
+
+/**
+ * El cuerpo de la tarjeta de una orden (tablero de Diseño y ficha del proyecto): sus ítems uno por fila con su color a
+ * la vista (cuadrito, «Por definir» o «Sin pintura») y, mientras se arma, lo que tiene y lo que falta como lista de
+ * chequeo; ya aprobada, cuántos proveedores tienen fecha de entrega.
+ */
+export function OrderCardBody({ order, to }: { order: OrderSummary; to: To }) {
+  const missing = new Set(
+    orderMissing({
+      itemCount: order.itemIds.length,
+      fileKinds: order.fileKinds,
+      laborCount: order.laborCount,
+      supplierCount: order.supplierCount,
+      suppliersWithoutQuote: order.suppliersWithoutQuote,
+    }),
+  );
+  const building = order.status === "borrador" || order.status === "por_corregir";
+  return (
+    <>
+      {order.items.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {order.items.map((i) => (
+            <li key={i.id} className="flex items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-sm">
+              <span className="min-w-0 flex-1 truncate text-foreground">{i.name}</span>
+              {!i.needsPaint ? (
+                <span className="shrink-0 text-xs text-muted-foreground">{to("no_paint")}</span>
+              ) : i.colors.length === 0 ? (
+                <span className="shrink-0 text-xs font-medium text-warning">{to("color_ph")}</span>
+              ) : (
+                <span className="flex min-w-0 shrink items-center gap-1.5 text-xs text-muted-foreground">
+                  {i.colors.slice(0, 3).map((c, n) => (
+                    <ColorSwatch key={n} hex={c.hex} title={c.name} />
+                  ))}
+                  {i.colors.length === 1 && <span className="max-w-28 truncate">{i.colors[0].name}</span>}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {building && (
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs">
+          {CHECKS.map((k) => {
+            const ok = !missing.has(k);
+            const Icon = ok ? CircleCheck : Circle;
+            return (
+              <li key={k} className={cn("flex min-w-0 items-center gap-1.5", ok ? "text-muted-foreground" : "text-foreground")}>
+                <Icon className={cn("size-3.5 shrink-0", ok ? "text-success" : "text-muted-foreground")} />
+                <span className="truncate">{to(`chk_${k}`)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {(order.status === "aprobada" || order.status === "pedida") && order.supplierCount > 0 && (
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Truck className="size-3.5 shrink-0" />
+          {to("deliveries_n", { done: order.suppliersWithDate, n: order.supplierCount })}
+        </span>
+      )}
+    </>
+  );
 }
 
 export const itemsLabel = (to: To, n: number) => (n === 1 ? to("item_1") : to("items_n", { n }));
