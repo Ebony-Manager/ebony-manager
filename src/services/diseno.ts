@@ -1,5 +1,6 @@
 import "server-only";
 import { paintedFromText } from "@/lib/diseno/text";
+import { itemFeatures } from "@/lib/diseno/features";
 
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
@@ -68,6 +69,7 @@ function mapItem(r: ItemRow): ProjectItem {
     blockId: r.block_id ?? null,
     nextVisit: r.next_visit,
     notes: r.notes,
+    features: itemFeatures(r.notes),
     fromQuote: !!r.quote_section_id,
     designerId: r.designer_id ?? null,
     files: (r.project_item_files ?? [])
@@ -91,14 +93,28 @@ export async function getProjectItems(projectId: string): Promise<ProjectItem[]>
   const supabase = await createClient();
   const { data, error } = await supabase.from("project_items").select(ITEM_SELECT).eq("project_id", projectId).order("sort_order").order("created_at");
   if (error) throw new Error(error.message);
-  return ((data ?? []) as unknown as ItemRow[]).map(mapItem);
+  return withRecipe(((data ?? []) as unknown as ItemRow[]).map(mapItem));
+}
+
+/**
+ * Suma a los indicadores de cada ítem lo que dice la receta de su cotización (LED, espejos, metal, tapicería).
+ * Si la función todavía no existe o falla, quedan los de la descripción.
+ */
+async function withRecipe<T extends ProjectItem>(items: T[]): Promise<T[]> {
+  const ids = items.filter((i) => i.fromQuote).map((i) => i.id);
+  if (ids.length === 0) return items;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("project_item_recipe_categories", { p_ids: ids });
+  if (error || !data) return items;
+  const cats = new Map(data.map((r) => [r.item_id, r.categories ?? []]));
+  return items.map((i) => (cats.has(i.id) ? { ...i, features: itemFeatures(i.notes, cats.get(i.id)) } : i));
 }
 
 export async function getItem(id: string): Promise<ProjectItem | null> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("project_items").select(ITEM_SELECT).eq("id", id).maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? mapItem(data as unknown as ItemRow) : null;
+  return data ? (await withRecipe([mapItem(data as unknown as ItemRow)]))[0] : null;
 }
 
 /** El tablero: los ítems que siguen en diseño (sin los que ya están en producción) de los proyectos activos. */
@@ -116,11 +132,13 @@ export async function getBoardItems(): Promise<BoardItem[]> {
   if (error) throw new Error(error.message);
   const designers = new Map<string, DesignerOption[]>();
   for (const r of names.data ?? []) designers.set(r.project_id, [...(designers.get(r.project_id) ?? []), { id: r.employee_id, name: r.name }]);
-  return ((data ?? []) as unknown as (ItemRow & { projects: { name: string } })[]).map((r) => ({
-    ...mapItem(r),
-    projectName: r.projects.name,
-    designers: designers.get(r.project_id) ?? [],
-  }));
+  return withRecipe(
+    ((data ?? []) as unknown as (ItemRow & { projects: { name: string } })[]).map((r) => ({
+      ...mapItem(r),
+      projectName: r.projects.name,
+      designers: designers.get(r.project_id) ?? [],
+    })),
+  );
 }
 
 export async function getItemEvents(itemId: string): Promise<ItemEvent[]> {

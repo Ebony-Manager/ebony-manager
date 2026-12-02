@@ -5,7 +5,8 @@ import * as React from "react";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { CircleCheck, PaintBucket } from "lucide-react";
+import { Anvil, Armchair, CircleCheck, Frame, GripHorizontal, Lightbulb, PaintBucket, type LucideIcon } from "lucide-react";
+import type { ItemFeature } from "@/lib/diseno/features";
 import { STAGE_STEP, hasStepFile } from "@/lib/diseno/steps";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { useField } from "@/components/shared/field";
@@ -171,5 +172,28 @@ export function ItemCardNotes({ item }: { item: ProjectItem }) {
         </span>
       )}
     </>
+  );
+}
+
+/** El ícono de cada cosa que lleva un ítem (además de la pintura). */
+export const FEATURE_ICON: Record<ItemFeature, LucideIcon> = {
+  led: Lightbulb,
+  vidrio: Frame,
+  metal: Anvil,
+  tapiceria: Armchair,
+  tirador: GripHorizontal,
+};
+
+/** Los íconos de lo que lleva un ítem (pintura, LED, vidrio, metal, tapicería, tirador), chicos, para su fila. */
+export function ItemFeatureIcons({ item, td }: { item: Pick<ProjectItem, "needsPaint" | "features">; td: Td }) {
+  if (!item.needsPaint && item.features.length === 0) return null;
+  return (
+    <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
+      {item.needsPaint && <PaintBucket className="size-3.5" aria-label={td("feat_paint")} />}
+      {item.features.map((f) => {
+        const Icon = FEATURE_ICON[f];
+        return <Icon key={f} className="size-3.5" aria-label={td(`feat_${f}`)} />;
+      })}
+    </span>
   );
 }

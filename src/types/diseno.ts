@@ -1,3 +1,4 @@
+import type { ItemFeature } from "@/lib/diseno/features";
 /** Diseño · ítems de cada proyecto y sus etapas (ver el documento del flujo y TALLER-PLAN.md). */
 
 export type ItemStage = "por_medir" | "en_diseno" | "aprobado" | "en_produccion";
@@ -83,6 +84,8 @@ export interface ProjectItem {
   nextVisit: string | null;
   notes: string | null;
   fromQuote: boolean;
+  /** Lo que lleva además de la pintura (LED, vidrio, metal, tapicería, tirador): de la receta y la descripción. */
+  features: ItemFeature[];
   /** La diseñadora del ítem (Personal); null = sin asignar. */
   designerId: string | null;
   files: ItemFile[];

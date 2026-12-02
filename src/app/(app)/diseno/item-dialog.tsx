@@ -21,7 +21,8 @@ import { ICON } from "@/lib/ui/concepts";
 import type { DesignerOption, ItemEvent, ItemFile, ProjectItem } from "@/types/diseno";
 import { ItemColors } from "./item-colors";
 import { advanceItemAction, assignItemsAction, deleteItemAction, getItemEventsAction, removeItemFileAction, updateItemAction } from "./actions";
-import { DesignerSelect, ItemStageBadge, daysInStage, daysLabel, driveFile, isLate, stageLabel, useTd } from "./shared";
+import { DesignerSelect, FEATURE_ICON, ItemStageBadge, daysInStage, daysLabel, driveFile, isLate, stageLabel, useTd } from "./shared";
+import { cn } from "@/lib/utils";
 import { StagePanel } from "./stage-panel";
 import { STAGE_STEP, fileAction } from "@/lib/diseno/steps";
 import { blockKey } from "@/lib/diseno/blocks";
@@ -163,43 +164,73 @@ export function ItemDialog({
     // ui-allow: sin-campos (la ficha no tiene nada que escribir; editar y los pasos abren su propio formulario)
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-[min(95vw,34rem)] overflow-y-auto" accent={TONE_COLOR[STATUS[`item_${item.stage}`].tone]}>
-        <DialogHeader>
-          <DialogTitle className="pr-6">{item.name}</DialogTitle>
-          <p className="text-sm text-muted-foreground">
-            {projectHref && (
-              <>
-                <Link href={projectHref} className="font-medium text-foreground hover:underline">
-                  {projectName ?? td("open_project")}
-                </Link>
-                {" · "}
-              </>
-            )}
-            {[item.area || td("no_area"), item.kind].filter(Boolean).join(" · ")}
-          </p>
-        </DialogHeader>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <ItemStageBadge stage={item.stage} td={td} />
-          {item.round > 0 && <span className="text-muted-foreground">{td("round", { n: item.round })}</span>}
-          <span className={late ? "font-medium text-destructive" : "text-muted-foreground"}>
-            {late ? `${td("late")} · ` : ""}
-            {daysLabel(td, daysInStage(item))}
-          </span>
-          {item.areaNotReady && <span className="text-muted-foreground">· {td("area_not_ready")}</span>}
-          {item.waitingClient && <span className="text-muted-foreground">· {td("waiting_client")}</span>}
+        {/* Encabezado con un tono suave del color de la etapa: el ítem, su proyecto y cómo va. */}
+        <div
+          className="-mx-5 -mt-5 flex flex-col gap-2 border-b border-border px-5 pt-5 pb-4 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6"
+          style={{ background: `color-mix(in oklch, ${TONE_COLOR[STATUS[`item_${item.stage}`].tone]} 9%, var(--card))` }}
+        >
+          <DialogHeader>
+            <DialogTitle className="pr-6">{item.name}</DialogTitle>
+            <p className="text-sm text-muted-foreground">
+              {projectHref && (
+                <>
+                  <Link href={projectHref} className="font-medium text-foreground hover:underline">
+                    {projectName ?? td("open_project")}
+                  </Link>
+                  {" · "}
+                </>
+              )}
+              {[item.area || td("no_area"), item.kind].filter(Boolean).join(" · ")}
+            </p>
+          </DialogHeader>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <ItemStageBadge stage={item.stage} td={td} />
+            {item.round > 0 && <span className="text-muted-foreground">{td("round", { n: item.round })}</span>}
+            <span className={late ? "font-medium text-destructive" : "text-muted-foreground"}>
+              {late ? `${td("late")} · ` : ""}
+              {daysLabel(td, daysInStage(item))}
+            </span>
+            {item.areaNotReady && <span className="text-muted-foreground">· {td("area_not_ready")}</span>}
+            {item.waitingClient && <span className="text-muted-foreground">· {td("waiting_client")}</span>}
+          </div>
         </div>
 
-        {/* Lleva pintura: viene de la cotización; se corrige aquí si la app se equivocó. La orden solo pide color de estos. */}
-        <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-border px-3 py-2 text-sm select-none">
-          <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={item.needsPaint} disabled={busy} onChange={(e) => void togglePaint(e.target.checked)} />
-          <span>
-            <span className="flex items-center gap-1.5 font-medium text-foreground">
-              <PaintBucket className="size-3.5 text-muted-foreground" />
-              {td("needs_paint")}
-            </span>
-            <span className="block text-xs text-muted-foreground">{item.fromQuote ? td("needs_paint_hint_quote") : td("needs_paint_hint")}</span>
-          </span>
-        </label>
+        {/* Primero qué es (lo que se cotizó); después lo que lleva. */}
+        <FormSection icon={ICON.notes} title={td("notes_title")}>
+          {item.notes ? <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">{item.notes}</p> : <p className="text-sm text-muted-foreground">{td("no_notes")}</p>}
+        </FormSection>
+
+        {/* Lo que lleva, en cajitas: Pintura se toca para corregirla (la orden solo pide color de estos); lo demás sale solo
+            de la receta y la descripción. */}
+        <div className="flex flex-col gap-1.5">
+          <p className="text-xs font-medium text-muted-foreground">{td("feat_title")}</p>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              aria-pressed={item.needsPaint}
+              disabled={busy}
+              onClick={() => void togglePaint(!item.needsPaint)}
+              title={item.fromQuote ? td("needs_paint_hint_quote") : td("needs_paint_hint")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+                item.needsPaint ? "border-primary/40 bg-primary/10 text-foreground" : "border-dashed border-border text-muted-foreground line-through hover:bg-muted/40",
+              )}
+            >
+              <PaintBucket className="size-3.5" />
+              {td("feat_paint")}
+            </button>
+            {item.features.map((f) => {
+              const Icon = FEATURE_ICON[f];
+              return (
+                <span key={f} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-foreground">
+                  <Icon className="size-3.5 text-muted-foreground" />
+                  {td(`feat_${f}`)}
+                </span>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted-foreground">{td("feat_paint_toggle")}</p>
+        </div>
         {item.needsPaint && (
           // Los colores del ítem (de la muestra aprobada, uno ya usado o a mano). La orden de producción los toma de aquí.
           <div className="-mt-2 flex flex-col gap-1 rounded-lg border border-border px-3 py-2">
@@ -213,11 +244,6 @@ export function ItemDialog({
             <DesignerSelect value={item.designerId} options={designers} disabled={busy} onChange={(v) => void assign(v)} />
           </Field>
         )}
-
-        {/* Lo que se cotizó (material, acabado, herrajes…): viene de la cotización o se escribe al editar. */}
-        <FormSection icon={ICON.notes} title={td("notes_title")}>
-          {item.notes ? <p className="whitespace-pre-line text-sm text-foreground">{item.notes}</p> : <p className="text-sm text-muted-foreground">{td("no_notes")}</p>}
-        </FormSection>
 
         {item.stage === "aprobado" && (
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3">

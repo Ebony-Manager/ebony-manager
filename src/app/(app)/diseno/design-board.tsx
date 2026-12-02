@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronRight, PaintBucket, Palette, UserCheck } from "lucide-react";
+import { ChevronRight, Palette, UserCheck } from "lucide-react";
 
 import { EmptyState, PAGE_CLASS, PageHeader, SubTabs } from "@/components/shared/page-header";
 import { ListGroupHeader } from "@/components/shared/list-group-header";
@@ -21,7 +21,7 @@ import { hasStepFile } from "@/lib/diseno/steps";
 import { CircleCheck } from "lucide-react";
 import { STAGE_STEP } from "@/lib/diseno/steps";
 import { formatDateCompact } from "@/lib/planilla/format";
-import { daysInStage, daysLabel, designerName, isLate, stageLabel, useTd } from "./shared";
+import { ItemFeatureIcons, daysInStage, daysLabel, designerName, isLate, stageLabel, useTd } from "./shared";
 import { ItemDialog } from "./item-dialog";
 
 type Scope = "mine" | "all";
@@ -104,8 +104,10 @@ export function DesignBoard({
 
   /* eslint-disable react-hooks/set-state-in-effect -- se lee el navegador una vez al abrir. */
   React.useEffect(() => {
+    // Quien tiene ítems o proyectos suyos (las diseñadoras) entra siempre en «Mis ítems»; el resto, en lo último que eligió.
+    if (hasMine) return;
     const saved = readScope();
-    if (saved && (saved === "all" || hasMine)) setScope(saved);
+    if (saved === "all") setScope(saved);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir.
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
@@ -177,7 +179,7 @@ export function DesignBoard({
                 className="flex w-full items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted active:bg-muted"
               >
                 <span className="min-w-0 flex-1 truncate">{i.name}</span>
-                {i.needsPaint && <PaintBucket className="size-3.5 shrink-0 text-muted-foreground" aria-label={td("needs_paint")} />}
+                <ItemFeatureIcons item={i} td={td} />
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
               </button>
             </li>
