@@ -3,7 +3,7 @@
 import * as React from "react";
 import toast from "react-hot-toast";
 import Link from "next/link";
-import { Factory, FileText, FolderOpen, History, Image as ImageIcon, Lock, PaintBucket, Pencil, RefreshCw, Undo2, X } from "lucide-react";
+import { Factory, FileText, FolderOpen, History, Lock, PaintBucket, Pencil, RefreshCw, Undo2, X } from "lucide-react";
 
 import { STATUS, TONE_COLOR } from "@/lib/ui/status";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -21,7 +21,7 @@ import { ICON } from "@/lib/ui/concepts";
 import type { DesignerOption, ItemEvent, ItemFile, ProjectItem } from "@/types/diseno";
 import { ItemColors } from "./item-colors";
 import { advanceItemAction, assignItemsAction, deleteItemAction, getItemEventsAction, removeItemFileAction, updateItemAction } from "./actions";
-import { DesignerSelect, FEATURE_ICON, daysInStage, daysLabel, driveFile, isLate, stageLabel, useTd } from "./shared";
+import { DesignerSelect, FEATURE_ICON, FILE_ICON, daysInStage, daysLabel, driveFile, isLate, stageLabel, useTd } from "./shared";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { STAGE_LATE_DAYS } from "@/types/diseno";
@@ -331,7 +331,11 @@ export function ItemDialog({
             <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
               {item.files.map((f) => (
                 <li key={f.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-                  {f.kind === "foto" ? <ImageIcon className="size-4 shrink-0 text-muted-foreground" /> : <FileText className="size-4 shrink-0 text-muted-foreground" />}
+                  {(() => {
+                    // Cada documento con su ícono y color: medidas (regla), presentación, aprobada (sello verde), foto.
+                    const { icon: KindIcon, className } = FILE_ICON[f.kind];
+                    return <KindIcon className={`size-4 shrink-0 ${className}`} />;
+                  })()}
                   <a href={driveFile(f.driveFileId)} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate hover:underline">
                     <span className="text-xs text-muted-foreground">{fileLabel(f)} · </span>
                     {f.name}

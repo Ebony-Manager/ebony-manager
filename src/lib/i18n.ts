@@ -4372,6 +4372,7 @@ export const strings = {
     days: { es: "{n} días", en: "{n} days" },
     day1: { es: "1 día", en: "1 day" },
     today: { es: "desde hoy", en: "since today" },
+    stage_path: { es: "Etapas del ítem", en: "Item stages" },
     late: { es: "Atrasado", en: "Late" },
     in_stage_since: { es: "hace {days}", en: "{days} ago" },
     in_stage_today: { es: "hoy", en: "today" },

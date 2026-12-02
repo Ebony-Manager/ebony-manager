@@ -8,14 +8,16 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { ColorSwatch } from "@/components/shared/color-swatch";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { photoUrl, THUMB_WIDTH } from "@/lib/photo-url";
-import { Anvil, Armchair, CircleCheck, Frame, GripHorizontal, Lightbulb, PaintBucket, Palette, type LucideIcon } from "lucide-react";
+import { Anvil, Armchair, BadgeCheck, CircleCheck, Frame, GripHorizontal, Image as ImageIcon, Lightbulb, PaintBucket, Palette, Presentation, Ruler, type LucideIcon } from "lucide-react";
+import { STATUS, TONE_COLOR } from "@/lib/ui/status";
+import { cn } from "@/lib/utils";
 import type { ItemFeature } from "@/lib/diseno/features";
 import { STAGE_STEP, hasStepFile } from "@/lib/diseno/steps";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { useField } from "@/components/shared/field";
 import { shrinkImage } from "@/app/(app)/taller/shared";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { STAGE_LATE_DAYS, type DesignerOption, type ItemFileKind, type ItemStage, type ProjectItem } from "@/types/diseno";
+import { DESIGN_STAGES, STAGE_LATE_DAYS, type DesignerOption, type ItemFileKind, type ItemStage, type ProjectItem } from "@/types/diseno";
 import { startItemUploadAction, type UploadedFile } from "./actions";
 
 export type Td = (k: keyof typeof strings.diseno, vars?: Record<string, string | number>) => string;
@@ -225,5 +227,46 @@ export function ItemFeatureIcons({ item, td }: { item: Pick<ProjectItem, "needsP
         return <Icon key={f} className="size-3.5" aria-label={td(`feat_${f}`)} />;
       })}
     </span>
+  );
+}
+
+/** El ícono de cada documento del ítem: cada paso se reconoce sin leer (medidas = regla, presentación, aprobada = sello). */
+export const FILE_ICON: Record<ItemFileKind, { icon: LucideIcon; className: string }> = {
+  medidas: { icon: Ruler, className: "text-muted-foreground" },
+  presentacion: { icon: Presentation, className: "text-primary" },
+  aprobada: { icon: BadgeCheck, className: "text-success" },
+  foto: { icon: ImageIcon, className: "text-muted-foreground" },
+};
+
+/**
+ * El recorrido del ítem en Diseño (Por medir → En diseño → Aprobado) con la etapa actual resaltada en su color: dice
+ * dónde estás parado sin leer. Lo pasado lleva check; lo que viene, tenue.
+ */
+export function StageSteps({ stage, td, className }: { stage: ItemStage; td: Td; className?: string }) {
+  const at = stage === "en_produccion" ? DESIGN_STAGES.length : DESIGN_STAGES.indexOf(stage);
+  return (
+    <ol className={cn("flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs", className)} aria-label={td("stage_path")}>
+      {DESIGN_STAGES.map((s, k) => {
+        const { icon: Icon, tone } = STATUS[`item_${s}`];
+        const done = k < at;
+        const current = k === at;
+        return (
+          <li key={s} className="flex items-center gap-1.5">
+            {k > 0 && <span className={cn("h-px w-4", done || current ? "bg-foreground/30" : "bg-border")} aria-hidden />}
+            <span
+              aria-current={current ? "step" : undefined}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-2 py-0.5",
+                current ? "font-semibold ring-1 ring-current" : done ? "text-muted-foreground" : "text-muted-foreground/60",
+              )}
+              style={current ? { color: TONE_COLOR[tone] } : undefined}
+            >
+              {done ? <CircleCheck className="size-3.5 text-success" /> : <Icon className="size-3.5" />}
+              {stageLabel(td, s)}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

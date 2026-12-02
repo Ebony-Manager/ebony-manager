@@ -13,7 +13,8 @@ import type { ProjectItem } from "@/types/diseno";
 import { advanceItemsAction, attachStepFileAction, linkStepFileAction } from "./actions";
 import { DrivePicker } from "./drive-picker";
 import { FolderOpen } from "lucide-react";
-import { byArea, stageLabel, uploadItemFiles, useTd } from "./shared";
+import { FILE_ICON, StageSteps, byArea, uploadItemFiles, useTd } from "./shared";
+import { STATUS, TONE_COLOR } from "@/lib/ui/status";
 
 /**
  * El documento que pide la etapa (hoja de medidas, presentación o presentación aprobada), para uno o varios
@@ -121,7 +122,11 @@ export function StagePanel({ items, defaultChecked, onOpenItem }: { items: Proje
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3">
       <div className="flex flex-col gap-0.5">
-        <p className="text-sm font-medium text-foreground">
+        <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+          {(() => {
+            const { icon: DocIcon, className } = FILE_ICON[STEP_FILE[step]];
+            return <DocIcon className={`size-4 shrink-0 ${className}`} />;
+          })()}
           {docLabel} <span className="text-destructive">*</span>
         </p>
         {showUpload && <p className="text-xs text-muted-foreground">{desc}</p>}
@@ -326,12 +331,20 @@ export function BlockDialog({
     // ui-allow: sin-campos (el panel sube un archivo y mueve los ítems; no hay nada que escribir)
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            {projectName} · {td("items_n", { n: items.length })} · {stageLabel(td, items[0].stage)}
-          </DialogDescription>
-        </DialogHeader>
+        {/* Encabezado con el color de la etapa (como la ficha del ítem) y el recorrido con la etapa resaltada: se sabe
+            dónde se está parado sin leer. */}
+        <div
+          className="-mx-5 -mt-5 flex flex-col gap-2.5 border-b border-border px-5 pt-5 pb-4 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6"
+          style={{ background: `color-mix(in srgb, ${TONE_COLOR[STATUS[`item_${items[0].stage}`].tone]} 8%, var(--card))` }}
+        >
+          <DialogHeader>
+            <DialogTitle className="pr-6">{title}</DialogTitle>
+            <DialogDescription>
+              {projectName} · {td("items_n", { n: items.length })}
+            </DialogDescription>
+          </DialogHeader>
+          <StageSteps stage={items[0].stage} td={td} />
+        </div>
         {step ? (
           <StagePanel items={items} defaultChecked={items.map((i) => i.id)} onOpenItem={onOpenItem} />
         ) : (
