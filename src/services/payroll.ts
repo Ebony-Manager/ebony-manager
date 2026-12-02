@@ -375,7 +375,10 @@ export async function getRegistroForPeriod(year: number, month: number, half: 1 
       .eq("period_month", month)
       .eq("period_half", half),
   ]);
-  const employees = allEmployees.filter((e) => e.status === "ACTIVE");
+  // Activos, y los que se dieron de baja pero trabajaron parte de esta quincena (su última quincena se sigue viendo y
+  // pagando; sus ponchadas se siguen reconociendo en Asistencia).
+  const { from } = periodDateRange(year, month, half);
+  const employees = allEmployees.filter((e) => e.status === "ACTIVE" || (e.endDate !== null && e.endDate >= from));
   const { data: entryRows, error } = entriesRes;
   if (error) throw new Error(error.message);
 
