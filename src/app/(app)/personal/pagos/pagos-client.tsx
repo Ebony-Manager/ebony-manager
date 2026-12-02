@@ -274,10 +274,6 @@ export function PagosClient({
               showContractors={showContractorLoans}
               typeFilter={chargeType}
               reloadSignal={registroReload}
-              onOpenEmployee={(id) => {
-                setDetailTab("prestamos");
-                setDetailEmployeeId(id);
-              }}
             />
           </TabsContent>
           {canContractors && (

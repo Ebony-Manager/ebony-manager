@@ -41,6 +41,7 @@ export function EmployeeLoansSection({
 
   return (
     <ProfileCard
+      id="prestamos"
       icon={ICON.loans}
       title={tt("loans_title")}
       subtitle={

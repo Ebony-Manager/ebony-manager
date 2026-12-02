@@ -796,6 +796,7 @@ export function ContractorProfileView({
       />
       {/* Estado de cuenta */}
       <ProfileCard
+          id="prestamos"
           icon={ICON.loans}
           title={t(lang, strings.planilla.loans_title)}
           subtitle={

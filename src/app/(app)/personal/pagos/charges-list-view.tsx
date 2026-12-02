@@ -15,7 +15,7 @@ import { formatCents } from "@/lib/planilla/payroll-period";
 import { formatDate, shortPeriodLabel } from "@/lib/planilla/format";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
-import { contractorProfilePath } from "@/lib/personal/paths";
+import { contractorProfilePath, employeeProfilePath } from "@/lib/personal/paths";
 import { getLoansOverviewAction } from "../../planilla/actions";
 import { EmployeeAvatar } from "../../planilla/employee-avatar";
 import { KpiCard } from "@/components/shared/kpi-card";
@@ -72,7 +72,6 @@ export function ChargesListView({
   showContractors,
   typeFilter,
   reloadSignal,
-  onOpenEmployee,
 }: {
   /** Empleados que deja pasar el filtro Taller / Administrativo. */
   employees: PayrollEmployee[];
@@ -81,7 +80,6 @@ export function ChargesListView({
   showContractors: boolean;
   typeFilter: ChargeTypeFilter;
   reloadSignal: number;
-  onOpenEmployee: (employeeId: string) => void;
 }) {
   const { lang } = useLang();
   const tp = (k: keyof typeof strings.planilla) => t(lang, strings.planilla[k]);
@@ -221,7 +219,7 @@ export function ChargesListView({
   }
 
   const open = (r: ChargeRow) =>
-    r.kind === "employee" ? onOpenEmployee(r.personId) : router.push(contractorProfilePath(r.personId, "prestamos"));
+    router.push(`${r.kind === "employee" ? employeeProfilePath(r.personId, "prestamos") : contractorProfilePath(r.personId, "prestamos")}#prestamos`);
   const th = "px-3 py-2 font-medium whitespace-nowrap";
   const typeLabel = (r: ChargeRow) =>
     t(lang, strings.planilla[LEDGER_CATEGORY_LABEL_KEY[r.category as keyof typeof LEDGER_CATEGORY_LABEL_KEY] as keyof typeof strings.planilla]);

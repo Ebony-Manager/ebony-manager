@@ -13,6 +13,7 @@ export function ProfileCard({
   subtitle,
   action,
   className,
+  id,
   children,
 }: {
   icon: LucideIcon;
@@ -22,10 +23,12 @@ export function ProfileCard({
   /** Botón o botones de la derecha. */
   action?: React.ReactNode;
   className?: string;
+  /** Para llegar directo al bloque desde otra pantalla (`…#prestamos`). */
+  id?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("flex flex-col gap-3 rounded-lg border border-border bg-card p-4", className)}>
+    <section id={id} className={cn("flex scroll-mt-20 flex-col gap-3 rounded-lg border border-border bg-card p-4", className)}>
       <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
