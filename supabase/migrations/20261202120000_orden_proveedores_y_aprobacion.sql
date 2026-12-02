@@ -12,12 +12,9 @@ alter table public.allowed_emails add constraint allowed_emails_modules_check
                           'almacen', 'almacen_compras', 'almacen_costos', 'almacen_ajustes', 'almacen_herramientas', 'directorio',
                           'accesos', 'form_autorizaciones', 'form_registro', 'inspecciones', 'diseno', 'diseno_aprobar', 'taller']::text[]);
 
+-- (el perfil se pone al día solo: trigger allowed_emails_sync_profile)
 update public.allowed_emails set modules = array_append(modules, 'diseno_aprobar')
- where lower(email) in ('b.zaratex@gmail.com', 'chafeitz@gmail.com') and not ('diseno_aprobar' = any (modules))
-   ;
-update public.profiles p set modules = a.modules
-  from public.allowed_emails a
- where lower(a.email) = lower(p.email) and lower(a.email) in ('b.zaratex@gmail.com', 'chafeitz@gmail.com');
+ where lower(email) in ('b.zaratex@gmail.com', 'chafeitz@gmail.com') and not ('diseno_aprobar' = any (modules));
 
 -- 2. Proveedores de la orden.
 create table if not exists public.production_order_suppliers (
