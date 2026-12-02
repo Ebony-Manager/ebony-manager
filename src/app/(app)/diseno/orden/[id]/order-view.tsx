@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ConfirmButton } from "@/components/shared/confirm-button";
 import { EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
@@ -27,6 +28,7 @@ import {
   EDITABLE_ORDER_STATUSES,
   REQUIRED_ORDER_FILES,
   SUPPLY_KINDS,
+  habitualSuppliers,
   type ColorOption,
   type HardwareItemOption,
   type LaborRateOption,
@@ -1189,6 +1191,7 @@ function SupplierDialog({
     : !!supplierId || !!note.trim() || !!amount || !!quote;
   const { requestClose, dialog } = useDiscardGuard(() => changed, onClose);
   const cents = Math.round(Number(amount.replace(/[$,\s]/g, "")) * 100);
+  const habitual = habitualSuppliers(options, supplies);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -1225,17 +1228,6 @@ function SupplierDialog({
           <DialogTitle>{current ? to("edit_supplier") : to("add_supplier")}</DialogTitle>
         </DialogHeader>
         <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-          <Field label={to("f_supplier")} required error={error("supplier")}>
-            <SupplierSelect
-              value={supplierId}
-              onChange={(v) => {
-                setSupplierId(v);
-                clear("supplier");
-              }}
-              options={options}
-              placeholder={to("f_supplier_ph")}
-            />
-          </Field>
           <Field label={to("f_supplies")} required>
             <SegmentedFilter
               fill
@@ -1246,6 +1238,41 @@ function SupplierDialog({
               }}
               options={SUPPLY_KINDS.map((k) => ({ value: k, label: to(`supply_${k}`) }))}
             />
+          </Field>
+          <Field label={to("f_supplier")} required error={error("supplier")}>
+            <div className="flex flex-col gap-2">
+              {/* Los de siempre para eso (del Directorio por su rubro, los más usados primero), a un toque; los demás en la lista. */}
+              {habitual.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {habitual.map((o) => (
+                    <button
+                      key={o.id}
+                      type="button"
+                      aria-pressed={supplierId === o.id}
+                      onClick={() => {
+                        setSupplierId(o.id);
+                        clear("supplier");
+                      }}
+                      className={cn(
+                        "rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
+                        supplierId === o.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted/40",
+                      )}
+                    >
+                      {o.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <SupplierSelect
+                value={habitual.some((o) => o.id === supplierId) ? "" : supplierId}
+                onChange={(v) => {
+                  setSupplierId(v);
+                  clear("supplier");
+                }}
+                options={options}
+                placeholder={habitual.length > 0 ? to("f_supplier_other") : to("f_supplier_ph")}
+              />
+            </div>
           </Field>
           {supplies === "otro" && (
             <Field label={to("f_supplies_note")} required error={error("note")}>

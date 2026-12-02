@@ -359,9 +359,14 @@ export async function getColorOptions(projectId: string): Promise<ColorOption[]>
 /** Los proveedores del Directorio para escoger (activos). */
 export async function getSupplierOptions(): Promise<SupplierOption[]> {
   const supabase = await createClient();
+  const picks = await supabase.rpc("production_supplier_picks");
+  if (!picks.error && picks.data) {
+    return picks.data.map((s) => ({ id: s.id, name: s.name, rubros: s.rubros ?? [], uses: (s.uses ?? {}) as SupplierOption["uses"] }));
+  }
+  // Antes de la función de los habituales: solo los nombres.
   const { data, error } = await supabase.rpc("production_supplier_options");
   if (error) throw new Error(error.message);
-  return (data ?? []).map((s) => ({ id: s.id, name: s.name }));
+  return (data ?? []).map((s) => ({ id: s.id, name: s.name, rubros: [], uses: {} }));
 }
 
 export async function addOrderSupplier(

@@ -30,6 +30,26 @@ export interface OrderSupplier {
 export interface SupplierOption {
   id: string;
   name: string;
+  /** Rubros del Directorio (madera_laminas, herrajes, vidrios…). */
+  rubros: string[];
+  /** Veces que se usó en órdenes, por lo que proveyó. */
+  uses: Partial<Record<SupplyKind, number>>;
+}
+
+/** El rubro del Directorio que corresponde a cada cosa que se provee (para los habituales). */
+export const SUPPLY_RUBRO: Record<SupplyKind, string | null> = {
+  corte_canteo: "madera_laminas",
+  herrajes: "herrajes",
+  vidrio: "vidrios",
+  otro: null,
+};
+
+/** Los habituales para lo que se provee: del rubro o ya usados para eso, los más usados primero. */
+export function habitualSuppliers(options: readonly SupplierOption[], supplies: SupplyKind): SupplierOption[] {
+  const rubro = SUPPLY_RUBRO[supplies];
+  return options
+    .filter((o) => (rubro && o.rubros.includes(rubro)) || (o.uses[supplies] ?? 0) > 0)
+    .sort((a, b) => (b.uses[supplies] ?? 0) - (a.uses[supplies] ?? 0) || a.name.localeCompare(b.name));
 }
 
 export interface OrderFile {

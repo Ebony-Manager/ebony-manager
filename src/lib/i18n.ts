@@ -4625,6 +4625,7 @@ export const strings = {
     no_suppliers: { es: "Todavía no hay proveedores.", en: "No suppliers yet." },
     f_supplier: { es: "Proveedor", en: "Supplier" },
     f_supplier_ph: { es: "Escoge del Directorio", en: "Pick from the Directory" },
+    f_supplier_other: { es: "Otro del Directorio…", en: "Another from the Directory…" },
     f_supplies: { es: "Qué provee", en: "What it supplies" },
     f_supplies_note: { es: "¿Qué es?", en: "What is it?" },
     f_supplies_note_ph: { es: "Ej. Espejos", en: "E.g. Mirrors" },
