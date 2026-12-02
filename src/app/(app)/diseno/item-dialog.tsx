@@ -1,5 +1,6 @@
 "use client";
 
+import { TINTED_HEADER_CLASS, tintedHeader } from "@/components/shared/step-path";
 import * as React from "react";
 import toast from "react-hot-toast";
 import Link from "next/link";
@@ -173,8 +174,8 @@ export function ItemDialog({
       >
         {/* Encabezado con un tono suave del color de la etapa: el ítem, su proyecto y cómo va. */}
         <div
-          className="-mx-5 -mt-5 flex flex-col gap-2 border-b border-border px-5 pt-5 pb-4 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6"
-          style={{ background: `color-mix(in srgb, ${TONE_COLOR[STATUS[`item_${item.stage}`].tone]} 8%, var(--card))` }}
+          className={TINTED_HEADER_CLASS}
+          style={tintedHeader(TONE_COLOR[STATUS[`item_${item.stage}`].tone])}
         >
           <DialogHeader className="gap-1">
             <DialogTitle className="pr-6">{item.name}</DialogTitle>

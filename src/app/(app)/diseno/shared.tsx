@@ -10,7 +10,7 @@ import { PersonAvatar } from "@/components/shared/person-avatar";
 import { photoUrl, THUMB_WIDTH } from "@/lib/photo-url";
 import { Anvil, Armchair, BadgeCheck, CircleCheck, Frame, GripHorizontal, Image as ImageIcon, Lightbulb, PaintBucket, Presentation, Ruler, UserRound, type LucideIcon } from "lucide-react";
 import { STATUS, TONE_COLOR } from "@/lib/ui/status";
-import { cn } from "@/lib/utils";
+import { StepPath } from "@/components/shared/step-path";
 import type { ItemFeature } from "@/lib/diseno/features";
 import { STAGE_STEP, hasStepFile } from "@/lib/diseno/steps";
 import { formatDateCompact } from "@/lib/planilla/format";
@@ -245,28 +245,11 @@ export const FILE_ICON: Record<ItemFileKind, { icon: LucideIcon; className: stri
 export function StageSteps({ stage, td, className }: { stage: ItemStage; td: Td; className?: string }) {
   const at = stage === "en_produccion" ? DESIGN_STAGES.length : DESIGN_STAGES.indexOf(stage);
   return (
-    <ol className={cn("flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs", className)} aria-label={td("stage_path")}>
-      {DESIGN_STAGES.map((s, k) => {
-        const { icon: Icon, tone } = STATUS[`item_${s}`];
-        const done = k < at;
-        const current = k === at;
-        return (
-          <li key={s} className="flex items-center gap-1.5">
-            {k > 0 && <span className={cn("h-px w-4", done || current ? "bg-foreground/30" : "bg-border")} aria-hidden />}
-            <span
-              aria-current={current ? "step" : undefined}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2 py-0.5",
-                current ? "font-semibold ring-1 ring-current" : done ? "text-muted-foreground" : "text-muted-foreground/60",
-              )}
-              style={current ? { color: TONE_COLOR[tone] } : undefined}
-            >
-              {done ? <CircleCheck className="size-3.5 text-success" /> : <Icon className="size-3.5" />}
-              {stageLabel(td, s)}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
+    <StepPath
+      className={className}
+      label={td("stage_path")}
+      current={at}
+      steps={DESIGN_STAGES.map((s) => ({ key: s, label: stageLabel(td, s), icon: STATUS[`item_${s}`].icon, color: TONE_COLOR[STATUS[`item_${s}`].tone] }))}
+    />
   );
 }

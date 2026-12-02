@@ -1,5 +1,6 @@
 "use client";
 
+import { TINTED_HEADER_CLASS, tintedHeader } from "@/components/shared/step-path";
 import * as React from "react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
@@ -158,8 +159,8 @@ export function OrderView({
       ) : (
         // Encabezado con el color de la etapa de la orden y su recorrido (como la ficha del ítem): dónde está, a la vista.
         <div
-          className="-mx-5 -mt-5 flex flex-col gap-2.5 border-b border-border px-5 pt-5 pb-4 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6"
-          style={{ background: `color-mix(in srgb, ${TONE_COLOR[STATUS[`order_${order.status}`].tone]} 8%, var(--card))` }}
+          className={TINTED_HEADER_CLASS}
+          style={tintedHeader(TONE_COLOR[STATUS[`order_${order.status}`].tone])}
         >
           <DialogHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0 pr-8">
             <div className="min-w-0">

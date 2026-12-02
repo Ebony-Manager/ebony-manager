@@ -11,6 +11,7 @@ import { ConfirmButton } from "@/components/shared/confirm-button";
 import { useConfirm } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/page-header";
 import { FormSection } from "@/components/shared/form-section";
+import { StepPath, TINTED_HEADER_CLASS, tintedHeader } from "@/components/shared/step-path";
 import { LoadingBlock } from "@/components/shared/loading-block";
 import { formatDateCompact, formatDateTimeCompact } from "@/lib/planilla/format";
 import { WORK_ORDER_FILE_MAX, type TallerPainter, type TallerPerson, type VeneerType, type WorkOrder, type WorkOrderEvent, type WorkOrderStatus } from "@/types/taller";
@@ -138,6 +139,7 @@ export function WorkOrderDetail({
     }
   };
 
+  const WORK_PATH = ["por_hacer", "en_proceso", "listo"] as const;
   // El paso siguiente, en grande. Las muestras se marcan listas una por una (la solicitud queda lista sola), así
   // que para una solicitud de muestras solo está «Empezar».
   const next =
@@ -152,41 +154,39 @@ export function WorkOrderDetail({
   return (
     // ui-allow: sin-campos (la ficha no tiene nada que escribir; editar abre su propio formulario con aviso)
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-[min(95vw,36rem)] overflow-y-auto" accent={TONE_COLOR[STATUS[`work_${order.status}`].tone]}>
-        <DialogHeader>
-          {/* Igual que la tarjeta: el proyecto es el título; en CNC, debajo, qué hay que hacer (las muestras van en su lista). */}
-          <DialogTitle className="pr-6">{order.projectName ?? tt("internal")}</DialogTitle>
-          {!isSample && <DialogDescription>{order.title}</DialogDescription>}
-        </DialogHeader>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <WorkStatusBadge status={order.status} tt={tt} />
-          <WorkKindChip kind={order.kind} tt={tt} />
-          {late && order.dueDate && <OverdueBadge dueDate={order.dueDate} tt={tt} />}
+      <DialogContent
+        className="max-h-[90vh] max-w-[min(95vw,36rem)] overflow-y-auto"
+        accent={TONE_COLOR[STATUS[`work_${order.status}`].tone]}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
+        {/* Encabezado como en Diseño: el color de su estado, qué es, el recorrido con el paso actual y quién lo lleva. */}
+        <div className={TINTED_HEADER_CLASS} style={tintedHeader(TONE_COLOR[STATUS[`work_${order.status}`].tone])}>
+          <DialogHeader className="gap-1">
+            {/* Igual que la tarjeta: el proyecto es el título; en CNC, debajo, qué hay que hacer (las muestras van en su lista). */}
+            <DialogTitle className="pr-6">{order.projectName ?? tt("internal")}</DialogTitle>
+            {!isSample && <DialogDescription>{order.title}</DialogDescription>}
+          </DialogHeader>
+          <div className="flex flex-wrap items-center gap-2">
+            <WorkKindChip kind={order.kind} tt={tt} />
+            {order.status === "cancelado" ? (
+              <WorkStatusBadge status={order.status} tt={tt} />
+            ) : (
+              <StepPath
+                current={WORK_PATH.indexOf(order.status)}
+                steps={WORK_PATH.map((s) => ({ key: s, label: statusLabel(tt, s), icon: STATUS[`work_${s}`].icon, color: TONE_COLOR[STATUS[`work_${s}`].tone] }))}
+              />
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {late && order.dueDate && <OverdueBadge dueDate={order.dueDate} tt={tt} />}
+            <span className="ml-auto flex items-center gap-1.5 text-sm font-medium text-foreground">
+              {isSample ? <PainterAvatar painter={painter} /> : <PersonAvatar person={person} />}
+              {isSample ? (painter?.name ?? tt("no_painter")) : (person?.name ?? tt("no_assignee"))}
+            </span>
+          </div>
         </div>
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-          {isSample ? (
-            <Info
-              label={tt("f_painter")}
-              value={
-                <span className="flex items-center gap-1.5">
-                  <PainterAvatar painter={painter} />
-                  {painter?.name ?? tt("no_painter")}
-                </span>
-              }
-            />
-          ) : (
-            <Info
-              label={tt("f_assignee")}
-              value={
-                <span className="flex items-center gap-1.5">
-                  <PersonAvatar person={person} />
-                  {person?.name ?? tt("no_assignee")}
-                </span>
-              }
-            />
-          )}
           <Info
             label={tt("f_due")}
             value={

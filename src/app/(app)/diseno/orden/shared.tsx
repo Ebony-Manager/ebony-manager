@@ -15,6 +15,7 @@ import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { ColorSwatch } from "@/components/shared/color-swatch";
 import { orderMissing, type MissingKey } from "@/lib/produccion/missing";
 import { cn } from "@/lib/utils";
+import { StepPath } from "@/components/shared/step-path";
 import { STATUS, TONE_COLOR } from "@/lib/ui/status";
 import type { OrderStatus, OrderSummary } from "@/types/produccion";
 import type { ProjectItem } from "@/types/diseno";
@@ -76,27 +77,13 @@ export function OrderSteps({ status, to }: { status: OrderStatus; to: To }) {
   const shown = status === "por_corregir" ? "borrador" : status;
   const at = ORDER_PATH.indexOf(shown);
   return (
-    <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
-      {ORDER_PATH.map((s, k) => {
+    <StepPath
+      current={at < 0 ? ORDER_PATH.length : at}
+      steps={ORDER_PATH.map((s, k) => {
         const key = k === at ? status : s;
-        const { icon: Icon, tone } = STATUS[`order_${key}`];
-        const done = at >= 0 && k < at;
-        const current = k === at;
-        return (
-          <li key={s} className="flex items-center gap-1.5">
-            {k > 0 && <span className={cn("h-px w-4", done || current ? "bg-foreground/30" : "bg-border")} aria-hidden />}
-            <span
-              aria-current={current ? "step" : undefined}
-              className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5", current ? "font-semibold ring-1 ring-current" : done ? "text-muted-foreground" : "text-muted-foreground/60")}
-              style={current ? { color: TONE_COLOR[tone] } : undefined}
-            >
-              {done ? <CircleCheck className="size-3.5 text-success" /> : <Icon className="size-3.5" />}
-              {to(`status_${key}`)}
-            </span>
-          </li>
-        );
+        return { key: s, label: to(`status_${key}`), icon: STATUS[`order_${key}`].icon, color: TONE_COLOR[STATUS[`order_${key}`].tone] };
       })}
-    </ol>
+    />
   );
 }
 
