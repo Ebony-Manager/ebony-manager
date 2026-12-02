@@ -21,8 +21,9 @@ import { ICON } from "@/lib/ui/concepts";
 import type { DesignerOption, ItemEvent, ItemFile, ProjectItem } from "@/types/diseno";
 import { ItemColors } from "./item-colors";
 import { advanceItemAction, assignItemsAction, deleteItemAction, getItemEventsAction, removeItemFileAction, updateItemAction } from "./actions";
-import { DesignerSelect, FEATURE_ICON, ItemStageBadge, daysInStage, daysLabel, driveFile, isLate, stageLabel, useTd } from "./shared";
+import { DesignerSelect, FEATURE_ICON, daysInStage, daysLabel, driveFile, isLate, stageLabel, useTd } from "./shared";
 import { cn } from "@/lib/utils";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { STAGE_LATE_DAYS } from "@/types/diseno";
 import { StagePanel } from "./stage-panel";
 import { STAGE_STEP, fileAction } from "@/lib/diseno/steps";
@@ -208,11 +209,11 @@ export function ItemDialog({
           {/* Cómo va (la etapa con sus días, en una sola pieza) y, a la derecha, quién lo lleva. */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
             {/* La etapa y, en una frase, desde cuándo está ahí; si pasó el plazo, lo dice en rojo con el plazo. */}
-            <ItemStageBadge stage={item.stage} td={td} />
-            <span className={late ? "font-medium text-destructive" : "text-muted-foreground"}>
-              {daysInStage(item) === 0 ? td("in_stage_today") : td("in_stage_since", { days: daysLabel(td, daysInStage(item)) })}
-              {late && ` · ${td("late_limit", { n: STAGE_LATE_DAYS })}`}
-            </span>
+            {/* Dos cápsulas: la etapa con cuánto lleva en ella y, si pasó el plazo, cuántos días va atrasado. */}
+            <StatusBadge status={`item_${item.stage}`}>
+              {stageLabel(td, item.stage)} · {daysInStage(item) === 0 ? td("in_stage_today") : td("in_stage_since", { days: daysLabel(td, daysInStage(item)) })}
+            </StatusBadge>
+            {late && <StatusBadge status="work_atrasado">{td("late_by", { days: daysLabel(td, daysInStage(item) - STAGE_LATE_DAYS) })}</StatusBadge>}
             {item.round > 0 && <span className="text-muted-foreground">{td("round", { n: item.round })}</span>}
             {item.areaNotReady && <span className="text-muted-foreground">{td("area_not_ready")}</span>}
             {item.waitingClient && <span className="text-muted-foreground">{td("waiting_client")}</span>}
