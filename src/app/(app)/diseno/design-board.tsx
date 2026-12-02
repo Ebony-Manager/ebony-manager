@@ -11,6 +11,9 @@ import { STATUS, TONE_COLOR, TONE_TEXT } from "@/lib/ui/status";
 import { ICON } from "@/lib/ui/concepts";
 import { projectPath } from "@/app/(app)/proyectos/paths";
 import { Factory } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { t, strings } from "@/lib/i18n";
 import { DESIGN_STAGES, STAGE_LATE_DAYS, type BoardItem, type DesignerOption, type ItemStage } from "@/types/diseno";
 import { DESIGN_ORDER_STATUSES, type OrderSummary } from "@/types/produccion";
 import { OrderCardBody, OrderStatusBadge, useTo } from "./orden/shared";
@@ -328,7 +331,18 @@ export function DesignBoard({
 
   return (
     <div className={PAGE_CLASS}>
-      <PageHeader title={td("title")} subtitle={td("subtitle")} />
+      <PageHeader
+        title={td("title")}
+        subtitle={td("subtitle")}
+        action={
+          <Button asChild variant="outline">
+            <Link href="/diseno/reservas">
+              <ICON.materials className="size-4" />
+              {t(lang, strings.reservas.button)}
+            </Link>
+          </Button>
+        }
+      />
       {hasMine && (
         <SegmentedFilter
           value={scope}

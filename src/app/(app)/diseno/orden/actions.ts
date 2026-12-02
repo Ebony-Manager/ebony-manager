@@ -9,6 +9,7 @@ import { driveEnabled, ensureSubfolders, getItem as getDriveItem, startUpload, t
 import { orderMissing, supplierCounts } from "@/lib/produccion/missing";
 import * as diseno from "@/services/diseno";
 import * as produccion from "@/services/produccion";
+import * as reservas from "@/services/reservas";
 import {
   EDITABLE_ORDER_STATUSES,
   ORDER_FILE_KINDS,
@@ -421,5 +422,35 @@ export async function getOrderBundleAction(orderId: string): Promise<Result<Orde
       supplierOptions,
       canApprove: hasModule(profile, "diseno_aprobar"),
     };
+  });
+}
+
+// ── Tableros de reserva ──
+
+/** Usar tableros de reservas en la orden (se descuentan al momento; la base no deja pasar del saldo). */
+export async function takeFromReservesAction(orderId: string, picks: { lineId: string; quantity: number }[]): Promise<Result> {
+  await access();
+  const clean = picks.filter((p) => p.quantity > 0).map((p) => ({ lineId: p.lineId, quantity: Math.round(p.quantity * 100) / 100 }));
+  if (clean.length === 0) return { ok: false, error: "Escribe cuántos tableros vas a usar." };
+  return run(async () => {
+    const o = await editable(orderId);
+    await reservas.takeFromReserves(orderId, clean);
+    revalidate(o);
+    revalidatePath("/diseno/reservas");
+    return null;
+  });
+}
+
+/** Devolver a la reserva lo que la orden usaba de un tablero. */
+export async function returnReserveUseAction(useId: string): Promise<Result> {
+  await access();
+  return run(async () => {
+    const orderId = await reservas.reserveUseOrderId(useId);
+    if (!orderId) throw new Error("Ese tablero ya no está en la orden.");
+    const o = await editable(orderId);
+    await reservas.removeReserveUse(useId);
+    revalidate(o);
+    revalidatePath("/diseno/reservas");
+    return null;
   });
 }

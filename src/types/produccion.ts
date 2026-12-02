@@ -1,3 +1,4 @@
+import type { OrderReserveUse } from "@/types/reservas";
 import type { ItemColorEntry } from "@/types/diseno";
 /** Orden de producción (ver el documento del flujo y la migración 20261124120000_orden_produccion.sql). */
 
@@ -126,6 +127,8 @@ export interface ProductionOrder {
   hardware: HardwareLine[];
   materials: MaterialLine[];
   suppliers: OrderSupplier[];
+  /** Tableros que la orden usa de las reservas. */
+  reserveUses: OrderReserveUse[];
 }
 
 export interface OrderSummaryItem {

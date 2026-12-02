@@ -3,7 +3,7 @@
 import * as React from "react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { FileText, FolderOpen, Hammer, Layers, ListChecks, Pencil, Plus, Truck, Upload, Wrench, X } from "lucide-react";
+import { FileText, FolderOpen, Hammer, ListChecks, Pencil, Plus, Truck, Upload, Wrench, X } from "lucide-react";
 import { DrivePicker } from "@/app/(app)/diseno/drive-picker";
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -62,6 +62,8 @@ import {
   startOrderUploadAction,
   withdrawOrderAction,
 } from "../actions";
+import { ReserveSection } from "../reserve-section";
+import { t, strings } from "@/lib/i18n";
 import { OrderChecklist, OrderStatusBadge, OrderSteps, itemsLabel, useTo, type To } from "../shared";
 
 /** Lo que la ventana de la orden hace después de cada cambio: volver a leer la orden (en la página, nada: la recarga sola). */
@@ -91,13 +93,15 @@ export function OrderView({
   variant?: "page" | "dialog";
   onDeleted?: () => void;
 }) {
-  const { to } = useTo();
+  const { lang, to } = useTo();
   const router = useRouter();
   const refresh = React.useContext(OrderRefresh);
   const [busy, setBusy] = React.useState(false);
   const [dialog, setDialog] = React.useState<"items" | "labor" | "hardware" | "materials" | null>(null);
   // null = cerrado; "new" = agregar; una fila = cambiarla.
   const [supplierEdit, setSupplierEdit] = React.useState<OrderSupplier | "new" | null>(null);
+  // Agregar un proveedor ya escogido (el atajo de la reserva).
+  const [supplierPreset, setSupplierPreset] = React.useState<{ supplierId: string; supplies: SupplyKind } | null>(null);
   const [returnNote, setReturnNote] = React.useState("");
   const [returnError, setReturnError] = React.useState<string | null>(null);
   const datesOpen = order.status === "aprobada" || order.status === "pedida";
@@ -321,6 +325,17 @@ export function OrderView({
           ) : undefined
         }
       >
+        {/* Atajo: si usa tableros de la reserva de un proveedor que no está aquí, casi siempre ese mismo corta y cantea. */}
+        {editable &&
+          [...new Map(order.reserveUses.filter((u) => !order.suppliers.some((x) => x.supplierId === u.supplierId)).map((u) => [u.supplierId, u.supplierName])).entries()].map(([id, name]) => (
+            <div key={id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+              <span className="text-foreground">{t(lang, strings.reservas.add_supplier_hint).replace("{name}", name)}</span>
+              <Button size="sm" variant="outline" onClick={() => setSupplierPreset({ supplierId: id, supplies: "corte_canteo" })}>
+                <Plus className="size-3.5" />
+                {t(lang, strings.reservas.add_supplier).replace("{name}", name)}
+              </Button>
+            </div>
+          ))}
         {order.suppliers.length === 0 ? (
           <EmptyState>{to("no_suppliers")}</EmptyState>
         ) : (
@@ -493,49 +508,8 @@ export function OrderView({
         )}
       </FormSection>
 
-      {/* Reserva de material */}
-      <FormSection
-        icon={Layers}
-        title={to("sec_materials")}
-        note={to("sec_materials_note")}
-        action={
-          editable ? (
-            <Button size="sm" variant="outline" onClick={() => setDialog("materials")}>
-              <Plus className="size-3.5" />
-              {to("add_line")}
-            </Button>
-          ) : undefined
-        }
-      >
-        {order.materials.length === 0 ? (
-          <EmptyState>{to("no_materials")}</EmptyState>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
-            {order.materials.map((m) => (
-              <li key={m.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-foreground">{m.material}</p>
-                  {m.notes && <p className="truncate text-xs text-muted-foreground">{m.notes}</p>}
-                </div>
-                <span className="shrink-0 tabular-nums text-foreground">
-                  {m.quantity} {m.unit}
-                </span>
-                {editable && (
-                  <ConfirmButton
-                    iconOnly
-                    icon={X}
-                    label={to("remove_line")}
-                    confirmLabel={to("confirm_remove")}
-                    disabled={busy}
-                    className="shrink-0 text-muted-foreground"
-                    onConfirm={() => void act(() => removeOrderLineAction("production_order_materials", m.id))}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </FormSection>
+      {/* Tableros de reserva: lo que la orden usa de las reservas (se descuentan al momento). */}
+      <ReserveSection order={order} editable={editable} onChanged={refresh} />
 
       {editable && (
         <div className="flex justify-start border-t border-border pt-3">
@@ -547,7 +521,17 @@ export function OrderView({
       <LaborDialog open={dialog === "labor"} order={order} rates={rates} onClose={() => setDialog(null)} />
       <HardwareDialog open={dialog === "hardware"} orderId={order.id} items={hardwareItems} onClose={() => setDialog(null)} />
       <MaterialDialog open={dialog === "materials"} orderId={order.id} onClose={() => setDialog(null)} />
-      <SupplierDialog open={supplierEdit !== null} orderId={order.id} current={supplierEdit === "new" ? null : supplierEdit} options={supplierOptions} onClose={() => setSupplierEdit(null)} />
+      <SupplierDialog
+        open={supplierEdit !== null || supplierPreset !== null}
+        orderId={order.id}
+        current={supplierEdit === "new" ? null : supplierEdit}
+        preset={supplierPreset}
+        options={supplierOptions}
+        onClose={() => {
+          setSupplierEdit(null);
+          setSupplierPreset(null);
+        }}
+      />
     </div>
   );
 }
@@ -1165,12 +1149,15 @@ function SupplierDialog({
   open,
   orderId,
   current,
+  preset,
   options,
   onClose,
 }: {
   open: boolean;
   orderId: string;
   current: OrderSupplier | null;
+  /** Proveedor y qué provee ya escogidos (atajo desde la reserva). */
+  preset?: { supplierId: string; supplies: SupplyKind } | null;
   options: SupplierOption[];
   onClose: () => void;
 }) {
@@ -1187,13 +1174,13 @@ function SupplierDialog({
   /* eslint-disable react-hooks/set-state-in-effect -- llena al abrir. */
   React.useEffect(() => {
     if (!open) return;
-    setSupplierId(current?.supplierId ?? "");
-    setSupplies(current?.supplies ?? "corte_canteo");
+    setSupplierId(current?.supplierId ?? preset?.supplierId ?? "");
+    setSupplies(current?.supplies ?? preset?.supplies ?? "corte_canteo");
     setNote(current?.suppliesNote ?? "");
     setAmount(current ? (current.amountCents / 100).toFixed(2) : "");
     setQuote(null);
     reset();
-  }, [open, current, reset]);
+  }, [open, current, preset, reset]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const changed = current

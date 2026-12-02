@@ -3757,6 +3757,36 @@ export type Database = {
         Update: { id?: string; order_id?: string; kind?: string; linked?: boolean; drive_file_id?: string; name?: string; mime_type?: string | null; size_bytes?: number | null; created_by?: string | null; created_at?: string; supplier_row_id?: string | null }
         Relationships: [{ foreignKeyName: "production_order_files_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "production_orders"; referencedColumns: ["id"] }]
       }
+      material_reserves: {
+        Row: { id: string; supplier_id: string; reserved_on: string; reference: string | null; notes: string | null; created_by: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; supplier_id: string; reserved_on?: string; reference?: string | null; notes?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; supplier_id?: string; reserved_on?: string; reference?: string | null; notes?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
+        Relationships: [{ foreignKeyName: "material_reserves_supplier_id_fkey"; columns: ["supplier_id"]; isOneToOne: false; referencedRelation: "suppliers"; referencedColumns: ["id"] }]
+      }
+      material_reserve_projects: {
+        Row: { reserve_id: string; project_id: string }
+        Insert: { reserve_id: string; project_id: string }
+        Update: { reserve_id?: string; project_id?: string }
+        Relationships: [
+          { foreignKeyName: "material_reserve_projects_reserve_id_fkey"; columns: ["reserve_id"]; isOneToOne: false; referencedRelation: "material_reserves"; referencedColumns: ["id"] },
+          { foreignKeyName: "material_reserve_projects_project_id_fkey"; columns: ["project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] },
+        ]
+      }
+      material_reserve_lines: {
+        Row: { id: string; reserve_id: string; board: string; thickness_mm: number; quantity: number; unit_cost_cents: number; sort_order: number; created_at: string }
+        Insert: { id?: string; reserve_id: string; board: string; thickness_mm: number; quantity: number; unit_cost_cents?: number; sort_order?: number; created_at?: string }
+        Update: { id?: string; reserve_id?: string; board?: string; thickness_mm?: number; quantity?: number; unit_cost_cents?: number; sort_order?: number; created_at?: string }
+        Relationships: [{ foreignKeyName: "material_reserve_lines_reserve_id_fkey"; columns: ["reserve_id"]; isOneToOne: false; referencedRelation: "material_reserves"; referencedColumns: ["id"] }]
+      }
+      production_order_reserve_uses: {
+        Row: { id: string; order_id: string; line_id: string; quantity: number; unit_cost_cents: number; created_by: string | null; created_at: string }
+        Insert: { id?: string; order_id: string; line_id: string; quantity: number; unit_cost_cents?: number; created_by?: string | null; created_at?: string }
+        Update: { id?: string; order_id?: string; line_id?: string; quantity?: number; unit_cost_cents?: number; created_by?: string | null; created_at?: string }
+        Relationships: [
+          { foreignKeyName: "production_order_reserve_uses_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "production_orders"; referencedColumns: ["id"] },
+          { foreignKeyName: "production_order_reserve_uses_line_id_fkey"; columns: ["line_id"]; isOneToOne: false; referencedRelation: "material_reserve_lines"; referencedColumns: ["id"] },
+        ]
+      }
       production_order_suppliers: {
         Row: { id: string; order_id: string; supplier_id: string; supplies: string; supplies_note: string | null; amount_cents: number; delivery_date: string | null; created_by: string | null; created_at: string }
         Insert: { id?: string; order_id: string; supplier_id: string; supplies: string; supplies_note?: string | null; amount_cents: number; delivery_date?: string | null; created_by?: string | null; created_at?: string }
@@ -3977,6 +4007,14 @@ export type Database = {
       project_item_recipe_categories: {
         Args: { p_ids: string[] }
         Returns: { item_id: string; categories: string[] | null }[]
+      }
+      material_reserve_project_names: {
+        Args: Record<string, never>
+        Returns: { reserve_id: string; project_id: string; name: string }[]
+      }
+      material_reserve_use_list: {
+        Args: Record<string, never>
+        Returns: { line_id: string; order_id: string; order_number: number; project_name: string; quantity: number }[]
       }
       project_designer_photos: {
         Args: Record<string, never>

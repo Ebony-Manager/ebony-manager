@@ -21,6 +21,7 @@ import type {
 } from "@/types/produccion";
 import { DESIGN_ORDER_STATUSES } from "@/types/produccion";
 import { supplierCounts } from "@/lib/produccion/missing";
+import { getOrderReserveUses } from "@/services/reservas";
 
 /**
  * Orden de producción · armarla y enviarla a revisión. Permiso Diseño, Proyectos o Contratistas (la RLS lo
@@ -47,7 +48,12 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
   ]);
   for (const r of [items, files, labor, hardware, materials, suppliers]) if (r.error) throw new Error(r.error.message);
   // Los nombres del Directorio (por la función, así no hace falta el permiso del Directorio).
-  const supplierNames = new Map((await getSupplierOptions().catch(() => [])).map((s) => [s.id, s.name]));
+  const [supplierNames, reserveUses] = await Promise.all([
+    getSupplierOptions()
+      .catch(() => [])
+      .then((l) => new Map(l.map((s) => [s.id, s.name]))),
+    getOrderReserveUses(id).catch(() => []),
+  ]);
 
   type ItemJoin = {
     item_id: string;
@@ -134,6 +140,7 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
       }),
     ),
     materials: (materials.data ?? []).map((m): MaterialLine => ({ id: m.id, material: m.material, quantity: num(m.quantity), unit: m.unit, notes: m.notes })),
+    reserveUses,
     suppliers: (suppliers.data ?? []).map(
       (s): OrderSupplier => ({
         id: s.id,
