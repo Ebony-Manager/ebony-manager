@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 
 import type { PayrollEmployee, PayrollLoanWithSchedule } from "@/types/planilla";
 import { Button } from "@/components/ui/button";
+import { ScrollToHash } from "@/components/shared/scroll-to-hash";
 import { ProfileCard } from "@/components/shared/profile-card";
 import { ICON } from "@/lib/ui/concepts";
 import { formatCents } from "@/lib/planilla/payroll-period";
@@ -56,6 +57,7 @@ export function EmployeeLoansSection({
         </Button>
       }
     >
+      <ScrollToHash id="prestamos" />
       <LoansPanel employeeId={employee.id} categories={[...ALL_LOAN_TYPES]} loans={loans} onChanged={refresh} showBalance={false} />
       <AddChargeDialog
         open={addOpen}

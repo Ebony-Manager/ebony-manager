@@ -3,6 +3,7 @@
 import { usePageTitle } from "@/components/shared/page-title";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Field } from "@/components/shared/field";
+import { ScrollToHash } from "@/components/shared/scroll-to-hash";
 import { ProfileCard } from "@/components/shared/profile-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { strings as titleStrings, t as titleT } from "@/lib/i18n";
@@ -814,6 +815,7 @@ export function ContractorProfileView({
             </Button>
           }
         >
+          <ScrollToHash id="prestamos" />
           {loans.length === 0 && <EmptyState>{t(lang, strings.planilla.loans_empty)}</EmptyState>}
           {loans.length > 0 && (showFinishedLoans ? loans : loans.filter((l) => !isLoanFinished(l))).length === 0 && (
             <EmptyState>{t(lang, strings.planilla.loans_none_active)}</EmptyState>
