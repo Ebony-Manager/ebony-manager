@@ -4,11 +4,21 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { requireAnyModule } from "@/lib/auth/dal";
+import { hasModule } from "@/lib/auth/modules";
 import { driveEnabled, ensureSubfolders, getItem as getDriveItem, startUpload, trashItem } from "@/lib/google/drive";
-import { orderMissing } from "@/lib/produccion/missing";
+import { orderMissing, supplierCounts } from "@/lib/produccion/missing";
 import * as diseno from "@/services/diseno";
 import * as produccion from "@/services/produccion";
-import { EDITABLE_ORDER_STATUSES, ORDER_FILE_KINDS, type HardwareLine, type MaterialLine, type OrderFileKind, type ProductionOrder } from "@/types/produccion";
+import {
+  EDITABLE_ORDER_STATUSES,
+  ORDER_FILE_KINDS,
+  SUPPLY_KINDS,
+  type HardwareLine,
+  type MaterialLine,
+  type OrderFileKind,
+  type ProductionOrder,
+  type SupplyKind,
+} from "@/types/produccion";
 import { ITEM_FILE_MAX } from "@/types/diseno";
 import { ensureProjectFolderAction } from "@/app/(app)/drive-actions";
 import { projectPath } from "@/app/(app)/proyectos/paths";
@@ -115,7 +125,7 @@ export async function sendOrderAction(orderId: string): Promise<Result> {
   await access();
   return run(async () => {
     const o = await editable(orderId);
-    const missing = orderMissing({ itemCount: o.items.length, fileKinds: o.files.map((f) => f.kind), laborCount: o.labor.length });
+    const missing = orderMissing({ itemCount: o.items.length, fileKinds: o.files.map((f) => f.kind), laborCount: o.labor.length, ...supplierCounts(o) });
     if (missing.length) throw new Error("A la orden todavía le falta algo: revisa la lista de arriba.");
     await produccion.setOrderStatus(orderId, "en_revision");
     revalidate(o);
@@ -166,7 +176,14 @@ export async function startOrderUploadAction(orderId: string, name: string, mime
   return run(async () => startUpload(await orderFolder(await editable(orderId)), name, mimeType, size, origin));
 }
 
-export type UploadedOrderFile = { driveFileId: string; name: string; mimeType: string | null; sizeBytes: number | null; kind: OrderFileKind };
+export type UploadedOrderFile = { driveFileId: string; name: string; mimeType: string | null; sizeBytes: number | null; kind: OrderFileKind; supplierRowId?: string | null };
+
+/** La cotización va con su proveedor: el tipo y la fila tienen que cuadrar, y la fila ser de esta orden. */
+function checkSupplierRow(o: ProductionOrder, kind: OrderFileKind, supplierRowId: string | null | undefined) {
+  if (kind === "cotizacion_proveedor") {
+    if (!supplierRowId || !o.suppliers.some((s) => s.id === supplierRowId)) throw new Error("Esa cotización no tiene su proveedor en la orden.");
+  } else if (supplierRowId) throw new Error("Tipo de documento no válido.");
+}
 
 export async function addOrderFilesAction(orderId: string, files: UploadedOrderFile[]): Promise<Result> {
   await access();
@@ -176,6 +193,7 @@ export async function addOrderFilesAction(orderId: string, files: UploadedOrderF
     const checked = [];
     for (const f of files) {
       if (!ORDER_FILE_KINDS.includes(f.kind)) throw new Error("Tipo de documento no válido.");
+      checkSupplierRow(o, f.kind, f.supplierRowId);
       const item = await getDriveItem(f.driveFileId);
       if (item.parentId !== folder) throw new Error(`«${f.name}» no quedó en la carpeta de la orden.`);
       checked.push({ ...f, name: item.name, mimeType: item.mimeType, sizeBytes: item.size ?? f.sizeBytes });
@@ -187,14 +205,15 @@ export async function addOrderFilesAction(orderId: string, files: UploadedOrderF
 }
 
 /** Un documento escogido del Drive del proyecto (sin subirlo otra vez): al quitarlo nunca se borra de Drive. */
-export async function linkOrderFileAction(orderId: string, kind: OrderFileKind, driveFileId: string): Promise<Result> {
+export async function linkOrderFileAction(orderId: string, kind: OrderFileKind, driveFileId: string, supplierRowId: string | null = null): Promise<Result> {
   await access();
   return run(async () => {
     if (!ORDER_FILE_KINDS.includes(kind)) throw new Error("Tipo de documento no válido.");
     const o = await editable(orderId);
-    if (o.files.some((f) => f.driveFileId === driveFileId && f.kind === kind)) return null;
+    checkSupplierRow(o, kind, supplierRowId);
+    if (o.files.some((f) => f.driveFileId === driveFileId && f.kind === kind && f.supplierRowId === supplierRowId)) return null;
     const drive = await checkProjectDriveFile(o.projectId, driveFileId);
-    await produccion.addOrderFiles(orderId, [{ kind, driveFileId, name: drive.name, mimeType: drive.mimeType, sizeBytes: drive.size, linked: true }]);
+    await produccion.addOrderFiles(orderId, [{ kind, driveFileId, name: drive.name, mimeType: drive.mimeType, sizeBytes: drive.size, linked: true, supplierRowId }]);
     revalidate(o);
     return null;
   });
@@ -283,6 +302,89 @@ export async function removeOrderLineAction(table: produccion.OrderLineTable, id
   });
 }
 
+// ── Proveedores ──
+
+type SupplierInput = { supplierId: string; supplies: SupplyKind; suppliesNote: string; amountCents: number };
+
+async function cleanSupplier(input: SupplierInput) {
+  if (!input.supplierId) throw new Error("Escoge el proveedor.");
+  if (!SUPPLY_KINDS.includes(input.supplies)) throw new Error("Escoge qué provee.");
+  const note = input.suppliesNote.trim() || null;
+  if (input.supplies === "otro" && !note) throw new Error("Escribe qué provee.");
+  if (!Number.isInteger(input.amountCents) || input.amountCents <= 0) throw new Error("Escribe el monto de la cotización.");
+  if (!(await produccion.getSupplierOptions()).some((s) => s.id === input.supplierId)) throw new Error("Ese proveedor no está en el Directorio.");
+  return { supplierId: input.supplierId, supplies: input.supplies, suppliesNote: note, amountCents: input.amountCents };
+}
+
+/** Agregar un proveedor (devuelve su fila, para subirle la cotización enseguida). */
+export async function addOrderSupplierAction(orderId: string, input: SupplierInput): Promise<Result<string>> {
+  await access();
+  return run(async () => {
+    const o = await editable(orderId);
+    const id = await produccion.addOrderSupplier(orderId, await cleanSupplier(input));
+    revalidate(o);
+    return id;
+  });
+}
+
+export async function updateOrderSupplierAction(rowId: string, input: SupplierInput): Promise<Result> {
+  await access();
+  return run(async () => {
+    const orderId = await produccion.orderIdOf("production_order_suppliers", rowId);
+    if (!orderId) throw new Error("Ese proveedor ya no está en la orden.");
+    const o = await editable(orderId);
+    await produccion.updateOrderSupplier(rowId, await cleanSupplier(input));
+    revalidate(o);
+    return null;
+  });
+}
+
+export async function removeOrderSupplierAction(rowId: string): Promise<Result> {
+  await access();
+  return run(async () => {
+    const orderId = await produccion.orderIdOf("production_order_suppliers", rowId);
+    if (!orderId) throw new Error("Ese proveedor ya no está en la orden.");
+    const o = await editable(orderId);
+    const files = await produccion.removeOrderSupplier(rowId);
+    if (driveEnabled()) await Promise.all(files.map((f) => trashItem(f).catch(() => undefined)));
+    revalidate(o);
+    return null;
+  });
+}
+
+/** Ya aprobada: la fecha de entrega al taller de un proveedor (con todas, la orden pasa sola a «Pedida»). */
+export async function setSupplierDeliveryAction(rowId: string, date: string | null): Promise<Result> {
+  await access();
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: "Fecha no válida." };
+  return run(async () => {
+    const orderId = await produccion.orderIdOf("production_order_suppliers", rowId);
+    if (!orderId) throw new Error("Ese proveedor ya no está en la orden.");
+    const o = await produccion.getOrder(orderId);
+    if (!o) throw new Error("La orden ya no existe.");
+    if (o.status !== "aprobada" && o.status !== "pedida") throw new Error("La fecha de entrega se pone cuando la orden está aprobada.");
+    await produccion.updateOrderSupplier(rowId, { deliveryDate: date });
+    revalidate(o);
+    return null;
+  });
+}
+
+// ── Revisión (quien aprueba) ──
+
+/** Aprobar la orden o devolverla para corregir (con nota). La base lo exige igual: solo con el permiso. */
+export async function reviewOrderAction(orderId: string, approve: boolean, note: string): Promise<Result> {
+  const profile = await access();
+  if (!hasModule(profile, "diseno_aprobar")) return { ok: false, error: "No tienes permiso para aprobar órdenes de producción." };
+  if (!approve && !note.trim()) return { ok: false, error: "Escribe qué hay que corregir." };
+  return run(async () => {
+    const o = await produccion.getOrder(orderId);
+    if (!o) throw new Error("La orden ya no existe.");
+    if (o.status !== "en_revision") throw new Error("La orden ya no está en revisión.");
+    await produccion.setOrderStatus(orderId, approve ? "aprobada" : "por_corregir", approve ? null : note.trim());
+    revalidate(o);
+    return null;
+  });
+}
+
 // ── Para la ventana flotante de la orden ──
 
 export type OrderBundle = {
@@ -291,22 +393,33 @@ export type OrderBundle = {
   hardwareItems: Awaited<ReturnType<typeof produccion.getHardwareItemOptions>>;
   colors: Awaited<ReturnType<typeof produccion.getColorOptions>>;
   freeItems: Awaited<ReturnType<typeof diseno.getProjectItems>>;
+  supplierOptions: Awaited<ReturnType<typeof produccion.getSupplierOptions>>;
+  canApprove: boolean;
 };
 
 /** Todo lo que la ventana de la orden necesita: la orden, las tarifas, el inventario, los colores y los ítems libres. */
 export async function getOrderBundleAction(orderId: string): Promise<Result<OrderBundle>> {
-  await access();
+  const profile = await access();
   return run(async () => {
     const order = await produccion.getOrder(orderId);
     if (!order) throw new Error("Esa orden ya no existe.");
-    const [rates, hardwareItems, colors, items, orders] = await Promise.all([
+    const [rates, hardwareItems, colors, items, orders, supplierOptions] = await Promise.all([
       produccion.getLaborRateOptions().catch(() => []),
       produccion.getHardwareItemOptions().catch(() => []),
       produccion.getColorOptions(order.projectId).catch(() => []),
       diseno.getProjectItems(order.projectId).catch(() => []),
       produccion.getOrderSummaries({ projectId: order.projectId }).catch(() => []),
+      produccion.getSupplierOptions().catch(() => []),
     ]);
     const taken = new Set(orders.flatMap((o) => o.itemIds));
-    return { order, rates, hardwareItems, colors, freeItems: items.filter((i) => i.stage === "aprobado" && !taken.has(i.id)) };
+    return {
+      order,
+      rates,
+      hardwareItems,
+      colors,
+      freeItems: items.filter((i) => i.stage === "aprobado" && !taken.has(i.id)),
+      supplierOptions,
+      canApprove: hasModule(profile, "diseno_aprobar"),
+    };
   });
 }

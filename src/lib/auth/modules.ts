@@ -32,6 +32,9 @@ export const APP_MODULES = [
   // Diseño: la diseñadora ve SOLO los proyectos donde está asignada, hace sus formularios y ve la
   // cotización del proyecto sin precios. No incluye Cotización (que sí tiene los precios).
   "diseno",
+  // Aprobar órdenes de producción: aprobarlas o devolverlas para corregir, y recibir el aviso cuando llega una.
+  // A elección también para el admin (que puede aprobar igual): marcado = le llegan los avisos.
+  "diseno_aprobar",
   // Taller: trabajos del taller (por ahora cortes de CNC con sus DXF): ver, crear, editar, cambiar estado y borrar. Sin dinero.
   "taller",
   // Accesos rápidos: botones a formularios de JotForm en el menú (solo enlaces, sin datos).
@@ -68,7 +71,7 @@ export const MODULE_PARENT: Partial<Record<AppModule, AppModule>> = {
  * rápidos). Nadie los tiene por ser admin: se marcan a cada quien, también al
  * admin (que puede no quererlos en su menú).
  */
-export const OPT_IN_MODULES: readonly AppModule[] = ["accesos", "form_autorizaciones", "form_registro"];
+export const OPT_IN_MODULES: readonly AppModule[] = ["diseno_aprobar", "accesos", "form_autorizaciones", "form_registro"];
 export const isOptInModule = (m: AppModule) => OPT_IN_MODULES.includes(m);
 
 /** ¿Lo tiene marcado de verdad? (sin el "el admin entra a todo"): para los permisos a elección. */

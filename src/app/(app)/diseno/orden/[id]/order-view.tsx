@@ -3,12 +3,13 @@
 import * as React from "react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { FileText, FolderOpen, Hammer, Layers, ListChecks, Plus, Upload, Wrench, X } from "lucide-react";
+import { FileText, FolderOpen, Hammer, Layers, ListChecks, Pencil, Plus, Truck, Upload, Wrench, X } from "lucide-react";
 import { DrivePicker } from "@/app/(app)/diseno/drive-picker";
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ConfirmButton } from "@/components/shared/confirm-button";
 import { EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
@@ -18,18 +19,21 @@ import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { formatCents } from "@/lib/planilla/payroll-period";
-import { laborAmountCents, laborTotals, orderMissing } from "@/lib/produccion/missing";
+import { laborAmountCents, laborTotals, orderMissing, supplierCounts } from "@/lib/produccion/missing";
 import { projectPath } from "@/app/(app)/proyectos/paths";
 import { driveFile } from "@/app/(app)/diseno/shared";
 import {
   EDITABLE_ORDER_STATUSES,
-  ORDER_FILE_KINDS,
   REQUIRED_ORDER_FILES,
+  SUPPLY_KINDS,
   type ColorOption,
   type HardwareItemOption,
   type LaborRateOption,
   type OrderFileKind,
+  type OrderSupplier,
   type ProductionOrder,
+  type SupplierOption,
+  type SupplyKind,
 } from "@/types/produccion";
 import type { ProjectItem } from "@/types/diseno";
 import { ItemColors } from "@/app/(app)/diseno/item-colors";
@@ -39,6 +43,11 @@ import {
   addMaterialLineAction,
   addOrderFilesAction,
   addOrderItemsAction,
+  addOrderSupplierAction,
+  removeOrderSupplierAction,
+  reviewOrderAction,
+  setSupplierDeliveryAction,
+  updateOrderSupplierAction,
   deleteOrderAction,
   linkOrderFileAction,
   removeOrderFileAction,
@@ -58,6 +67,8 @@ export function OrderView({
   rates,
   hardwareItems,
   freeItems,
+  supplierOptions = [],
+  canApprove = false,
   variant = "page",
   onDeleted,
 }: {
@@ -67,6 +78,10 @@ export function OrderView({
   /** Ya no se usa (el color se elige con el selector de colores); se deja por compatibilidad. */
   colors?: ColorOption[];
   freeItems: ProjectItem[];
+  /** Los proveedores del Directorio para escoger. */
+  supplierOptions?: SupplierOption[];
+  /** Tiene el permiso de aprobar órdenes (Breiner, admin). */
+  canApprove?: boolean;
   /** «dialog»: dentro de la ventana flotante del tablero (sin «volver»). */
   variant?: "page" | "dialog";
   onDeleted?: () => void;
@@ -76,8 +91,13 @@ export function OrderView({
   const refresh = React.useContext(OrderRefresh);
   const [busy, setBusy] = React.useState(false);
   const [dialog, setDialog] = React.useState<"items" | "labor" | "hardware" | "materials" | null>(null);
+  // null = cerrado; "new" = agregar; una fila = cambiarla.
+  const [supplierEdit, setSupplierEdit] = React.useState<OrderSupplier | "new" | null>(null);
+  const [returnNote, setReturnNote] = React.useState("");
+  const [returnError, setReturnError] = React.useState<string | null>(null);
+  const datesOpen = order.status === "aprobada" || order.status === "pedida";
   const editable = EDITABLE_ORDER_STATUSES.includes(order.status);
-  const missing = orderMissing({ itemCount: order.items.length, fileKinds: order.files.map((f) => f.kind), laborCount: order.labor.length });
+  const missing = orderMissing({ itemCount: order.items.length, fileKinds: order.files.map((f) => f.kind), laborCount: order.labor.length, ...supplierCounts(order) });
   const colorsPending = order.items.filter((i) => i.needsPaint && !i.color?.trim()).length;
 
   async function act(fn: () => Promise<{ ok: true } | { ok: false; error: string }>, okMsg?: string) {
@@ -144,6 +164,43 @@ export function OrderView({
           <p className="whitespace-pre-line text-foreground">{order.reviewNote}</p>
         </div>
       )}
+
+      {order.status === "en_revision" && canApprove && (
+        <div className="flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
+          <div>
+            <p className="text-sm font-medium text-foreground">{to("review_title")}</p>
+            <p className="text-xs text-muted-foreground">{to("review_hint")}</p>
+          </div>
+          <Field label={to("review_note")} error={returnError ?? undefined}>
+            <Textarea
+              rows={2}
+              value={returnNote}
+              onChange={(e) => {
+                setReturnNote(e.target.value);
+                setReturnError(null);
+              }}
+              placeholder={to("return_note_ph")}
+            />
+          </Field>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => {
+                if (!returnNote.trim()) return void setReturnError(to("err_return_note"));
+                void act(() => reviewOrderAction(order.id, false, returnNote), to("returned")).then((ok) => ok && setReturnNote(""));
+              }}
+            >
+              {to("return_fix")}
+            </Button>
+            <Button disabled={busy} onClick={() => void act(() => reviewOrderAction(order.id, true, ""), to("approved"))}>
+              {to("approve")}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {order.status === "aprobada" && <p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm font-medium text-foreground">{to("approved_note")}</p>}
 
       {editable ? (
         <div className={`rounded-lg border p-3 text-sm ${missing.length ? "border-border bg-muted/40" : "border-primary/30 bg-primary/5"}`}>
@@ -231,10 +288,93 @@ export function OrderView({
       {/* Documentos */}
       <FormSection icon={FileText} title={to("sec_docs")}>
         <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
-          {ORDER_FILE_KINDS.map((kind) => (
+          {REQUIRED_ORDER_FILES.map((kind) => (
             <DocRow key={kind} order={order} kind={kind} editable={editable} to={to} />
           ))}
         </ul>
+      </FormSection>
+
+      {/* Proveedores: cada uno con su cotización y el monto; ya aprobada, la fecha de entrega. */}
+      <FormSection
+        icon={Truck}
+        title={to("sec_suppliers")}
+        note={datesOpen ? to("sec_suppliers_note_dates") : to("sec_suppliers_note")}
+        action={
+          editable ? (
+            <Button size="sm" variant="outline" onClick={() => setSupplierEdit("new")}>
+              <Plus className="size-3.5" />
+              {to("add_supplier")}
+            </Button>
+          ) : undefined
+        }
+      >
+        {order.suppliers.length === 0 ? (
+          <EmptyState>{to("no_suppliers")}</EmptyState>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
+              {order.suppliers.map((s) => (
+                <DocRow
+                  key={s.id}
+                  order={order}
+                  kind="cotizacion_proveedor"
+                  supplierRowId={s.id}
+                  editable={editable}
+                  to={to}
+                  header={
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <p className="flex items-baseline justify-between gap-3 text-sm">
+                        <span className="min-w-0 truncate font-medium text-foreground">{s.supplierName}</span>
+                        <span className="shrink-0 tabular-nums font-medium text-foreground">{formatCents(s.amountCents)}</span>
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {s.supplies === "otro" && s.suppliesNote ? s.suppliesNote : to(`supply_${s.supplies}`)}
+                        {!order.files.some((f) => f.supplierRowId === s.id) && <span className="text-destructive"> · {to("quote_missing")}</span>}
+                      </p>
+                    </div>
+                  }
+                  extra={
+                    <>
+                      {editable && (
+                        <>
+                          <Button size="icon" variant="ghost" className="size-8 shrink-0 text-muted-foreground" aria-label={to("edit_supplier")} onClick={() => setSupplierEdit(s)}>
+                            <Pencil className="size-3.5" />
+                          </Button>
+                          <ConfirmButton
+                            iconOnly
+                            icon={X}
+                            label={to("remove_line")}
+                            confirmLabel={to("confirm_remove")}
+                            disabled={busy}
+                            className="shrink-0 text-muted-foreground"
+                            onConfirm={() => void act(() => removeOrderSupplierAction(s.id))}
+                          />
+                        </>
+                      )}
+                    </>
+                  }
+                  footer={
+                    datesOpen ? (
+                      <Field label={to("f_delivery")} className="max-w-56">
+                        <Input
+                          type="date"
+                          defaultValue={s.deliveryDate ?? ""}
+                          onBlur={(e) => {
+                            const v = e.target.value || null;
+                            if (v !== s.deliveryDate) void act(() => setSupplierDeliveryAction(s.id, v), to("delivery_saved"));
+                          }}
+                        />
+                      </Field>
+                    ) : null
+                  }
+                />
+              ))}
+            </ul>
+            <p className="text-right text-sm text-muted-foreground">
+              {to("suppliers_total")}: <span className="tabular-nums font-semibold text-foreground">{formatCents(order.suppliers.reduce((t, s) => t + s.amountCents, 0))}</span>
+            </p>
+          </div>
+        )}
       </FormSection>
 
       {/* Mano de obra */}
@@ -394,6 +534,7 @@ export function OrderView({
       <LaborDialog open={dialog === "labor"} order={order} rates={rates} onClose={() => setDialog(null)} />
       <HardwareDialog open={dialog === "hardware"} orderId={order.id} items={hardwareItems} onClose={() => setDialog(null)} />
       <MaterialDialog open={dialog === "materials"} orderId={order.id} onClose={() => setDialog(null)} />
+      <SupplierDialog open={supplierEdit !== null} orderId={order.id} current={supplierEdit === "new" ? null : supplierEdit} options={supplierOptions} onClose={() => setSupplierEdit(null)} />
     </div>
   );
 }
@@ -402,14 +543,36 @@ const typeLabel = (to: To, type: string) => (type === "ebanista" ? to("type_eban
 const faseLabel = (to: To, fase: string) => (fase === "armado" ? to("fase_armado") : fase === "instalacion" ? to("fase_instalacion") : fase);
 
 /** Un tipo de documento: sus archivos (abrir / quitar) y el botón para subir. */
-function DocRow({ order, kind, editable, to }: { order: ProductionOrder; kind: OrderFileKind; editable: boolean; to: To }) {
+function DocRow({
+  order,
+  kind,
+  editable,
+  to,
+  supplierRowId = null,
+  header,
+  extra,
+  footer,
+}: {
+  order: ProductionOrder;
+  kind: OrderFileKind;
+  editable: boolean;
+  to: To;
+  /** La cotización de un proveedor: sus archivos van con su fila. */
+  supplierRowId?: string | null;
+  /** En lugar del nombre del documento (la fila del proveedor). */
+  header?: React.ReactNode;
+  /** Botones al final de la fila (cambiar / quitar el proveedor). */
+  extra?: React.ReactNode;
+  /** Debajo de los archivos (la fecha de entrega). */
+  footer?: React.ReactNode;
+}) {
   const refresh = React.useContext(OrderRefresh);
   const [picking, setPicking] = React.useState(false);
 
   async function link(driveFileId: string) {
     setPicking(false);
     setUploading(true);
-    const res = await linkOrderFileAction(order.id, kind, driveFileId);
+    const res = await linkOrderFileAction(order.id, kind, driveFileId, supplierRowId);
     setUploading(false);
     if (!res.ok) return void toast.error(res.error);
     toast.success(to("linked"));
@@ -417,7 +580,7 @@ function DocRow({ order, kind, editable, to }: { order: ProductionOrder; kind: O
   }
   const ref = React.useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = React.useState(false);
-  const files = order.files.filter((f) => f.kind === kind);
+  const files = order.files.filter((f) => f.kind === kind && (f.supplierRowId ?? null) === supplierRowId);
   const required = REQUIRED_ORDER_FILES.includes(kind);
 
   async function upload(picked: File[]) {
@@ -436,7 +599,7 @@ function DocRow({ order, kind, editable, to }: { order: ProductionOrder; kind: O
         if (!res.ok) throw new Error(String(res.status));
         const json = (await res.json().catch(() => null)) as { id?: string } | null;
         if (!json?.id) throw new Error("Drive no devolvió el archivo");
-        done.push({ driveFileId: json.id, name: file.name, mimeType: file.type || null, sizeBytes: file.size, kind });
+        done.push({ driveFileId: json.id, name: file.name, mimeType: file.type || null, sizeBytes: file.size, kind, supplierRowId });
       } catch (err) {
         toast.error(to("upload_failed", { name: file.name, error: err instanceof Error ? err.message : "Error" }), { duration: 8000 });
       }
@@ -461,10 +624,12 @@ function DocRow({ order, kind, editable, to }: { order: ProductionOrder; kind: O
   return (
     <li className="flex flex-col gap-1.5 px-3 py-2.5">
       <div className="flex items-center gap-2">
-        <p className="min-w-0 flex-1 text-sm font-medium text-foreground">
-          {to(`doc_${kind}`)}
-          {required && <span className="text-destructive"> *</span>}
-        </p>
+        {header ?? (
+          <p className="min-w-0 flex-1 text-sm font-medium text-foreground">
+            {to(`doc_${kind}`)}
+            {required && <span className="text-destructive"> *</span>}
+          </p>
+        )}
         {editable && (
           <>
             <input
@@ -489,6 +654,7 @@ function DocRow({ order, kind, editable, to }: { order: ProductionOrder; kind: O
             <DrivePicker projectId={order.projectId} open={picking} onPick={(f) => void link(f.id)} onClose={() => setPicking(false)} />
           </>
         )}
+        {extra}
       </div>
       {files.map((f) => (
         <div key={f.id} className="flex items-center gap-2 text-sm">
@@ -501,6 +667,7 @@ function DocRow({ order, kind, editable, to }: { order: ProductionOrder; kind: O
           )}
         </div>
       ))}
+      {footer}
     </li>
   );
 }
@@ -970,5 +1137,150 @@ function MaterialDialog({ open, orderId, onClose }: { open: boolean; orderId: st
       </DialogContent>
       {dialog}
     </Dialog>
+  );
+}
+
+/** Agregar o cambiar un proveedor de la orden: del Directorio, qué provee y el monto. La cotización se sube en su fila. */
+function SupplierDialog({
+  open,
+  orderId,
+  current,
+  options,
+  onClose,
+}: {
+  open: boolean;
+  orderId: string;
+  current: OrderSupplier | null;
+  options: SupplierOption[];
+  onClose: () => void;
+}) {
+  const refresh = React.useContext(OrderRefresh);
+  const { to } = useTo();
+  const [supplierId, setSupplierId] = React.useState("");
+  const [supplies, setSupplies] = React.useState<SupplyKind>("corte_canteo");
+  const [note, setNote] = React.useState("");
+  const [amount, setAmount] = React.useState("");
+  const [saving, setSaving] = React.useState(false);
+  const { error, validate, clear, reset } = useFormErrors<"supplier" | "note" | "amount">();
+
+  /* eslint-disable react-hooks/set-state-in-effect -- llena al abrir. */
+  React.useEffect(() => {
+    if (!open) return;
+    setSupplierId(current?.supplierId ?? "");
+    setSupplies(current?.supplies ?? "corte_canteo");
+    setNote(current?.suppliesNote ?? "");
+    setAmount(current ? (current.amountCents / 100).toFixed(2) : "");
+    reset();
+  }, [open, current, reset]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  const changed = current
+    ? supplierId !== current.supplierId || supplies !== current.supplies || note !== (current.suppliesNote ?? "") || amount !== (current.amountCents / 100).toFixed(2)
+    : !!supplierId || !!note.trim() || !!amount;
+  const { requestClose, dialog } = useDiscardGuard(() => changed, onClose);
+  const cents = Math.round(Number(amount.replace(/[$,\s]/g, "")) * 100);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (
+      !validate([
+        ["supplier", !supplierId, to("err_supplier")],
+        ["note", supplies === "otro" && !note.trim(), to("err_supplies_note")],
+        ["amount", !(cents > 0), to("err_amount")],
+      ])
+    )
+      return;
+    setSaving(true);
+    const input = { supplierId, supplies, suppliesNote: note, amountCents: cents };
+    const res = current ? await updateOrderSupplierAction(current.id, input) : await addOrderSupplierAction(orderId, input);
+    setSaving(false);
+    if (!res.ok) return void toast.error(res.error);
+    toast.success(current ? to("supplier_saved") : to("supplier_saved_upload"));
+    refresh();
+    onClose();
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && !saving && void requestClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{current ? to("edit_supplier") : to("add_supplier")}</DialogTitle>
+        </DialogHeader>
+        <form className="flex flex-col gap-4" onSubmit={onSubmit}>
+          <Field label={to("f_supplier")} required error={error("supplier")}>
+            <SupplierSelect
+              value={supplierId}
+              onChange={(v) => {
+                setSupplierId(v);
+                clear("supplier");
+              }}
+              options={options}
+              placeholder={to("f_supplier_ph")}
+            />
+          </Field>
+          <Field label={to("f_supplies")} required>
+            <SegmentedFilter
+              fill
+              value={supplies}
+              onChange={(v) => {
+                setSupplies(v);
+                clear("note");
+              }}
+              options={SUPPLY_KINDS.map((k) => ({ value: k, label: to(`supply_${k}`) }))}
+            />
+          </Field>
+          {supplies === "otro" && (
+            <Field label={to("f_supplies_note")} required error={error("note")}>
+              <Input
+                value={note}
+                onChange={(e) => {
+                  setNote(e.target.value);
+                  clear("note");
+                }}
+                placeholder={to("f_supplies_note_ph")}
+              />
+            </Field>
+          )}
+          <Field label={to("f_amount")} required error={error("amount")}>
+            <Input
+              inputMode="decimal"
+              value={amount}
+              onChange={(e) => {
+                setAmount(e.target.value);
+                clear("amount");
+              }}
+              placeholder="0.00"
+            />
+          </Field>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" disabled={saving} onClick={() => void requestClose()}>
+              {to("cancel")}
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? to("saving") : to("save")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+      {dialog}
+    </Dialog>
+  );
+}
+
+function SupplierSelect({ value, onChange, options, placeholder }: { value: string; onChange: (v: string) => void; options: SupplierOption[]; placeholder: string }) {
+  const field = useField();
+  return (
+    <Select value={value || undefined} onValueChange={onChange}>
+      <SelectTrigger id={field?.id} aria-invalid={field?.invalid || undefined} className="w-full">
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => (
+          <SelectItem key={o.id} value={o.id}>
+            {o.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 
 import { requireAnyModule } from "@/lib/auth/dal";
+import { hasModule } from "@/lib/auth/modules";
 import { getProjectItems } from "@/services/diseno";
-import { getColorOptions, getHardwareItemOptions, getLaborRateOptions, getOrder, getOrderSummaries } from "@/services/produccion";
+import { getColorOptions, getHardwareItemOptions, getLaborRateOptions, getOrder, getOrderSummaries, getSupplierOptions } from "@/services/produccion";
 import { OrderView } from "./order-view";
 
 // La orden de producción: se arma por partes (ítems y color, documentos, mano de obra, herrajes, reserva) y
@@ -10,18 +11,29 @@ import { OrderView } from "./order-view";
 export const dynamic = "force-dynamic";
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAnyModule("diseno", "proyectos", "contratistas");
+  const profile = await requireAnyModule("diseno", "proyectos", "contratistas");
   const { id } = await params;
   const order = await getOrder(id);
   if (!order) notFound();
-  const [rates, hardware, colors, items, orders] = await Promise.all([
+  const [rates, hardware, colors, items, orders, supplierOptions] = await Promise.all([
     getLaborRateOptions().catch(() => []),
     getHardwareItemOptions().catch(() => []),
     getColorOptions(order.projectId).catch(() => []),
     getProjectItems(order.projectId).catch(() => []),
     getOrderSummaries({ projectId: order.projectId }).catch(() => []),
+    getSupplierOptions().catch(() => []),
   ]);
   const taken = new Set(orders.flatMap((o) => o.itemIds));
   const freeItems = items.filter((i) => i.stage === "aprobado" && !taken.has(i.id));
-  return <OrderView order={order} rates={rates} hardwareItems={hardware} colors={colors} freeItems={freeItems} />;
+  return (
+    <OrderView
+      order={order}
+      rates={rates}
+      hardwareItems={hardware}
+      colors={colors}
+      freeItems={freeItems}
+      supplierOptions={supplierOptions}
+      canApprove={hasModule(profile, "diseno_aprobar")}
+    />
+  );
 }

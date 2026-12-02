@@ -111,7 +111,7 @@ export function ProjectItems({
           ) : (
             <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
               {orders.map((o) => {
-                const missing = orderMissing({ itemCount: o.itemIds.length, fileKinds: o.fileKinds, laborCount: o.laborCount });
+                const missing = orderMissing({ itemCount: o.itemIds.length, fileKinds: o.fileKinds, laborCount: o.laborCount, supplierCount: o.supplierCount, suppliersWithoutQuote: o.suppliersWithoutQuote });
                 const showMissing = (o.status === "borrador" || o.status === "por_corregir") && missing.length > 0;
                 return (
                   <li key={o.id}>

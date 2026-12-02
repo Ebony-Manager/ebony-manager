@@ -3740,9 +3740,9 @@ export type Database = {
         Relationships: []
       }
       production_orders: {
-        Row: { id: string; project_id: string; number: number; status: string; status_since: string; review_note: string | null; notes: string | null; sent_at: string | null; created_by: string | null; created_at: string; updated_at: string }
-        Insert: { id?: string; project_id: string; number?: number; status?: string; status_since?: string; review_note?: string | null; notes?: string | null; sent_at?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
-        Update: { id?: string; project_id?: string; number?: number; status?: string; status_since?: string; review_note?: string | null; notes?: string | null; sent_at?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
+        Row: { id: string; project_id: string; number: number; status: string; status_since: string; review_note: string | null; notes: string | null; sent_at: string | null; created_by: string | null; created_at: string; updated_at: string; reviewed_by: string | null; reviewed_at: string | null }
+        Insert: { id?: string; project_id: string; number?: number; status?: string; status_since?: string; review_note?: string | null; notes?: string | null; sent_at?: string | null; created_by?: string | null; created_at?: string; updated_at?: string; reviewed_by?: string | null; reviewed_at?: string | null }
+        Update: { id?: string; project_id?: string; number?: number; status?: string; status_since?: string; review_note?: string | null; notes?: string | null; sent_at?: string | null; created_by?: string | null; created_at?: string; updated_at?: string; reviewed_by?: string | null; reviewed_at?: string | null }
         Relationships: [{ foreignKeyName: "production_orders_project_id_fkey"; columns: ["project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] }]
       }
       production_order_items: {
@@ -3752,10 +3752,19 @@ export type Database = {
         Relationships: [{ foreignKeyName: "production_order_items_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "production_orders"; referencedColumns: ["id"] }, { foreignKeyName: "production_order_items_item_id_fkey"; columns: ["item_id"]; isOneToOne: true; referencedRelation: "project_items"; referencedColumns: ["id"] }]
       }
       production_order_files: {
-        Row: { id: string; order_id: string; kind: string; linked: boolean; drive_file_id: string; name: string; mime_type: string | null; size_bytes: number | null; created_by: string | null; created_at: string }
-        Insert: { id?: string; order_id: string; kind: string; linked?: boolean; drive_file_id: string; name: string; mime_type?: string | null; size_bytes?: number | null; created_by?: string | null; created_at?: string }
-        Update: { id?: string; order_id?: string; kind?: string; linked?: boolean; drive_file_id?: string; name?: string; mime_type?: string | null; size_bytes?: number | null; created_by?: string | null; created_at?: string }
+        Row: { id: string; order_id: string; kind: string; linked: boolean; drive_file_id: string; name: string; mime_type: string | null; size_bytes: number | null; created_by: string | null; created_at: string; supplier_row_id: string | null }
+        Insert: { id?: string; order_id: string; kind: string; linked?: boolean; drive_file_id: string; name: string; mime_type?: string | null; size_bytes?: number | null; created_by?: string | null; created_at?: string; supplier_row_id?: string | null }
+        Update: { id?: string; order_id?: string; kind?: string; linked?: boolean; drive_file_id?: string; name?: string; mime_type?: string | null; size_bytes?: number | null; created_by?: string | null; created_at?: string; supplier_row_id?: string | null }
         Relationships: [{ foreignKeyName: "production_order_files_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "production_orders"; referencedColumns: ["id"] }]
+      }
+      production_order_suppliers: {
+        Row: { id: string; order_id: string; supplier_id: string; supplies: string; supplies_note: string | null; amount_cents: number; delivery_date: string | null; created_by: string | null; created_at: string }
+        Insert: { id?: string; order_id: string; supplier_id: string; supplies: string; supplies_note?: string | null; amount_cents: number; delivery_date?: string | null; created_by?: string | null; created_at?: string }
+        Update: { id?: string; order_id?: string; supplier_id?: string; supplies?: string; supplies_note?: string | null; amount_cents?: number; delivery_date?: string | null; created_by?: string | null; created_at?: string }
+        Relationships: [
+          { foreignKeyName: "production_order_suppliers_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "production_orders"; referencedColumns: ["id"] },
+          { foreignKeyName: "production_order_suppliers_supplier_id_fkey"; columns: ["supplier_id"]; isOneToOne: false; referencedRelation: "suppliers"; referencedColumns: ["id"] },
+        ]
       }
       production_order_labor: {
         Row: { id: string; order_id: string; item_id: string | null; rate_id: string | null; contractor_type: string; fase: string | null; unidad: string; description: string; quantity: number; unit_price_cents: number; created_at: string }
@@ -3964,6 +3973,10 @@ export type Database = {
       project_designers_list: {
         Args: { p_project: string }
         Returns: { employee_id: string; name: string; position: string | null; active: boolean; has_access: boolean }[]
+      }
+      production_supplier_options: {
+        Args: Record<string, never>
+        Returns: { id: string; name: string; kind: string }[]
       }
       project_designer_names: {
         Args: Record<string, never>

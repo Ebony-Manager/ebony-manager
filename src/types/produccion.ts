@@ -2,15 +2,35 @@ import type { ItemColorEntry } from "@/types/diseno";
 /** Orden de producción (ver el documento del flujo y la migración 20261124120000_orden_produccion.sql). */
 
 export type OrderStatus = "borrador" | "en_revision" | "por_corregir" | "aprobada" | "pedida" | "en_taller" | "cancelada";
-/** Las etapas en las que la orden todavía está en Diseño (se arma o se revisa). */
-export const DESIGN_ORDER_STATUSES: readonly OrderStatus[] = ["borrador", "en_revision", "por_corregir"];
+/** Las etapas en las que la orden todavía está en Diseño (se arma, se revisa o, aprobada, espera las fechas de entrega). */
+export const DESIGN_ORDER_STATUSES: readonly OrderStatus[] = ["borrador", "en_revision", "por_corregir", "aprobada"];
 /** Las que se pueden editar (la diseñadora la arma o la corrige). */
 export const EDITABLE_ORDER_STATUSES: readonly OrderStatus[] = ["borrador", "por_corregir"];
 
 export type OrderFileKind = "hoja_ruta" | "despiece" | "optimizacion" | "cotizacion_proveedor";
-/** Los documentos que la orden necesita para enviarse. */
-export const REQUIRED_ORDER_FILES: readonly OrderFileKind[] = ["hoja_ruta", "despiece", "optimizacion", "cotizacion_proveedor"];
-export const ORDER_FILE_KINDS: readonly OrderFileKind[] = REQUIRED_ORDER_FILES;
+/** Los documentos sueltos que la orden necesita para enviarse (las cotizaciones van con cada proveedor). */
+export const REQUIRED_ORDER_FILES: readonly OrderFileKind[] = ["hoja_ruta", "despiece", "optimizacion"];
+export const ORDER_FILE_KINDS: readonly OrderFileKind[] = [...REQUIRED_ORDER_FILES, "cotizacion_proveedor"];
+
+/** Qué provee un proveedor de la orden. */
+export type SupplyKind = "corte_canteo" | "herrajes" | "vidrio" | "otro";
+export const SUPPLY_KINDS: readonly SupplyKind[] = ["corte_canteo", "herrajes", "vidrio", "otro"];
+
+/** Un proveedor de la orden: del Directorio, con el monto de su cotización y (ya aprobada) la fecha de entrega al taller. */
+export interface OrderSupplier {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  supplies: SupplyKind;
+  suppliesNote: string | null;
+  amountCents: number;
+  deliveryDate: string | null;
+}
+
+export interface SupplierOption {
+  id: string;
+  name: string;
+}
 
 export interface OrderFile {
   id: string;
@@ -20,6 +40,8 @@ export interface OrderFile {
   mimeType: string | null;
   sizeBytes: number | null;
   createdAt: string;
+  /** La cotización de un proveedor de la orden (kind «cotizacion_proveedor»). */
+  supplierRowId: string | null;
 }
 
 export interface OrderItem {
@@ -83,6 +105,7 @@ export interface ProductionOrder {
   labor: LaborLine[];
   hardware: HardwareLine[];
   materials: MaterialLine[];
+  suppliers: OrderSupplier[];
 }
 
 /** Resumen para el tablero y la ficha del proyecto. */
@@ -96,6 +119,9 @@ export interface OrderSummary {
   itemIds: string[];
   fileKinds: OrderFileKind[];
   laborCount: number;
+  /** Proveedores y cuántos todavía sin su cotización (para saber qué falta). */
+  supplierCount: number;
+  suppliersWithoutQuote: number;
   colorsPending: number;
   designers: string[];
 }

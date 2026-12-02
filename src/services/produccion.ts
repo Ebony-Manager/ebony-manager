@@ -14,9 +14,13 @@ import type {
   OrderItem,
   OrderStatus,
   OrderSummary,
+  OrderSupplier,
   ProductionOrder,
+  SupplierOption,
+  SupplyKind,
 } from "@/types/produccion";
 import { DESIGN_ORDER_STATUSES } from "@/types/produccion";
+import { supplierCounts } from "@/lib/produccion/missing";
 
 /**
  * Orden de producción · armarla y enviarla a revisión. Permiso Diseño, Proyectos o Contratistas (la RLS lo
@@ -30,7 +34,7 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
   const { data: o, error } = await supabase.from("production_orders").select("*, projects(name)").eq("id", id).maybeSingle();
   if (error) throw new Error(error.message);
   if (!o) return null;
-  const [items, files, labor, hardware, materials] = await Promise.all([
+  const [items, files, labor, hardware, materials, suppliers] = await Promise.all([
     supabase
       .from("production_order_items")
       .select("item_id, color, sort_order, project_items(area, name, kind, sort_order, needs_paint, project_item_colors(id, sort_order, location, name, code, family, sample_id, created_at, hex), project_item_files(kind, drive_file_id, name, round, created_at))")
@@ -39,8 +43,11 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
     supabase.from("production_order_labor").select("*").eq("order_id", id).order("created_at"),
     supabase.from("production_order_hardware").select("*").eq("order_id", id).order("created_at"),
     supabase.from("production_order_materials").select("*").eq("order_id", id).order("created_at"),
+    supabase.from("production_order_suppliers").select("*").eq("order_id", id).order("created_at"),
   ]);
-  for (const r of [items, files, labor, hardware, materials]) if (r.error) throw new Error(r.error.message);
+  for (const r of [items, files, labor, hardware, materials, suppliers]) if (r.error) throw new Error(r.error.message);
+  // Los nombres del Directorio (por la función, así no hace falta el permiso del Directorio).
+  const supplierNames = new Map((await getSupplierOptions().catch(() => [])).map((s) => [s.id, s.name]));
 
   type ItemJoin = {
     item_id: string;
@@ -91,7 +98,16 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
     createdAt: o.created_at,
     items: orderItems,
     files: (files.data ?? []).map(
-      (f): OrderFile => ({ id: f.id, kind: f.kind as OrderFileKind, driveFileId: f.drive_file_id, name: f.name, mimeType: f.mime_type, sizeBytes: f.size_bytes, createdAt: f.created_at }),
+      (f): OrderFile => ({
+        id: f.id,
+        kind: f.kind as OrderFileKind,
+        driveFileId: f.drive_file_id,
+        name: f.name,
+        mimeType: f.mime_type,
+        sizeBytes: f.size_bytes,
+        createdAt: f.created_at,
+        supplierRowId: f.supplier_row_id,
+      }),
     ),
     labor: (labor.data ?? []).map(
       (l): LaborLine => ({
@@ -118,6 +134,17 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
       }),
     ),
     materials: (materials.data ?? []).map((m): MaterialLine => ({ id: m.id, material: m.material, quantity: num(m.quantity), unit: m.unit, notes: m.notes })),
+    suppliers: (suppliers.data ?? []).map(
+      (s): OrderSupplier => ({
+        id: s.id,
+        supplierId: s.supplier_id,
+        supplierName: supplierNames.get(s.supplier_id) ?? "—",
+        supplies: s.supplies as SupplyKind,
+        suppliesNote: s.supplies_note,
+        amountCents: s.amount_cents,
+        deliveryDate: s.delivery_date,
+      }),
+    ),
   };
 }
 
@@ -126,7 +153,7 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
   const supabase = await createClient();
   let q = supabase
     .from("production_orders")
-    .select("id, project_id, number, status, status_since, projects!inner(name, status), production_order_items(item_id, color, project_items(needs_paint)), production_order_files(kind), production_order_labor(id)")
+    .select("id, project_id, number, status, status_since, projects!inner(name, status), production_order_items(item_id, color, project_items(needs_paint)), production_order_files(kind, supplier_row_id), production_order_labor(id), production_order_suppliers(id)")
     .order("status_since");
   if (filter.projectId) q = q.eq("project_id", filter.projectId);
   else q = q.eq("projects.status", "ACTIVE");
@@ -142,8 +169,9 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
     status_since: string;
     projects: { name: string };
     production_order_items: { item_id: string; color: string | null; project_items: { needs_paint: boolean | null } | null }[];
-    production_order_files: { kind: string }[];
+    production_order_files: { kind: string; supplier_row_id: string | null }[];
     production_order_labor: { id: string }[];
+    production_order_suppliers: { id: string }[];
   };
   return ((data ?? []) as unknown as Row[]).map((r) => ({
     id: r.id,
@@ -155,6 +183,7 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
     itemIds: r.production_order_items.map((i) => i.item_id),
     fileKinds: r.production_order_files.map((f) => f.kind as OrderFileKind),
     laborCount: r.production_order_labor.length,
+    ...supplierCounts({ suppliers: r.production_order_suppliers, files: r.production_order_files.map((f) => ({ supplierRowId: f.supplier_row_id })) }),
     // Solo cuenta lo que lleva pintura: a lo que no se pinta no se le pide color.
     colorsPending: r.production_order_items.filter((i) => (i.project_items?.needs_paint ?? true) && !i.color?.trim()).length,
     designers: designers.get(r.project_id) ?? [],
@@ -212,11 +241,23 @@ export async function deleteOrder(id: string): Promise<string[]> {
   return (data ?? []).filter((f) => !f.linked).map((f) => f.drive_file_id);
 }
 
-export async function addOrderFiles(orderId: string, files: { kind: OrderFileKind; driveFileId: string; name: string; mimeType: string | null; sizeBytes: number | null; linked?: boolean }[]) {
+export async function addOrderFiles(
+  orderId: string,
+  files: { kind: OrderFileKind; driveFileId: string; name: string; mimeType: string | null; sizeBytes: number | null; linked?: boolean; supplierRowId?: string | null }[],
+) {
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("production_order_files")
-    .insert(files.map((f) => ({ order_id: orderId, kind: f.kind, drive_file_id: f.driveFileId, name: f.name, mime_type: f.mimeType, size_bytes: f.sizeBytes, linked: !!f.linked })));
+  const { error } = await supabase.from("production_order_files").insert(
+    files.map((f) => ({
+      order_id: orderId,
+      kind: f.kind,
+      drive_file_id: f.driveFileId,
+      name: f.name,
+      mime_type: f.mimeType,
+      size_bytes: f.sizeBytes,
+      linked: !!f.linked,
+      supplier_row_id: f.supplierRowId ?? null,
+    })),
+  );
   if (error) throw new Error(error.message);
 }
 
@@ -264,7 +305,7 @@ export async function addMaterialLine(orderId: string, line: Omit<MaterialLine, 
   if (error) throw new Error(error.message);
 }
 
-export type OrderLineTable = "production_order_labor" | "production_order_hardware" | "production_order_materials";
+export type OrderLineTable = "production_order_labor" | "production_order_hardware" | "production_order_materials" | "production_order_suppliers";
 
 export async function removeOrderLine(table: OrderLineTable, id: string): Promise<void> {
   const supabase = await createClient();
@@ -298,4 +339,55 @@ export async function getColorOptions(projectId: string): Promise<ColorOption[]>
   const { data, error } = await supabase.rpc("color_options", { p_project: projectId });
   if (error) throw new Error(error.message);
   return (data ?? []).map((r) => ({ label: r.label, fromProject: r.from_project }));
+}
+
+// ── Proveedores de la orden ──
+
+/** Los proveedores del Directorio para escoger (activos). */
+export async function getSupplierOptions(): Promise<SupplierOption[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("production_supplier_options");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((s) => ({ id: s.id, name: s.name }));
+}
+
+export async function addOrderSupplier(
+  orderId: string,
+  input: { supplierId: string; supplies: SupplyKind; suppliesNote: string | null; amountCents: number },
+): Promise<string> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("production_order_suppliers")
+    .insert({ order_id: orderId, supplier_id: input.supplierId, supplies: input.supplies, supplies_note: input.suppliesNote, amount_cents: input.amountCents })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  return data.id;
+}
+
+export async function updateOrderSupplier(
+  id: string,
+  patch: Partial<{ supplierId: string; supplies: SupplyKind; suppliesNote: string | null; amountCents: number; deliveryDate: string | null }>,
+): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("production_order_suppliers")
+    .update({
+      ...(patch.supplierId !== undefined ? { supplier_id: patch.supplierId } : {}),
+      ...(patch.supplies !== undefined ? { supplies: patch.supplies } : {}),
+      ...(patch.suppliesNote !== undefined ? { supplies_note: patch.suppliesNote } : {}),
+      ...(patch.amountCents !== undefined ? { amount_cents: patch.amountCents } : {}),
+      ...(patch.deliveryDate !== undefined ? { delivery_date: patch.deliveryDate } : {}),
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+/** Quita un proveedor y devuelve los archivos de Drive de su cotización (los subidos, para la papelera). */
+export async function removeOrderSupplier(id: string): Promise<string[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("production_order_files").select("drive_file_id, linked").eq("supplier_row_id", id);
+  const { error } = await supabase.from("production_order_suppliers").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  return (data ?? []).filter((f) => !f.linked).map((f) => f.drive_file_id);
 }

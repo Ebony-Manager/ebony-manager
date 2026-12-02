@@ -43,6 +43,7 @@ export const MODULE_LABELS: Record<AppModule, { label: Entry; hint: Entry; icon:
   directorio: { label: strings.usuarios.mod_directorio, hint: strings.usuarios.mod_directorio_hint, icon: BookUser },
   inspecciones: { label: strings.usuarios.mod_inspecciones, hint: strings.usuarios.mod_inspecciones_hint, icon: ClipboardCheck },
   diseno: { label: strings.usuarios.mod_diseno, hint: strings.usuarios.mod_diseno_hint, icon: ICON.designer },
+  diseno_aprobar: { label: strings.usuarios.mod_diseno_aprobar, hint: strings.usuarios.mod_diseno_aprobar_hint, icon: FileCheck },
   taller: { label: strings.usuarios.mod_taller, hint: strings.usuarios.mod_taller_hint, icon: ICON.taller },
   accesos: { label: strings.usuarios.mod_accesos, hint: strings.usuarios.mod_accesos_hint, icon: Zap },
   form_autorizaciones: { label: strings.usuarios.mod_form_autorizaciones, hint: strings.usuarios.mod_form_autorizaciones_hint, icon: FileCheck },

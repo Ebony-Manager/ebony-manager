@@ -224,7 +224,7 @@ export function DesignBoard({
 
   const orderCard = (o: OrderSummary) => {
     const late = orderLate(o);
-    const missing = orderMissing({ itemCount: o.itemIds.length, fileKinds: o.fileKinds, laborCount: o.laborCount });
+    const missing = orderMissing({ itemCount: o.itemIds.length, fileKinds: o.fileKinds, laborCount: o.laborCount, supplierCount: o.supplierCount, suppliersWithoutQuote: o.suppliersWithoutQuote });
     const editing = o.status !== "en_revision";
     return (
       <li key={o.id}>
