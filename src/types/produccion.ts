@@ -7,10 +7,10 @@ export const DESIGN_ORDER_STATUSES: readonly OrderStatus[] = ["borrador", "en_re
 /** Las que se pueden editar (la diseñadora la arma o la corrige). */
 export const EDITABLE_ORDER_STATUSES: readonly OrderStatus[] = ["borrador", "por_corregir"];
 
-export type OrderFileKind = "hoja_ruta" | "despiece" | "optimizacion" | "cotizacion_proveedor" | "electricidad";
-/** Los documentos que la orden necesita para enviarse (la hoja de electricidad solo si aplica). */
+export type OrderFileKind = "hoja_ruta" | "despiece" | "optimizacion" | "cotizacion_proveedor";
+/** Los documentos que la orden necesita para enviarse. */
 export const REQUIRED_ORDER_FILES: readonly OrderFileKind[] = ["hoja_ruta", "despiece", "optimizacion", "cotizacion_proveedor"];
-export const ORDER_FILE_KINDS: readonly OrderFileKind[] = [...REQUIRED_ORDER_FILES, "electricidad"];
+export const ORDER_FILE_KINDS: readonly OrderFileKind[] = REQUIRED_ORDER_FILES;
 
 export interface OrderFile {
   id: string;

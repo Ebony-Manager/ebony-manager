@@ -464,7 +464,6 @@ function DocRow({ order, kind, editable, to }: { order: ProductionOrder; kind: O
         <p className="min-w-0 flex-1 text-sm font-medium text-foreground">
           {to(`doc_${kind}`)}
           {required && <span className="text-destructive"> *</span>}
-          {kind === "electricidad" && <span className="block text-xs font-normal text-muted-foreground">{to("doc_electricidad_hint")}</span>}
         </p>
         {editable && (
           <>

@@ -5,7 +5,7 @@ describe("orderMissing", () => {
   it("pide ítems, los 4 documentos y la mano de obra", () => {
     expect(orderMissing({ itemCount: 0, fileKinds: [], laborCount: 0 })).toEqual(["items", "hoja_ruta", "despiece", "optimizacion", "cotizacion_proveedor", "mano_obra"]);
   });
-  it("no pide la hoja de electricidad", () => {
+  it("con los 4 documentos, ítems y mano de obra no falta nada", () => {
     expect(orderMissing({ itemCount: 2, fileKinds: ["hoja_ruta", "despiece", "optimizacion", "cotizacion_proveedor"], laborCount: 3 })).toEqual([]);
   });
   it("con varios archivos del mismo tipo cuenta uno", () => {
