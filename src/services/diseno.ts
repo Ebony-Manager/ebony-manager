@@ -1,4 +1,5 @@
 import "server-only";
+import { paintedFromText } from "@/lib/diseno/text";
 
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
@@ -152,7 +153,18 @@ export async function createItems(projectId: string, items: ItemInput[]): Promis
   let next = (last?.sort_order ?? 0) + 1;
   const { error } = await supabase
     .from("project_items")
-    .insert(items.map((i) => ({ project_id: projectId, area: i.area.trim(), name: i.name.trim(), kind: i.kind.trim(), sort_order: next++, ...(i.designerId ? { designer_id: i.designerId } : {}) })));
+    .insert(
+      items.map((i) => ({
+        project_id: projectId,
+        area: i.area.trim(),
+        name: i.name.trim(),
+        kind: i.kind.trim(),
+        sort_order: next++,
+        // Hecho a mano (sin cotización): lleva pintura solo si el nombre lo dice; la diseñadora lo corrige en la ficha.
+        needs_paint: paintedFromText(i.name, i.kind),
+        ...(i.designerId ? { designer_id: i.designerId } : {}),
+      })),
+    );
   if (error) throw new Error(error.message);
 }
 

@@ -15,3 +15,11 @@ export function tidyCase(raw: string): string {
     .join(" ");
   return out.charAt(0).toLocaleUpperCase("es") + out.slice(1);
 }
+
+/**
+ * ¿Lleva pintura, según lo que dice su texto? La misma regla que la base usa con la cotización: poliuretano, laca,
+ * lacado, pintado o pintura → sí; lo demás (melamina, vidrio…) → no. Para los ítems hechos a mano.
+ */
+export function paintedFromText(...texts: (string | null | undefined)[]): boolean {
+  return /(poliuretano|lacad|\blaca\b|pintad|pintura)/i.test(texts.filter(Boolean).join(" "));
+}
