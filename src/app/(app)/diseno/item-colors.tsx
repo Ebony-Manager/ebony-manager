@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { BadgeCheck, Pencil, Plus } from "lucide-react";
+import { BadgeCheck, PaintBucket, Pencil, Plus } from "lucide-react";
 
 import type { ItemColor, ItemColorEntry } from "@/types/diseno";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ export function ItemColors({
   fallback,
   disabled,
   onChanged,
+  compact,
 }: {
   projectId: string;
   itemId: string;
@@ -34,6 +35,8 @@ export function ItemColors({
   fallback?: string | null;
   disabled?: boolean;
   onChanged?: () => void;
+  /** En una fila de cajitas (la ficha del ítem): cada color como cajita y, sin color, «Falta el color» en naranja. */
+  compact?: boolean;
 }) {
   const { td } = useTd();
   // null = cerrado; "new" = agregar; un color = cambiarlo.
@@ -56,6 +59,55 @@ export function ItemColors({
     setEditing(null);
     onChanged?.();
   }
+
+  const picker = (
+    <ColorPicker
+      open={editing !== null}
+      title={itemName}
+      projectId={projectId}
+      current={current}
+      onClose={() => setEditing(null)}
+      onPick={save}
+      onRemove={current ? remove : undefined}
+    />
+  );
+
+  if (compact)
+    return (
+      <>
+        {colors.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            disabled={disabled}
+            onClick={() => setEditing(c)}
+            title={td("color_change")}
+            className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/40"
+          >
+            <ColorSwatch hex={c.hex} className="size-3.5" />
+            <span className="truncate">
+              {c.location && <span className="font-normal text-muted-foreground">{c.location}: </span>}
+              {colorLabel(c)}
+            </span>
+            {c.sampleId && <BadgeCheck className="size-3.5 shrink-0 text-success" aria-label={td("color_from_approved")} />}
+          </button>
+        ))}
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => setEditing("new")}
+          className={
+            colors.length === 0
+              ? "inline-flex items-center gap-1.5 rounded-md border border-warning/50 bg-warning/10 px-2.5 py-1 text-xs font-medium text-warning transition-colors hover:bg-warning/20"
+              : "inline-flex items-center gap-1 rounded-md border border-dashed border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/40"
+          }
+        >
+          {colors.length === 0 ? <PaintBucket className="size-3.5" /> : <Plus className="size-3.5" />}
+          {colors.length === 0 ? td("color_missing") : td("color_short")}
+        </button>
+        {picker}
+      </>
+    );
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
@@ -88,15 +140,7 @@ export function ItemColors({
         <Plus />
         {colors.length === 0 ? td("color_add") : td("color_add_more")}
       </Button>
-      <ColorPicker
-        open={editing !== null}
-        title={itemName}
-        projectId={projectId}
-        current={current}
-        onClose={() => setEditing(null)}
-        onPick={save}
-        onRemove={current ? remove : undefined}
-      />
+      {picker}
     </div>
   );
 }

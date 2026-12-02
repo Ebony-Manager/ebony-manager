@@ -19,7 +19,7 @@ import type { OrderStatus, OrderSummary } from "@/types/produccion";
 import type { ProjectItem } from "@/types/diseno";
 import { createOrderAction } from "./actions";
 import { orderPath } from "./paths";
-import { Circle, CircleCheck, ListChecks, Truck } from "lucide-react";
+import { Circle, CircleCheck, ListChecks, PaintBucket, Truck } from "lucide-react";
 
 export type To = (k: keyof typeof strings.orden, vars?: Record<string, string | number>) => string;
 
@@ -76,7 +76,10 @@ export function OrderCardBody({ order, to }: { order: OrderSummary; to: To }) {
               {!i.needsPaint ? (
                 <span className="shrink-0 text-xs text-muted-foreground">{to("no_paint")}</span>
               ) : i.colors.length === 0 ? (
-                <span className="shrink-0 text-xs font-medium text-warning">{to("color_ph")}</span>
+                <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-warning">
+                  <PaintBucket className="size-3.5" />
+                  {to("color_missing")}
+                </span>
               ) : (
                 <span className="flex min-w-0 shrink items-center gap-1.5 text-xs text-muted-foreground">
                   {i.colors.slice(0, 3).map((c, n) => (

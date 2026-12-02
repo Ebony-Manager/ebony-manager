@@ -5,7 +5,8 @@ import * as React from "react";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Anvil, Armchair, CircleCheck, Frame, GripHorizontal, Lightbulb, PaintBucket, type LucideIcon } from "lucide-react";
+import { ColorSwatch } from "@/components/shared/color-swatch";
+import { Anvil, Armchair, CircleCheck, Frame, GripHorizontal, Lightbulb, PaintBucket, Palette, type LucideIcon } from "lucide-react";
 import type { ItemFeature } from "@/lib/diseno/features";
 import { STAGE_STEP, hasStepFile } from "@/lib/diseno/steps";
 import { formatDateCompact } from "@/lib/planilla/format";
@@ -100,6 +101,7 @@ export function DesignerSelect({
   placeholder,
   className,
   id,
+  compact,
 }: {
   value: string | null;
   options: DesignerOption[];
@@ -108,12 +110,19 @@ export function DesignerSelect({
   placeholder?: string;
   className?: string;
   id?: string;
+  /** Pastilla chica con el ícono (encabezado de la ficha, como el responsable en ClickUp). */
+  compact?: boolean;
 }) {
   const { td } = useTd();
   const field = useField();
   return (
     <Select value={value ?? (placeholder ? undefined : NONE)} onValueChange={(v) => onChange(v === NONE ? null : v)} disabled={disabled}>
-      <SelectTrigger id={id ?? field?.id} className={className ?? "w-full"}>
+      <SelectTrigger
+        id={id ?? field?.id}
+        aria-label={td("f_designer")}
+        className={compact ? "h-7 w-auto gap-1.5 rounded-full bg-card/80 px-2.5 text-xs font-medium [&_[data-slot=select-value]]:max-w-40" : (className ?? "w-full")}
+      >
+        {compact && <Palette className="size-3.5 shrink-0 text-muted-foreground" />}
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -185,11 +194,17 @@ export const FEATURE_ICON: Record<ItemFeature, LucideIcon> = {
 };
 
 /** Los íconos de lo que lleva un ítem (pintura, LED, vidrio, metal, tapicería, tirador), chicos, para su fila. */
-export function ItemFeatureIcons({ item, td }: { item: Pick<ProjectItem, "needsPaint" | "features">; td: Td }) {
+export function ItemFeatureIcons({ item, td }: { item: Pick<ProjectItem, "needsPaint" | "features" | "colors">; td: Td }) {
   if (!item.needsPaint && item.features.length === 0) return null;
   return (
     <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
-      {item.needsPaint && <PaintBucket className="size-3.5" aria-label={td("feat_paint")} />}
+      {/* Pintura: el cuadrito del color ya escogido; sin color, el balde en naranja (falta definirlo). */}
+      {item.needsPaint &&
+        (item.colors.length > 0 ? (
+          item.colors.slice(0, 2).map((c) => <ColorSwatch key={c.id} hex={c.hex} size="sm" title={c.name} className="size-3.5" />)
+        ) : (
+          <PaintBucket className="size-3.5 text-warning" aria-label={td("color_missing")} />
+        ))}
       {item.features.map((f) => {
         const Icon = FEATURE_ICON[f];
         return <Icon key={f} className="size-3.5" aria-label={td(`feat_${f}`)} />;

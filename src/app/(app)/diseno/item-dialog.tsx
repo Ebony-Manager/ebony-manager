@@ -167,7 +167,7 @@ export function ItemDialog({
         {/* Encabezado con un tono suave del color de la etapa: el ítem, su proyecto y cómo va. */}
         <div
           className="-mx-5 -mt-5 flex flex-col gap-2 border-b border-border px-5 pt-5 pb-4 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6"
-          style={{ background: `color-mix(in oklch, ${TONE_COLOR[STATUS[`item_${item.stage}`].tone]} 9%, var(--card))` }}
+          style={{ background: `color-mix(in srgb, ${TONE_COLOR[STATUS[`item_${item.stage}`].tone]} 8%, var(--card))` }}
         >
           <DialogHeader>
             <DialogTitle className="pr-6">{item.name}</DialogTitle>
@@ -192,6 +192,12 @@ export function ItemDialog({
             </span>
             {item.areaNotReady && <span className="text-muted-foreground">· {td("area_not_ready")}</span>}
             {item.waitingClient && <span className="text-muted-foreground">· {td("waiting_client")}</span>}
+            {/* La diseñadora, cambiable desde aquí (como el responsable en ClickUp). */}
+            {designers.length > 0 && (
+              <span className="ml-auto">
+                <DesignerSelect compact value={item.designerId} options={designers} disabled={busy} onChange={(v) => void assign(v)} />
+              </span>
+            )}
           </div>
         </div>
 
@@ -219,6 +225,8 @@ export function ItemDialog({
               <PaintBucket className="size-3.5" />
               {td("feat_paint")}
             </button>
+            {/* Su color al lado: el cuadrito, o «Falta el color» en naranja. */}
+            {item.needsPaint && <ItemColors compact projectId={item.projectId} itemId={item.id} itemName={item.name} colors={item.colors} disabled={busy} />}
             {item.features.map((f) => {
               const Icon = FEATURE_ICON[f];
               return (
@@ -231,19 +239,6 @@ export function ItemDialog({
           </div>
           <p className="text-xs text-muted-foreground">{td("feat_paint_toggle")}</p>
         </div>
-        {item.needsPaint && (
-          // Los colores del ítem (de la muestra aprobada, uno ya usado o a mano). La orden de producción los toma de aquí.
-          <div className="-mt-2 flex flex-col gap-1 rounded-lg border border-border px-3 py-2">
-            <span className="text-xs text-muted-foreground">{td("color_labels")}</span>
-            <ItemColors projectId={item.projectId} itemId={item.id} itemName={item.name} colors={item.colors} disabled={busy} />
-          </div>
-        )}
-
-        {designers.length > 0 && (
-          <Field label={td("f_designer")} icon={ICON.designer}>
-            <DesignerSelect value={item.designerId} options={designers} disabled={busy} onChange={(v) => void assign(v)} />
-          </Field>
-        )}
 
         {item.stage === "aprobado" && (
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3">
