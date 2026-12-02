@@ -15,6 +15,7 @@ import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { ColorSwatch } from "@/components/shared/color-swatch";
 import { orderMissing, type MissingKey } from "@/lib/produccion/missing";
 import { cn } from "@/lib/utils";
+import { STATUS, TONE_COLOR } from "@/lib/ui/status";
 import type { OrderStatus, OrderSummary } from "@/types/produccion";
 import type { ProjectItem } from "@/types/diseno";
 import { createOrderAction } from "./actions";
@@ -49,6 +50,55 @@ export function missingText(to: To, keys: readonly MissingKey[], lang: "es" | "e
 
 /** Lo que se revisa para enviar la orden, en el orden en que se llena. */
 const CHECKS: MissingKey[] = ["items", "hoja_ruta", "despiece", "optimizacion", "proveedores", "mano_obra"];
+
+/** Lo que tiene y lo que falta para enviar la orden, como lista de chequeo (tarjeta y ventana de la orden). */
+export function OrderChecklist({ missing, to, size = "sm" }: { missing: ReadonlySet<MissingKey>; to: To; size?: "sm" | "md" }) {
+  return (
+    <ul className={cn("grid grid-cols-2 gap-x-3", size === "md" ? "gap-y-1.5 text-sm sm:grid-cols-3" : "gap-y-0.5 text-xs")}>
+      {CHECKS.map((k) => {
+        const ok = !missing.has(k);
+        const Icon = ok ? CircleCheck : Circle;
+        return (
+          <li key={k} className={cn("flex min-w-0 items-center gap-1.5", ok ? "text-muted-foreground" : "text-foreground")}>
+            <Icon className={cn("shrink-0", size === "md" ? "size-4" : "size-3.5", ok ? "text-success" : "text-muted-foreground")} />
+            <span className="truncate">{to(`chk_${k}`)}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** El recorrido de la orden (Borrador → En revisión → Aprobada → Pedida) con la etapa actual resaltada en su color. */
+const ORDER_PATH: OrderStatus[] = ["borrador", "en_revision", "aprobada", "pedida"];
+export function OrderSteps({ status, to }: { status: OrderStatus; to: To }) {
+  // «Por corregir» se ve en el lugar de Borrador (vuelve a la diseñadora), con su color.
+  const shown = status === "por_corregir" ? "borrador" : status;
+  const at = ORDER_PATH.indexOf(shown);
+  return (
+    <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+      {ORDER_PATH.map((s, k) => {
+        const key = k === at ? status : s;
+        const { icon: Icon, tone } = STATUS[`order_${key}`];
+        const done = at >= 0 && k < at;
+        const current = k === at;
+        return (
+          <li key={s} className="flex items-center gap-1.5">
+            {k > 0 && <span className={cn("h-px w-4", done || current ? "bg-foreground/30" : "bg-border")} aria-hidden />}
+            <span
+              aria-current={current ? "step" : undefined}
+              className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5", current ? "font-semibold ring-1 ring-current" : done ? "text-muted-foreground" : "text-muted-foreground/60")}
+              style={current ? { color: TONE_COLOR[tone] } : undefined}
+            >
+              {done ? <CircleCheck className="size-3.5 text-success" /> : <Icon className="size-3.5" />}
+              {to(`status_${key}`)}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 /**
  * El cuerpo de la tarjeta de una orden (tablero de Diseño y ficha del proyecto): sus ítems uno por fila con su color a
@@ -92,20 +142,7 @@ export function OrderCardBody({ order, to }: { order: OrderSummary; to: To }) {
           ))}
         </ul>
       )}
-      {building && (
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs">
-          {CHECKS.map((k) => {
-            const ok = !missing.has(k);
-            const Icon = ok ? CircleCheck : Circle;
-            return (
-              <li key={k} className={cn("flex min-w-0 items-center gap-1.5", ok ? "text-muted-foreground" : "text-foreground")}>
-                <Icon className={cn("size-3.5 shrink-0", ok ? "text-success" : "text-muted-foreground")} />
-                <span className="truncate">{to(`chk_${k}`)}</span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {building && <OrderChecklist missing={missing} to={to} />}
       {(order.status === "aprobada" || order.status === "pedida") && order.supplierCount > 0 && (
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Truck className="size-3.5 shrink-0" />

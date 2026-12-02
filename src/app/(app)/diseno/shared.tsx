@@ -8,7 +8,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { ColorSwatch } from "@/components/shared/color-swatch";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { photoUrl, THUMB_WIDTH } from "@/lib/photo-url";
-import { Anvil, Armchair, BadgeCheck, CircleCheck, Frame, GripHorizontal, Image as ImageIcon, Lightbulb, PaintBucket, Palette, Presentation, Ruler, type LucideIcon } from "lucide-react";
+import { Anvil, Armchair, BadgeCheck, CircleCheck, Frame, GripHorizontal, Image as ImageIcon, Lightbulb, PaintBucket, Presentation, Ruler, UserRound, type LucideIcon } from "lucide-react";
 import { STATUS, TONE_COLOR } from "@/lib/ui/status";
 import { cn } from "@/lib/utils";
 import type { ItemFeature } from "@/lib/diseno/features";
@@ -134,7 +134,7 @@ export function DesignerSelect({
         {/* La opción elegida ya trae su foto (la muestra el valor); sin diseñadora, un círculo punteado. */}
         {compact && !selected && (
           <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground">
-            <Palette className="size-3.5" />
+            <UserRound className="size-3.5" />
           </span>
         )}
         <SelectValue placeholder={placeholder} />

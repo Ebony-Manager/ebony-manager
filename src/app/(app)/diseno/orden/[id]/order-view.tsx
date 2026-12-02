@@ -16,6 +16,8 @@ import { ConfirmButton } from "@/components/shared/confirm-button";
 import { EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
 import { Field, useField } from "@/components/shared/field";
 import { FormSection } from "@/components/shared/form-section";
+import { STATUS, TONE_COLOR } from "@/lib/ui/status";
+import { ICON } from "@/lib/ui/concepts";
 import { FileDropZone } from "@/components/shared/file-drop-zone";
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
@@ -23,7 +25,7 @@ import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { formatCents } from "@/lib/planilla/payroll-period";
 import { laborAmountCents, laborTotals, orderMissing, supplierCounts } from "@/lib/produccion/missing";
 import { projectPath } from "@/app/(app)/proyectos/paths";
-import { driveFile } from "@/app/(app)/diseno/shared";
+import { FILE_ICON, driveFile } from "@/app/(app)/diseno/shared";
 import {
   EDITABLE_ORDER_STATUSES,
   REQUIRED_ORDER_FILES,
@@ -60,7 +62,7 @@ import {
   startOrderUploadAction,
   withdrawOrderAction,
 } from "../actions";
-import { OrderStatusBadge, itemsLabel, missingText, useTo, type To } from "../shared";
+import { OrderChecklist, OrderStatusBadge, OrderSteps, itemsLabel, useTo, type To } from "../shared";
 
 /** Lo que la ventana de la orden hace después de cada cambio: volver a leer la orden (en la página, nada: la recarga sola). */
 export const OrderRefresh = React.createContext<() => void>(() => undefined);
@@ -89,7 +91,7 @@ export function OrderView({
   variant?: "page" | "dialog";
   onDeleted?: () => void;
 }) {
-  const { lang, to } = useTo();
+  const { to } = useTo();
   const router = useRouter();
   const refresh = React.useContext(OrderRefresh);
   const [busy, setBusy] = React.useState(false);
@@ -150,15 +152,23 @@ export function OrderView({
           action={headerAction}
         />
       ) : (
-        <DialogHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0 pr-6">
-          <div className="min-w-0">
-            <DialogTitle className="flex flex-wrap items-center gap-2">
-              {to("title", { n: order.number })} <OrderStatusBadge status={order.status} to={to} />
-            </DialogTitle>
-            <DialogDescription>{order.projectName}</DialogDescription>
-          </div>
-          {headerAction}
-        </DialogHeader>
+        // Encabezado con el color de la etapa de la orden y su recorrido (como la ficha del ítem): dónde está, a la vista.
+        <div
+          className="-mx-5 -mt-5 flex flex-col gap-2.5 border-b border-border px-5 pt-5 pb-4 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6"
+          style={{ background: `color-mix(in srgb, ${TONE_COLOR[STATUS[`order_${order.status}`].tone]} 8%, var(--card))` }}
+        >
+          <DialogHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0 pr-8">
+            <div className="min-w-0">
+              <DialogTitle>{to("title", { n: order.number })}</DialogTitle>
+              <DialogDescription className="flex items-center gap-1.5">
+                <ICON.project className="size-3.5 shrink-0" />
+                {order.projectName}
+              </DialogDescription>
+            </div>
+            {headerAction}
+          </DialogHeader>
+          <OrderSteps status={order.status} to={to} />
+        </div>
       )}
 
       {order.status === "por_corregir" && order.reviewNote && (
@@ -207,14 +217,9 @@ export function OrderView({
 
       {editable ? (
         <div className={`rounded-lg border p-3 text-sm ${missing.length ? "border-border bg-muted/40" : "border-primary/30 bg-primary/5"}`}>
-          {missing.length ? (
-            <p>
-              <span className="font-medium text-foreground">{to("missing_title")}: </span>
-              <span className="text-muted-foreground">{missingText(to, missing, lang)}.</span>
-            </p>
-          ) : (
-            <p className="font-medium text-foreground">{to("ready")}</p>
-          )}
+          {/* Lo que tiene y lo que falta, como lista de chequeo (igual que en la tarjeta). */}
+          <p className="mb-2 font-medium text-foreground">{missing.length ? to("missing_title") : to("ready")}</p>
+          <OrderChecklist missing={new Set(missing)} to={to} size="md" />
           {colorsPending > 0 && (
             <p className="mt-1 text-xs text-muted-foreground">
               {to("colors_pending", { n: colorsPending })} · {to("colors_pending_hint")}
@@ -244,32 +249,38 @@ export function OrderView({
         ) : (
           <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
             {order.items.map((i) => (
-              <li key={i.itemId} className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-foreground">{i.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{[i.area, i.kind].filter(Boolean).join(" · ")}</p>
-                  <p className="flex flex-wrap gap-x-3 text-xs">
-                    {i.files.length === 0 ? (
-                      <span className="text-muted-foreground">{to("no_item_files")}</span>
-                    ) : (
-                      i.files.map((f) => (
-                        <a key={f.driveFileId} href={driveFile(f.driveFileId)} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+              <li key={i.itemId} className="flex items-start gap-3 px-3 py-2.5">
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <p className="truncate text-sm font-medium text-foreground">{i.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">{[i.area, i.kind].filter(Boolean).join(" · ")}</p>
+                  </div>
+                  {/* Sus documentos con el mismo ícono que en Diseño (regla = medidas, sello = aprobada) y su color al lado. */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {i.files.map((f) => {
+                      const { icon: FIcon, className } = FILE_ICON[f.kind];
+                      return (
+                        <a
+                          key={f.driveFileId}
+                          href={driveFile(f.driveFileId)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted/40"
+                        >
+                          <FIcon className={`size-3.5 ${className}`} />
                           {f.kind === "medidas" ? to("file_medidas") : to("file_aprobada")}
                         </a>
-                      ))
+                      );
+                    })}
+                    {i.files.length === 0 && <span className="text-xs text-muted-foreground">{to("no_item_files")}</span>}
+                    {i.needsPaint ? (
+                      // Los colores son del ítem (puede llevar varios): se eligen aquí o en su ficha, y la orden los toma.
+                      <ItemColors compact projectId={order.projectId} itemId={i.itemId} itemName={i.name} colors={i.itemColors} disabled={busy} onChanged={refresh} />
+                    ) : (
+                      <span className="text-xs text-muted-foreground">{to("no_paint")}</span>
                     )}
-                  </p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 sm:w-64">
-                  {i.needsPaint ? (
-                    // Los colores son del ítem (puede llevar varios): se eligen aquí o en su ficha, y la orden los toma.
-                    <div className="min-w-0 flex-1">
-                      <ItemColors projectId={order.projectId} itemId={i.itemId} itemName={i.name} colors={i.itemColors} fallback={i.color} disabled={busy} onChanged={refresh} />
-                    </div>
-                  ) : (
-                    // Sin pintura (melamina, chapilla…): no se pide color. Se corrige en la ficha del ítem si hiciera falta.
-                    <span className="flex h-9 flex-1 items-center text-sm text-muted-foreground">{to("no_paint")}</span>
-                  )}
                   {editable && (
                     <ConfirmButton
                       iconOnly
@@ -281,7 +292,6 @@ export function OrderView({
                       onConfirm={() => void act(() => removeOrderItemAction(order.id, i.itemId))}
                     />
                   )}
-                </div>
               </li>
             ))}
           </ul>

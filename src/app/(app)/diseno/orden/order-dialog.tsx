@@ -49,7 +49,7 @@ export function OrderDialog({ orderId, onClose }: { orderId: string | null; onCl
   return (
     // ui-allow: sin-campos (la ventana muestra la orden; cada parte abre su propio formulario)
     <Dialog open onOpenChange={(o) => !o && close()}>
-      <DialogContent className="max-h-[92vh] max-w-[min(96vw,56rem)] overflow-y-auto">
+      <DialogContent className="max-h-[92vh] max-w-[min(96vw,56rem)] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
         {bundle ? (
           <OrderRefresh.Provider value={refresh}>
             <OrderView

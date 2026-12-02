@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronRight, Clock, Palette, UserCheck } from "lucide-react";
+import { ChevronRight, Clock, Palette, UserCheck, UserRound } from "lucide-react";
 
 import { EmptyState, PAGE_CLASS, PageHeader, SubTabs } from "@/components/shared/page-header";
 import { ListGroupHeader } from "@/components/shared/list-group-header";
@@ -11,7 +11,7 @@ import { STATUS, TONE_COLOR, TONE_TEXT } from "@/lib/ui/status";
 import { ICON } from "@/lib/ui/concepts";
 import { projectPath } from "@/app/(app)/proyectos/paths";
 import { Factory } from "lucide-react";
-import { DESIGN_STAGES, STAGE_LATE_DAYS, type BoardItem, type ItemStage } from "@/types/diseno";
+import { DESIGN_STAGES, STAGE_LATE_DAYS, type BoardItem, type DesignerOption, type ItemStage } from "@/types/diseno";
 import { DESIGN_ORDER_STATUSES, type OrderSummary } from "@/types/produccion";
 import { OrderCardBody, OrderStatusBadge, useTo } from "./orden/shared";
 import { OrderDialog } from "./orden/order-dialog";
@@ -24,7 +24,7 @@ import { formatDateCompact } from "@/lib/planilla/format";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { photoUrl, THUMB_WIDTH } from "@/lib/photo-url";
-import { ItemFeatureIcons, daysInStage, daysLabel, designerName, isLate, stageLabel, useTd } from "./shared";
+import { ItemFeatureIcons, daysInStage, daysLabel, isLate, stageLabel, useTd } from "./shared";
 import { ItemDialog } from "./item-dialog";
 
 type Scope = "mine" | "all";
@@ -158,7 +158,14 @@ export function DesignBoard({
     const step = STAGE_STEP[b.stage];
     const ready = step ? b.items.filter((i) => hasStepFile(i, step)).length : 0;
     // Las diseñadoras del bloque (las de sus ítems), con su foto.
-    const owners = [...new Map(b.items.filter((i) => i.designerId).map((i) => [i.designerId!, i.designers.find((d) => d.id === i.designerId) ?? { id: i.designerId!, name: designerName(td, i.designerId, i.designers) }])).values()];
+    const owners = [
+      ...new Map(
+        b.items
+          .map((i) => i.designers.find((d) => d.id === i.designerId))
+          .filter((d): d is NonNullable<typeof d> => !!d)
+          .map((d) => [d.id, d]),
+      ).values(),
+    ];
     const single = b.items.length === 1;
     return (
       <li key={b.key} className="flex flex-col gap-1.5 rounded-lg border border-l-[3px] border-border bg-card p-3 transition-colors hover:bg-muted/40" style={boardCardAccent(TONE_COLOR[STATUS[`item_${b.stage}`].tone])}>
@@ -216,20 +223,7 @@ export function DesignBoard({
         )}
         {/* Pie como en Taller: quién lo lleva (foto y nombre) y, a la derecha, desde cuándo o cuánto va atrasado. */}
         <div className="flex items-center gap-3 border-t border-border pt-2 text-xs text-muted-foreground">
-          <span className="flex min-w-0 flex-1 items-center gap-1.5">
-            {owners.length === 0 ? (
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-border">
-                <ICON.designer className="size-3.5" />
-              </span>
-            ) : (
-              <span className="flex shrink-0 -space-x-2">
-                {owners.slice(0, 3).map((o) => (
-                  <PersonAvatar key={o.id} name={o.name} photoUrl={o.photoPath ? photoUrl("employee-photos", o.photoPath, THUMB_WIDTH) : null} />
-                ))}
-              </span>
-            )}
-            <span className="truncate">{owners.length ? owners.map((o) => o.name).join(", ") : td("unassigned")}</span>
-          </span>
+          <Owners owners={owners} unassigned={td("unassigned")} />
           {late ? (
             <StatusBadge status="work_atrasado">{`${td("late")} · ${daysLabel(td, daysInStage({ stageSince: b.since }) - STAGE_LATE_DAYS)}`}</StatusBadge>
           ) : (
@@ -258,10 +252,12 @@ export function DesignBoard({
           <OrderCardBody order={o} to={to} />
           {/* Pie como en Taller: las diseñadoras del proyecto y desde cuándo está en su etapa (o cuánto va atrasada). */}
           <span className="flex items-center gap-3 border-t border-border pt-2 text-xs text-muted-foreground">
-            <span className="flex min-w-0 flex-1 items-center gap-1.5">
-              <ICON.designer className="size-3.5 shrink-0" />
-              <span className="truncate">{o.designers.length ? o.designers.join(", ") : td("unassigned")}</span>
-            </span>
+            {/* Las diseñadoras del proyecto, con su foto (de las opciones del proyecto en el tablero). */}
+            <Owners
+              owners={(allItems.find((i) => i.projectId === o.projectId)?.designers ?? []).filter((d) => o.designers.includes(d.name))}
+              fallbackNames={o.designers}
+              unassigned={td("unassigned")}
+            />
             {late ? (
               <StatusBadge status="work_atrasado">{`${td("late")} · ${daysLabel(td, daysInStage({ stageSince: o.statusSince }) - ORDER_LATE_DAYS)}`}</StatusBadge>
             ) : (
@@ -410,5 +406,30 @@ export function DesignBoard({
         item={open}
         orders={allOrders} siblings={open ? allItems.filter((i) => i.projectId === open.projectId) : []} designers={open?.designers ?? []} projectHref={open ? projectPath(open.projectId, "diseno") : undefined} projectName={open?.projectName} onClose={() => setOpenId(null)} />
     </div>
+  );
+}
+
+/** Quién lleva la tarjeta (pie): fotos encimadas y nombres; sin nadie, un círculo punteado con una persona vacía. */
+function Owners({ owners, fallbackNames = [], unassigned }: { owners: DesignerOption[]; fallbackNames?: string[]; unassigned: string }) {
+  const names = owners.length ? owners.map((o) => o.name) : fallbackNames;
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-1.5">
+      {owners.length === 0 ? (
+        names.length === 0 ? (
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-border">
+            <UserRound className="size-3.5" />
+          </span>
+        ) : (
+          <PersonAvatar name={names[0]} />
+        )
+      ) : (
+        <span className="flex shrink-0 -space-x-2">
+          {owners.slice(0, 3).map((o) => (
+            <PersonAvatar key={o.id} name={o.name} photoUrl={o.photoPath ? photoUrl("employee-photos", o.photoPath, THUMB_WIDTH) : null} />
+          ))}
+        </span>
+      )}
+      <span className="truncate">{names.length ? names.join(", ") : unassigned}</span>
+    </span>
   );
 }
