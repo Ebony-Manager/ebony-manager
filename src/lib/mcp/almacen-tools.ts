@@ -7,7 +7,7 @@ import { hasAnyModule } from "@/lib/auth/modules";
 import * as almacen from "@/services/almacen";
 import { formatQty, unitLabel, variantName } from "@/lib/almacen/inventory";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
-import { INTERNAL_USES, type InternalUse, type RequestStatus } from "@/types/almacen";
+import { INTERNAL_USES, type InternalUse, type RequestStatus, type Tool, type ToolCondition, type ToolLoan, type ToolStatus } from "@/types/almacen";
 import type { McpUser } from "./auth";
 import { CODE_MISMATCH, NEXT_STEP, READ_ONLY, confirmationCode, fail, fold, makeReadRegistrar, matches, ok, usd } from "./shared";
 
@@ -16,6 +16,33 @@ import { CODE_MISMATCH, NEXT_STEP, READ_ONLY, confirmationCode, fail, fold, make
  * pantalla. El costo por unidad solo sale con Compras o Costos del almacén
  * (igual que en la app).
  */
+
+const TOOL_STATUS_LABEL: Record<ToolStatus, string> = {
+  disponible: "Disponible",
+  prestada: "Prestada",
+  reparacion: "En reparación",
+  danada: "Dañada",
+  perdida: "Perdida",
+};
+const CONDITION_LABEL: Record<ToolCondition, string> = { bien: "Bien", reparacion: "Necesita reparación", danada: "Dañada", perdida: "Perdida" };
+/** «Engalletadora #1»; sin número, solo el nombre. */
+const toolName = (t: Pick<Tool, "name" | "number">) => (t.number != null ? `${t.name} #${t.number}` : t.name);
+
+/** Herramientas que coinciden con lo que dijo la persona: por id, por nombre con número exacto, o por nombre. */
+function findTools<T extends Pick<Tool, "id" | "name" | "number">>(list: T[], q: string): T[] {
+  const byId = list.filter((t) => t.id === q);
+  if (byId.length) return byId;
+  const raw = fold(q);
+  // «Engalletadora 2», «engalletadora no. 2» → «engalletadora #2».
+  const numbered = raw.replace(/\s*(?:#|no\.?|numero|nro\.?)?\s*(\d+)$/, " #$1");
+  for (const f of [raw, numbered]) {
+    const exact = list.filter((t) => fold(toolName(t)) === f);
+    if (exact.length) return exact;
+  }
+  const byName = list.filter((t) => fold(t.name) === raw);
+  if (byName.length) return byName;
+  return list.filter((t) => fold(toolName(t)).includes(raw));
+}
 
 export function registerAlmacenTools(server: McpServer, user: McpUser) {
   const guard = makeReadRegistrar(user);
@@ -278,6 +305,207 @@ export function registerAlmacenTools(server: McpServer, user: McpUser) {
         // Después de la salida: si la salida falla, el envase no queda marcado como devuelto.
         if (owed.length > 0 && args.envase_anterior === "devuelto") await almacen.returnContainers(owed.map((o) => o.id));
         return ok({ estado: "REGISTRADA", se_lo_lleva: person.name, productos: lines.map((l) => `${l.name} × ${l.qty}`), descontado_al_pintor: isPainter || undefined });
+      }
+    )
+  );
+
+  // ── Herramientas: ver, prestar y devolver (como Almacén → Herramientas) ──
+
+  server.registerTool(
+    "herramientas",
+    {
+      title: "Herramientas del almacén",
+      description:
+        "Las herramientas del almacén con su estado (disponible, prestada, en reparación, dañada, perdida) y, si está prestada, quién la tiene, para qué proyecto, desde cuándo, cuándo debe devolverla y si está vencida. Útil antes de prestar ('¿hay una engalletadora disponible?') o para '¿quién tiene el taladro?'.",
+      inputSchema: {
+        buscar: z.string().optional().describe("Nombre de la herramienta (o parte), o de quien la tiene"),
+        estado: z.enum(["disponible", "prestada", "reparacion", "danada", "perdida"]).optional(),
+      },
+      annotations: READ_ONLY,
+    },
+    guard("herramientas", ["almacen"], async (args: { buscar?: string; estado?: ToolStatus }) => {
+      const [{ tools, loans }, people, projects] = await Promise.all([almacen.getTools(), almacen.getInventoryPeople(), almacen.getWarehouseProjects()]);
+      const today = todayInPanama();
+      const personName = (l: ToolLoan) => people.find((p) => p.id === (l.employeeId ?? l.contractorId))?.name ?? null;
+      const proj = new Map(projects.map((p) => [p.id, p.name]));
+      const open = new Map(loans.filter((l) => !l.returnedOn).map((l) => [l.toolId, l]));
+      const rows = tools
+        .filter((t) => t.active && (!args.estado || t.status === args.estado))
+        .map((t) => ({ t, loan: open.get(t.id) }))
+        .filter(({ t, loan }) => matches(args.buscar, toolName(t), t.brand, loan ? personName(loan) : null))
+        .map(({ t, loan }) => ({
+          herramienta: toolName(t),
+          marca: t.brand,
+          estado: TOOL_STATUS_LABEL[t.status],
+          ...(loan
+            ? {
+                la_tiene: personName(loan),
+                proyecto: loan.projectId ? (proj.get(loan.projectId) ?? null) : null,
+                desde: loan.lentOn,
+                devolver_el: loan.dueOn,
+                fecha_pactada: loan.hasDueDate || undefined,
+                vencida: loan.dueOn < today || undefined,
+              }
+            : {}),
+        }));
+      return ok({
+        cantidad: rows.length,
+        disponibles: rows.filter((r) => r.estado === "Disponible").length,
+        herramientas: rows,
+        nota: "Un préstamo sin fecha pactada vence a los 7 días.",
+      });
+    })
+  );
+
+  server.registerTool(
+    "prestar_herramientas",
+    {
+      title: "Prestar herramientas (con vista previa)",
+      description:
+        "Presta una o varias herramientas del almacén a una persona (empleado o contratista activo), como 'Prestar' en Almacén → Herramientas. Solo se prestan las que están disponibles. Opcional: para qué proyecto y la fecha en que debe devolverla (sin fecha, vence a los 7 días). SIEMPRE en dos pasos: primero sin `confirmar` (vista previa y codigo_confirmacion; no guarda nada); solo si la persona aprueba, vuelve a llamar con los MISMOS datos, `confirmar: true` y el código. Si un nombre coincide con varias herramientas disponibles (ej. dos engalletadoras), pregunta cuál (por su número).",
+      inputSchema: {
+        quien: z.string().describe("Nombre de quien se las lleva"),
+        herramientas: z.array(z.string()).min(1).max(20).describe("Nombres de las herramientas, con su número si tienen (ej. 'Engalletadora #2')"),
+        proyecto: z.string().optional().describe("Nombre o id del proyecto donde se va a usar"),
+        devolver_el: z.string().optional().describe("YYYY-MM-DD; sin fecha vence a los 7 días"),
+        notas: z.string().optional(),
+        confirmar: z.boolean().optional(),
+        codigo_confirmacion: z.string().optional(),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    guard(
+      "prestar_herramientas",
+      ["almacen"],
+      async (args: { quien: string; herramientas: string[]; proyecto?: string; devolver_el?: string; notas?: string; confirmar?: boolean; codigo_confirmacion?: string }) => {
+        const today = todayInPanama();
+        if (args.devolver_el && !/^\d{4}-\d{2}-\d{2}$/.test(args.devolver_el)) return fail("devolver_el debe ser YYYY-MM-DD.");
+        if (args.devolver_el && args.devolver_el < today) return fail("La fecha de devolución ya pasó.");
+        const [{ tools, loans }, people, projects] = await Promise.all([almacen.getTools(), almacen.getInventoryPeople(), almacen.getWarehouseProjects()]);
+
+        const pickOne = <T,>(list: T[], name: (x: T) => string, id: (x: T) => string, q: string, what: string): T => {
+          const f = fold(q);
+          const exact = list.filter((x) => id(x) === q || fold(name(x)) === f);
+          const hits = exact.length ? exact : list.filter((x) => fold(name(x)).includes(f));
+          if (hits.length === 1) return hits[0];
+          if (hits.length === 0) throw new Error(`No encontré ${what} que coincida con "${q}".`);
+          throw new Error(`Varios coinciden con "${q}": ${hits.slice(0, 10).map(name).join("; ")}. Pregunta cuál.`);
+        };
+        const person = pickOne(people.filter((p) => p.active), (p) => p.name, (p) => p.id, args.quien, "una persona activa");
+        const project = args.proyecto ? pickOne(projects.filter((p) => p.active), (p) => p.name, (p) => p.id, args.proyecto, "un proyecto activo") : null;
+
+        const active = tools.filter((t) => t.active);
+        const openLoan = new Map(loans.filter((l) => !l.returnedOn).map((l) => [l.toolId, l]));
+        const holder = (t: Tool) => {
+          const l = openLoan.get(t.id);
+          return l ? people.find((p) => p.id === (l.employeeId ?? l.contractorId))?.name : undefined;
+        };
+        const picked = args.herramientas.map((q) => {
+          const hits = findTools(active, q);
+          if (hits.length === 0) throw new Error(`No encontré la herramienta "${q}". Usa la herramienta herramientas para ver los nombres.`);
+          const free = hits.filter((t) => t.status === "disponible");
+          if (free.length === 0)
+            throw new Error(
+              `"${q}" no está disponible: ${hits.map((t) => `${toolName(t)} (${TOOL_STATUS_LABEL[t.status]}${t.status === "prestada" && holder(t) ? `, la tiene ${holder(t)}` : ""})`).join("; ")}.`
+            );
+          if (free.length > 1) throw new Error(`Hay varias "${q}" disponibles: ${free.map(toolName).join("; ")}. Pregunta cuál (por su número).`);
+          return free[0];
+        });
+        if (new Set(picked.map((t) => t.id)).size !== picked.length) return fail("Una herramienta aparece dos veces.");
+
+        const plan = {
+          toolIds: picked.map((t) => t.id),
+          recipient: { kind: person.kind, id: person.id },
+          projectId: project?.id ?? null,
+          dueOn: args.devolver_el ?? null,
+          notes: args.notas?.trim() || null,
+        };
+        const code = confirmationCode(user.id, "prestar_herramientas", plan);
+        if (!args.confirmar) {
+          return ok({
+            estado: "VISTA PREVIA — no se ha guardado nada",
+            se_las_lleva: person.name,
+            herramientas: picked.map(toolName),
+            proyecto: project?.name ?? null,
+            devolver_el: args.devolver_el ?? "Sin fecha pactada: vence a los 7 días",
+            notas: plan.notes,
+            codigo_confirmacion: code,
+            siguiente_paso: NEXT_STEP,
+          });
+        }
+        if (args.codigo_confirmacion !== code) return fail(CODE_MISMATCH);
+        const n = await almacen.lendTools(plan);
+        return ok({ estado: "PRESTADAS", se_las_lleva: person.name, herramientas: picked.map(toolName), cantidad: n });
+      }
+    )
+  );
+
+  server.registerTool(
+    "devolver_herramienta",
+    {
+      title: "Registrar devolución de una herramienta (con vista previa)",
+      description:
+        "Registra que devolvieron una herramienta prestada, como 'Devolver' en Almacén → Herramientas, con cómo llegó: bien (vuelve a quedar disponible), necesita reparación, dañada o perdida (queda con ese estado y no se puede prestar). Pregunta cómo llegó si la persona no lo dijo. SIEMPRE en dos pasos: primero sin `confirmar` (vista previa y codigo_confirmacion; no guarda nada); solo si la persona aprueba, vuelve a llamar con los MISMOS datos, `confirmar: true` y el código.",
+      inputSchema: {
+        herramienta: z.string().describe("Nombre de la herramienta, con su número si tiene (ej. 'Engalletadora #2')"),
+        quien: z.string().optional().describe("Quién la devuelve, si hace falta para distinguir"),
+        como_llego: z.enum(["bien", "reparacion", "danada", "perdida"]).describe("bien, reparacion (necesita reparación), danada o perdida"),
+        fecha: z.string().optional().describe("YYYY-MM-DD en que la devolvió; por defecto hoy"),
+        notas: z.string().optional(),
+        confirmar: z.boolean().optional(),
+        codigo_confirmacion: z.string().optional(),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    guard(
+      "devolver_herramienta",
+      ["almacen"],
+      async (args: { herramienta: string; quien?: string; como_llego: ToolCondition; fecha?: string; notas?: string; confirmar?: boolean; codigo_confirmacion?: string }) => {
+        const today = todayInPanama();
+        const fecha = args.fecha ?? today;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return fail("La fecha debe ser YYYY-MM-DD.");
+        if (fecha > today) return fail("La fecha de devolución no puede ser futura.");
+        const [{ tools, loans }, people] = await Promise.all([almacen.getTools(), almacen.getInventoryPeople()]);
+        const personOf = (l: ToolLoan) => people.find((p) => p.id === (l.employeeId ?? l.contractorId))?.name ?? null;
+        const open = loans.filter((l) => !l.returnedOn);
+        const lentTools = tools.filter((t) => open.some((l) => l.toolId === t.id));
+        let hits = findTools(lentTools, args.herramienta);
+        if (args.quien) hits = hits.filter((t) => matches(args.quien, personOf(open.find((l) => l.toolId === t.id)!)));
+        if (hits.length === 0) {
+          const any = findTools(tools, args.herramienta);
+          return fail(
+            any.length
+              ? `"${args.herramienta}" no está prestada${args.quien ? ` a ${args.quien}` : ""}: ${any.map((t) => `${toolName(t)} (${TOOL_STATUS_LABEL[t.status]})`).join("; ")}.`
+              : `No encontré la herramienta "${args.herramienta}".`
+          );
+        }
+        if (hits.length > 1)
+          return fail(
+            `Varias prestadas coinciden con "${args.herramienta}": ${hits.map((t) => `${toolName(t)} (la tiene ${personOf(open.find((l) => l.toolId === t.id)!) ?? "?"})`).join("; ")}. Pregunta cuál.`
+          );
+        const tool = hits[0];
+        const loan = open.find((l) => l.toolId === tool.id)!;
+        if (fecha < loan.lentOn) return fail(`Se prestó el ${loan.lentOn}: la devolución no puede ser antes.`);
+
+        const plan = { loanId: loan.id, condition: args.como_llego, notes: args.notas?.trim() || null, returnedOn: fecha };
+        const code = confirmationCode(user.id, "devolver_herramienta", plan);
+        if (!args.confirmar) {
+          return ok({
+            estado: "VISTA PREVIA — no se ha guardado nada",
+            herramienta: toolName(tool),
+            la_devuelve: personOf(loan),
+            prestada_el: loan.lentOn,
+            devuelta_el: fecha,
+            como_llego: CONDITION_LABEL[args.como_llego],
+            queda: args.como_llego === "bien" ? "Disponible para prestar" : `${TOOL_STATUS_LABEL[args.como_llego]}: no se puede prestar hasta que se cambie en la app`,
+            notas: plan.notes,
+            codigo_confirmacion: code,
+            siguiente_paso: NEXT_STEP,
+          });
+        }
+        if (args.codigo_confirmacion !== code) return fail(CODE_MISMATCH);
+        await almacen.returnTool(plan.loanId, plan.condition, plan.notes, plan.returnedOn);
+        return ok({ estado: "DEVUELTA", herramienta: toolName(tool), como_llego: CONDITION_LABEL[args.como_llego] });
       }
     )
   );

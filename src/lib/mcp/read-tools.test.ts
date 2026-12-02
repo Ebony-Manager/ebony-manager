@@ -6,7 +6,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 vi.mock("server-only", () => ({}));
 const cot = vi.hoisted(() => ({ getQuoteSummaries: vi.fn(), getQuote: vi.fn() }));
 const ven = vi.hoisted(() => ({ getOpportunities: vi.fn(), getClients: vi.fn(), getOpportunityNotes: vi.fn(), addOpportunityNote: vi.fn() }));
-const alm = vi.hoisted(() => ({ getCatalog: vi.fn(), getCategories: vi.fn(), getPendingReturns: vi.fn(), getPurchaseRequests: vi.fn(), getWarehouseProjects: vi.fn(), getInventoryPeople: vi.fn(), registerIssue: vi.fn(), returnContainers: vi.fn() }));
+const alm = vi.hoisted(() => ({ getCatalog: vi.fn(), getCategories: vi.fn(), getPendingReturns: vi.fn(), getPurchaseRequests: vi.fn(), getWarehouseProjects: vi.fn(), getInventoryPeople: vi.fn(), registerIssue: vi.fn(), returnContainers: vi.fn(), getTools: vi.fn(), lendTools: vi.fn(), returnTool: vi.fn() }));
 const emp = vi.hoisted(() => ({ getPayrollEmployees: vi.fn() }));
 vi.mock("@/services/cotizador", () => cot);
 vi.mock("@/services/ventas", () => ven);
@@ -171,5 +171,58 @@ describe("MCP · salida de almacén", () => {
     await client.callTool({ name: "registrar_salida_almacen", arguments: { ...thinner, envase_anterior: "devuelto", confirmar: true, codigo_confirmacion: prev.codigo_confirmacion } });
     expect(alm.returnContainers).toHaveBeenCalledWith(["m7"]);
     expect(alm.registerIssue).toHaveBeenCalledWith(expect.objectContaining({ internalUse: "pintura", projectId: null }));
+  });
+});
+
+describe("MCP · herramientas", () => {
+  const tool = (id: string, name: string, number: number | null, status: string) => ({ id, name, number, category: "electrica", brand: null, notes: null, photoPath: null, status, active: true });
+  beforeEach(() => {
+    alm.getInventoryPeople.mockResolvedValue([
+      { kind: "empleado", id: "e1", name: "Luis Ebanista", active: true, contractorType: null, photoPath: null },
+      { kind: "contratista", id: "c9", name: "Pedro Pintor", active: true, contractorType: "pintor", photoPath: null },
+    ]);
+    alm.getWarehouseProjects.mockResolvedValue([{ id: "p1", name: "Golden Palace", active: true }]);
+    alm.getTools.mockResolvedValue({
+      tools: [tool("t1", "Engalletadora", 1, "prestada"), tool("t2", "Engalletadora", 2, "disponible"), tool("t3", "Engalletadora", 3, "disponible"), tool("t4", "Taladro", null, "disponible")],
+      loans: [{ id: "L1", toolId: "t1", employeeId: null, contractorId: "c9", projectId: "p1", lentOn: "2026-11-10", dueOn: "2026-11-17", hasDueDate: false, returnedOn: null, returnCondition: null, notes: null, returnNotes: null, lentByName: null, returnedByName: null }],
+    });
+    alm.lendTools.mockResolvedValue(2);
+  });
+
+  it("ver: quién la tiene y si está vencida", async () => {
+    const client = await connect(["almacen"]);
+    const d = json(await client.callTool({ name: "herramientas", arguments: { buscar: "engalletadora" } }));
+    expect(d.disponibles).toBe(2);
+    expect(d.herramientas[0]).toMatchObject({ herramienta: "Engalletadora #1", estado: "Prestada", la_tiene: "Pedro Pintor", proyecto: "Golden Palace", vencida: true });
+  });
+
+  it("prestar: pide cuál si hay varias disponibles, no presta una prestada, y guarda solo con el código", async () => {
+    const client = await connect(["almacen"]);
+    const many = await client.callTool({ name: "prestar_herramientas", arguments: { quien: "luis", herramientas: ["engalletadora"] } });
+    expect(many.isError).toBe(true);
+    expect(body(many)).toContain("Engalletadora #2; Engalletadora #3");
+    const taken = await client.callTool({ name: "prestar_herramientas", arguments: { quien: "luis", herramientas: ["engalletadora #1"] } });
+    expect(body(taken)).toContain("la tiene Pedro Pintor");
+    const args = { quien: "luis", herramientas: ["Engalletadora 2", "taladro"], proyecto: "golden", devolver_el: "2026-11-25" };
+    const prev = json(await client.callTool({ name: "prestar_herramientas", arguments: args }));
+    expect(prev.herramientas).toEqual(["Engalletadora #2", "Taladro"]);
+    expect(alm.lendTools).not.toHaveBeenCalled();
+    await client.callTool({ name: "prestar_herramientas", arguments: { ...args, confirmar: true, codigo_confirmacion: prev.codigo_confirmacion } });
+    expect(alm.lendTools).toHaveBeenCalledWith({ toolIds: ["t2", "t4"], recipient: { kind: "empleado", id: "e1" }, projectId: "p1", dueOn: "2026-11-25", notes: null });
+    const past = await client.callTool({ name: "prestar_herramientas", arguments: { ...args, devolver_el: "2026-11-01" } });
+    expect(past.isError).toBe(true);
+  });
+
+  it("devolver: con cómo llegó; si llega dañada no queda disponible", async () => {
+    const client = await connect(["almacen"]);
+    const args = { herramienta: "engalletadora 1", como_llego: "danada", notas: "Se le partió la cuchilla" };
+    const prev = json(await client.callTool({ name: "devolver_herramienta", arguments: args }));
+    expect(prev).toMatchObject({ herramienta: "Engalletadora #1", la_devuelve: "Pedro Pintor", como_llego: "Dañada", devuelta_el: "2026-11-19" });
+    expect(prev.queda).toContain("no se puede prestar");
+    expect(alm.returnTool).not.toHaveBeenCalled();
+    await client.callTool({ name: "devolver_herramienta", arguments: { ...args, confirmar: true, codigo_confirmacion: prev.codigo_confirmacion } });
+    expect(alm.returnTool).toHaveBeenCalledWith("L1", "danada", "Se le partió la cuchilla", "2026-11-19");
+    const notLent = await client.callTool({ name: "devolver_herramienta", arguments: { herramienta: "taladro", como_llego: "bien" } });
+    expect(body(notLent)).toContain("no está prestada");
   });
 });
