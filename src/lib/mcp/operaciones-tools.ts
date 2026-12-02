@@ -5,7 +5,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import * as inspections from "@/services/inspections";
 import * as taller from "@/services/taller";
-import { WORK_ORDER_STATUSES, type WorkOrderKind, type WorkOrderStatus } from "@/types/taller";
+import { WORK_ORDER_STATUSES, type PaintSampleKind, type WorkOrderKind, type WorkOrderStatus } from "@/types/taller";
 import type { McpUser } from "./auth";
 import { READ_ONLY, fail, fold, makeReadRegistrar, matches, ok } from "./shared";
 
@@ -15,7 +15,15 @@ import { READ_ONLY, fail, fold, makeReadRegistrar, matches, ok } from "./shared"
  * una con el módulo de su pantalla. Sin dinero.
  */
 
+// «cancelado» ya no se usa (los trabajos no se cancelan), pero puede quedar en trabajos viejos.
 const STATUS_LABEL: Record<WorkOrderStatus, string> = { por_hacer: "Por hacer", en_proceso: "En proceso", listo: "Listo", cancelado: "Cancelado" };
+const SAMPLE_KIND_LABEL: Record<PaintSampleKind, string> = {
+  sherwin_williams: "Sherwin-Williams",
+  benjamin_moore: "Benjamin Moore",
+  igualar: "Igualar pieza del cliente",
+  chapilla: "Chapilla",
+  otro: "Otro",
+};
 
 export function registerOperacionesTools(server: McpServer, user: McpUser) {
   const guard = makeReadRegistrar(user);
@@ -25,10 +33,10 @@ export function registerOperacionesTools(server: McpServer, user: McpUser) {
     {
       title: "Trabajos del taller",
       description:
-        "Los trabajos del Taller: cortes de CNC y muestras de pintura, con su proyecto, responsable, estado (por hacer, en proceso, listo, cancelado), fecha límite y archivos. Por defecto solo los que no están listos ni cancelados.",
+        "Los trabajos del Taller: cortes de CNC y solicitudes de muestras de pintura, con su proyecto, responsable, estado (por hacer, en proceso, listo), fecha límite y archivos. En una solicitud de muestras, cada muestra tiene su propio estado (por hacer o lista, con la fecha en que quedó lista); la solicitud pasa sola a en proceso cuando hay alguna lista y a lista cuando lo están todas. Por defecto solo lo que no está listo.",
       inputSchema: {
         estado: z.enum(WORK_ORDER_STATUSES as [WorkOrderStatus, ...WorkOrderStatus[]]).optional(),
-        todos: z.boolean().optional().describe("true = incluir listos y cancelados"),
+        todos: z.boolean().optional().describe("true = incluir también los listos"),
         tipo: z.enum(["cnc", "muestra"]).optional(),
         buscar: z.string().optional().describe("Texto en el título, proyecto o responsable"),
       },
@@ -54,7 +62,18 @@ export function registerOperacionesTools(server: McpServer, user: McpUser) {
           terminado: o.doneAt,
           notas: o.notes,
           archivos: o.files.length,
-          muestras: o.kind === "muestra" ? o.samples.map((s) => [s.name, s.officialCode].filter(Boolean).join(" ")) : undefined,
+          ...(o.kind === "muestra"
+            ? {
+                muestras_listas: `${o.samples.filter((m) => m.status === "listo").length} de ${o.samples.length}`,
+                muestras: o.samples.map((m) => ({
+                  muestra: m.name,
+                  tipo: SAMPLE_KIND_LABEL[m.kind] ?? m.kind,
+                  codigo: m.officialCode,
+                  estado: m.status === "listo" ? "Lista" : "Por hacer",
+                  lista_el: m.doneAt ? m.doneAt.slice(0, 10) : null,
+                })),
+              }
+            : {}),
         }));
       return ok({ cantidad: rows.length, trabajos: rows });
     })
