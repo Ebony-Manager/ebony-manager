@@ -1,5 +1,5 @@
 import { requireModule } from "@/lib/auth/dal";
-import { getMyContractorId, getMyTallerKinds, getTallerPainters, getTallerPeople, getTallerProjects, getVeneerTypes, getWorkOrder, getWorkOrders, withProjectNames } from "@/services/taller";
+import { getMyContractorId, getMyTallerKinds, getTallerPainters, getTallerPeople, getTallerProjects, getVeneerTypes, getWorkOrder, getWorkOrders, withProjectNames, workOrdersFingerprint } from "@/services/taller";
 import { TallerView } from "./taller-view";
 
 // Taller → Trabajos (CNC y muestras de pintura). El historial de colores está en /taller/colores y la configuración del
@@ -27,6 +27,7 @@ export default async function TallerPage({ searchParams }: { searchParams: Promi
     <TallerView
       data={{ orders, people, projects, meEmployeeId: me?.employeeId ?? null, meContractorId, meUserId: profile.id, painters, veneers, extraOrders, isAdmin: profile.role === "admin", myKinds: profile.role === "admin" ? null : myKinds }}
       initialOpenId={trabajo ?? null}
+      fingerprint={workOrdersFingerprint(rawOrders)}
     />
   );
 }

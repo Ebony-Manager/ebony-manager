@@ -1,5 +1,7 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { createClient } from "@/lib/supabase/server";
 import type { PaintColor, PaintColorUse, PaintSample, PaintSampleKind, TallerPainter, TallerPerson, TallerProject, VeneerType, WorkOrder, WorkOrderEvent, WorkOrderFile, WorkOrderKind, WorkOrderStatus } from "@/types/taller";
 
@@ -107,6 +109,18 @@ export async function getWorkOrders(filter: { projectId?: string; kind?: WorkOrd
   const { data, error } = await q;
   if (error) throw new Error(error.message);
   return ((data ?? []) as unknown as OrderRow[]).map(mapOrder);
+}
+
+/**
+ * Huella del tablero: cambia si cambia cualquier trabajo, archivo o muestra que se ve. La pantalla de Taller la
+ * compara cada pocos minutos (una consulta) y solo se rearma entera cuando cambió algo.
+ */
+export function workOrdersFingerprint(orders: WorkOrder[]): string {
+  return createHash("sha1").update(JSON.stringify(orders)).digest("hex");
+}
+
+export async function getWorkOrdersFingerprint(): Promise<string> {
+  return workOrdersFingerprint(await getWorkOrders());
 }
 
 /** Pone el nombre del proyecto a cada trabajo (los nombres salen de `taller_projects`, pedida en paralelo). */

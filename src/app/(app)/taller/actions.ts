@@ -43,6 +43,14 @@ async function pushNow() {
   await dispatchPendingPush().catch(() => undefined);
 }
 
+/** Huella del tablero, para que la pantalla abierta sepa si hay algo nuevo sin rearmarse entera. */
+export async function getTallerFingerprintAction(): Promise<Result<string>> {
+  return run(async () => {
+    await requireModule("taller");
+    return taller.getWorkOrdersFingerprint();
+  });
+}
+
 export async function getWorkOrderEventsAction(id: string): Promise<Result<WorkOrderEvent[]>> {
   await requireModule("taller");
   return run(() => taller.getWorkOrderEvents(id));

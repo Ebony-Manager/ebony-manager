@@ -33,6 +33,13 @@ Todo lo que haga la app más barata, más rápida o más estable:
   pantalla hacía además `router.refresh()`): se quitó el refresco extra en diseñadoras, actas, edición de proyecto y contratos;
   la carpeta de Drive sale del mismo proyecto (una consulta menos por ficha). Estimado: −10 % en días de mucho uso de Proyectos.
   **Verificar en la próxima revisión** que bajó.
+- **2 dic 2026 (aprobado por Carlos):** (1) Taller se refrescaba solo cada 3 min con la pantalla abierta, rearmando todo
+  (layout + página ≈ 11 consultas) aunque nada cambiara — el lunes 30 fueron ~390 rearmados ≈ 4,300 consultas (~30 % del día)
+  y la causa del alza de `profiles`/`app_notification_recipients`. Ahora pide solo la huella del tablero
+  (`getTallerFingerprintAction`, 2 consultas) y se rearma si cambió algo o cada 30 min. Estimado: −75–85 % del tráfico de Taller
+  abierto. (2) La nota de Drive (`noteDrive`) ya no se intenta sin sesión de usuario (webhook de JotForm) → se acaba el
+  `record_integration_run drive TOKEN_INVALIDO`; el webhook sigue anotando su resultado en `jotform:webhook`.
+  **Verificar:** `rpc/taller_projects` y `profiles` por día deben bajar; 0 `TOKEN_INVALIDO` en Vercel.
 - **Patrón a buscar en otras fichas:** acción con `revalidatePath` + `router.refresh()` en la pantalla = doble armado.
 
 ## Historial

@@ -131,7 +131,13 @@ async function noteDrive(ok: boolean, detail: string) {
   if (ok) lastOkRecorded = Date.now();
   try {
     const [{ createClient }, { recordRun }] = await Promise.all([import("@/lib/supabase/server"), import("@/lib/integrations/record")]);
-    await recordRun(await createClient(), null, "drive", ok, detail);
+    const supabase = await createClient();
+    // Sin sesión de un usuario (el webhook de JotForm sube las actas a Drive) la base no acepta la nota: se omite,
+    // y el webhook anota su propio resultado (incluidos los archivos) en «jotform:webhook». Leer la sesión de la
+    // cookie no consulta a Supabase.
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) return;
+    await recordRun(supabase, null, "drive", ok, detail);
   } catch {
     // Sin sesión (ej. fuera de una petición): no se anota.
   }

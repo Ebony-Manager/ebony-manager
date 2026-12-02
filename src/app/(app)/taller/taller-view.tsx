@@ -22,18 +22,21 @@ import { WorkOrderCard, statusLabel, useTt } from "./shared";
 import { WorkOrderDialog } from "./work-order-dialog";
 import { WorkOrderDetail } from "./work-order-detail";
 import { SampleRequestDialog } from "./sample-request-dialog";
+import { getTallerFingerprintAction } from "./actions";
 
 
 const COLUMNS: WorkOrderStatus[] = ["por_hacer", "en_proceso", "listo"];
 /** Cada cuánto se refresca sola mientras la pantalla está a la vista (el operario la deja abierta junto a la máquina). */
 const REFRESH_MS = 3 * 60 * 1000;
+/** Aunque los trabajos no cambien, se rearma entera cada tanto (personas, proyectos, pintores). */
+const FULL_REFRESH_MS = 30 * 60 * 1000;
 
 /**
  * Taller → Trabajos: la cola de trabajos por categoría (Muestras, CNC…). Quien ve todas filtra por categoría arriba;
  * quien está limitado a una (un pintor, el operario de CNC) solo ve esa (la base no le da lo demás) y solo mueve lo
  * que tiene asignado. Tablero por estado; en el teléfono, una columna a la vez.
  */
-export function TallerView({ data, initialOpenId }: { data: TallerData; initialOpenId?: string | null }) {
+export function TallerView({ data, initialOpenId, fingerprint }: { data: TallerData; initialOpenId?: string | null; fingerprint: string }) {
   const { tt } = useTt();
   const router = useRouter();
   const [typeFilter, setTypeFilter] = React.useState<"all" | WorkOrderKind>("all");
@@ -54,10 +57,28 @@ export function TallerView({ data, initialOpenId }: { data: TallerData; initialO
   const [showOthers, setShowOthers] = React.useState(false);
 
 
-  // Se refresca sola mientras está a la vista, y al volver a la pestaña.
+  // Se refresca sola mientras está a la vista, y al volver a la pestaña. Primero pregunta la huella del tablero (una
+  // consulta) y solo se rearma entera (menú, avisos, personas, proyectos, trabajos: ~11 consultas) si cambió algo, o
+  // cada FULL_REFRESH_MS por si cambió lo demás (personas, proyectos).
+  const current = React.useRef({ fingerprint, at: 0 });
   React.useEffect(() => {
-    const tick = () => {
-      if (document.visibilityState === "visible") router.refresh();
+    current.current = { fingerprint, at: Date.now() };
+  }, [fingerprint]);
+  React.useEffect(() => {
+    let busy = false;
+    const tick = async () => {
+      if (document.visibilityState !== "visible" || busy) return;
+      busy = true;
+      try {
+        if (Date.now() - current.current.at >= FULL_REFRESH_MS) {
+          current.current.at = Date.now();
+          return router.refresh();
+        }
+        const res = await getTallerFingerprintAction();
+        if (res.ok && res.data !== current.current.fingerprint) router.refresh();
+      } finally {
+        busy = false;
+      }
     };
     const id = window.setInterval(tick, REFRESH_MS);
     document.addEventListener("visibilitychange", tick);
