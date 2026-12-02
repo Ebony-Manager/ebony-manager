@@ -2709,6 +2709,7 @@ export const strings = {
     dq_back: { es: "Volver al proyecto", en: "Back to project" },
     dq_delivery: { es: "Entrega: {n} días hábiles", en: "Delivery: {n} working days" },
     dq_materials: { es: "Materiales y medidas", en: "Materials and measures" },
+    dq_materials_show: { es: "Ver materiales y medidas", en: "Show materials and measurements" },
     dq_no_items: { es: "Esta cotización no tiene ítems.", en: "This quote has no items." },
     dq_hidden_note: { es: "Los precios, totales e impuestos no se muestran en esta vista.", en: "Prices, totals and taxes are not shown in this view." },
     dq_status_BORRADOR: { es: "Borrador", en: "Draft" },

@@ -1,6 +1,6 @@
 "use client";
 
-import { EyeOff } from "lucide-react";
+import { ChevronRight, EyeOff } from "lucide-react";
 
 import { BackLink, EmptyState, PAGE_CLASS } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -59,27 +59,38 @@ export function DesignerQuoteView({ projectId, quote }: { projectId: string; quo
           {quote.sections.map((s) => (
             <li key={s.id}>
               <Card className="flex flex-col gap-3 p-4">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="text-sm font-semibold text-foreground">
-                    {[s.kind, [s.location, s.name].filter(Boolean).join(" / ")].filter(Boolean).join(" · ")}
-                  </h2>
-                  {s.qty > 1 && <span className="text-sm font-medium tabular-nums text-muted-foreground">× {n(s.qty)}</span>}
-                </div>
-                {s.description?.trim() && <p className="whitespace-pre-line text-sm text-muted-foreground">{s.description.trim()}</p>}
-                {s.images.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {s.images.map((path) => (
-                      <a key={path} href={photoUrl("quote-images", path)} target="_blank" rel="noreferrer" className="block size-24 overflow-hidden rounded-md border border-border bg-muted">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- ruta propia /api/foto con caché del navegador; next/image no aplica. */}
-                        <img src={photoUrl("quote-images", path, THUMB_WIDTH)} alt="" className="size-full object-cover" />
-                      </a>
-                    ))}
+                {/* Texto a la izquierda (sin ir de borde a borde) y la foto a la derecha; en el teléfono, una debajo de la otra. */}
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
+                  <div className="flex min-w-0 max-w-2xl flex-1 flex-col gap-1.5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h2 className="text-sm font-semibold text-foreground">
+                        {[s.kind, [s.location, s.name].filter(Boolean).join(" / ")].filter(Boolean).join(" · ")}
+                      </h2>
+                      {s.qty > 1 && <span className="text-sm font-medium tabular-nums text-muted-foreground">× {n(s.qty)}</span>}
+                    </div>
+                    {s.description?.trim() && <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{s.description.trim()}</p>}
                   </div>
-                )}
+                  {s.images.length > 0 && (
+                    <div className="flex shrink-0 flex-wrap gap-2 sm:ml-auto">
+                      {s.images.map((path) => (
+                        <a key={path} href={photoUrl("quote-images", path)} target="_blank" rel="noreferrer" className="block size-32 overflow-hidden rounded-md border border-border bg-muted">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- ruta propia /api/foto con caché del navegador; next/image no aplica. */}
+                          <img src={photoUrl("quote-images", path, THUMB_WIDTH)} alt="" className="size-full object-cover" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {/* Materiales y medidas: de referencia, cerrados (a la vista confundían). */}
                 {s.lines.length > 0 && (
-                  <div className="flex flex-col gap-1">
-                    <p className="text-xs font-medium text-muted-foreground">{tt("dq_materials")}</p>
-                    <ul className="divide-y divide-border rounded-md border border-border text-sm">
+                  <details className="group text-sm">
+                    <summary className="cursor-pointer list-none text-xs font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                      <span className="inline-flex items-center gap-1">
+                        <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" />
+                        {tt("dq_materials_show")} ({s.lines.length})
+                      </span>
+                    </summary>
+                    <ul className="mt-1.5 divide-y divide-border rounded-md border border-border text-sm">
                       {s.lines.map((l) => (
                         <li key={l.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-3 py-1.5">
                           <span className="text-foreground">
@@ -90,7 +101,7 @@ export function DesignerQuoteView({ projectId, quote }: { projectId: string; quo
                         </li>
                       ))}
                     </ul>
-                  </div>
+                  </details>
                 )}
               </Card>
             </li>
