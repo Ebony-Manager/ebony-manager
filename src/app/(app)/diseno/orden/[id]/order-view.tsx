@@ -15,6 +15,7 @@ import { ConfirmButton } from "@/components/shared/confirm-button";
 import { EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
 import { Field, useField } from "@/components/shared/field";
 import { FormSection } from "@/components/shared/form-section";
+import { FileDropZone } from "@/components/shared/file-drop-zone";
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
@@ -542,6 +543,35 @@ export function OrderView({
 const typeLabel = (to: To, type: string) => (type === "ebanista" ? to("type_ebanista") : type === "pintor" ? to("type_pintor") : type);
 const faseLabel = (to: To, fase: string) => (fase === "armado" ? to("fase_armado") : fase === "instalacion" ? to("fase_instalacion") : fase);
 
+/** Sube archivos a la carpeta de la orden en Drive (directo del navegador) y los registra. Devuelve si subió alguno. */
+async function uploadOrderFiles(orderId: string, picked: File[], kind: OrderFileKind, supplierRowId: string | null, to: To): Promise<boolean> {
+  const done = [];
+  for (const file of picked) {
+    const type = file.type || "application/octet-stream";
+    const session = await startOrderUploadAction(orderId, file.name, type, file.size);
+    if (!session.ok) {
+      toast.error(to("upload_failed", { name: file.name, error: session.error }), { duration: 8000 });
+      continue;
+    }
+    try {
+      const res = await fetch(session.data, { method: "PUT", headers: { "Content-Type": type }, body: file });
+      if (!res.ok) throw new Error(String(res.status));
+      const json = (await res.json().catch(() => null)) as { id?: string } | null;
+      if (!json?.id) throw new Error("Drive no devolvió el archivo");
+      done.push({ driveFileId: json.id, name: file.name, mimeType: file.type || null, sizeBytes: file.size, kind, supplierRowId });
+    } catch (err) {
+      toast.error(to("upload_failed", { name: file.name, error: err instanceof Error ? err.message : "Error" }), { duration: 8000 });
+    }
+  }
+  if (!done.length) return false;
+  const res = await addOrderFilesAction(orderId, done);
+  if (!res.ok) {
+    toast.error(res.error);
+    return false;
+  }
+  return true;
+}
+
 /** Un tipo de documento: sus archivos (abrir / quitar) y el botón para subir. */
 function DocRow({
   order,
@@ -586,31 +616,9 @@ function DocRow({
   async function upload(picked: File[]) {
     if (!picked.length) return;
     setUploading(true);
-    const done = [];
-    for (const file of picked) {
-      const type = file.type || "application/octet-stream";
-      const session = await startOrderUploadAction(order.id, file.name, type, file.size);
-      if (!session.ok) {
-        toast.error(to("upload_failed", { name: file.name, error: session.error }), { duration: 8000 });
-        continue;
-      }
-      try {
-        const res = await fetch(session.data, { method: "PUT", headers: { "Content-Type": type }, body: file });
-        if (!res.ok) throw new Error(String(res.status));
-        const json = (await res.json().catch(() => null)) as { id?: string } | null;
-        if (!json?.id) throw new Error("Drive no devolvió el archivo");
-        done.push({ driveFileId: json.id, name: file.name, mimeType: file.type || null, sizeBytes: file.size, kind, supplierRowId });
-      } catch (err) {
-        toast.error(to("upload_failed", { name: file.name, error: err instanceof Error ? err.message : "Error" }), { duration: 8000 });
-      }
-    }
-    if (done.length) {
-      const res = await addOrderFilesAction(order.id, done);
-      if (!res.ok) toast.error(res.error);
-      else {
-        toast.success(to("uploaded"));
-        refresh();
-      }
+    if (await uploadOrderFiles(order.id, picked, kind, supplierRowId, to)) {
+      toast.success(to("uploaded"));
+      refresh();
     }
     setUploading(false);
   }
@@ -1160,8 +1168,9 @@ function SupplierDialog({
   const [supplies, setSupplies] = React.useState<SupplyKind>("corte_canteo");
   const [note, setNote] = React.useState("");
   const [amount, setAmount] = React.useState("");
+  const [quote, setQuote] = React.useState<File | null>(null);
   const [saving, setSaving] = React.useState(false);
-  const { error, validate, clear, reset } = useFormErrors<"supplier" | "note" | "amount">();
+  const { error, validate, clear, reset } = useFormErrors<"supplier" | "note" | "amount" | "quote">();
 
   /* eslint-disable react-hooks/set-state-in-effect -- llena al abrir. */
   React.useEffect(() => {
@@ -1170,13 +1179,14 @@ function SupplierDialog({
     setSupplies(current?.supplies ?? "corte_canteo");
     setNote(current?.suppliesNote ?? "");
     setAmount(current ? (current.amountCents / 100).toFixed(2) : "");
+    setQuote(null);
     reset();
   }, [open, current, reset]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const changed = current
     ? supplierId !== current.supplierId || supplies !== current.supplies || note !== (current.suppliesNote ?? "") || amount !== (current.amountCents / 100).toFixed(2)
-    : !!supplierId || !!note.trim() || !!amount;
+    : !!supplierId || !!note.trim() || !!amount || !!quote;
   const { requestClose, dialog } = useDiscardGuard(() => changed, onClose);
   const cents = Math.round(Number(amount.replace(/[$,\s]/g, "")) * 100);
 
@@ -1187,15 +1197,23 @@ function SupplierDialog({
         ["supplier", !supplierId, to("err_supplier")],
         ["note", supplies === "otro" && !note.trim(), to("err_supplies_note")],
         ["amount", !(cents > 0), to("err_amount")],
+        // Al agregar, la cotización va de una vez; al cambiar, se puede subir otra aquí o en su fila.
+        ["quote", !current && !quote, to("err_quote")],
       ])
     )
       return;
     setSaving(true);
     const input = { supplierId, supplies, suppliesNote: note, amountCents: cents };
     const res = current ? await updateOrderSupplierAction(current.id, input) : await addOrderSupplierAction(orderId, input);
+    if (!res.ok) {
+      setSaving(false);
+      return void toast.error(res.error);
+    }
+    const rowId = current ? current.id : (res.data as string);
+    // La cotización: si no sube, el proveedor queda guardado y la fila dice «Falta su cotización» para reintentar.
+    const uploaded = quote ? await uploadOrderFiles(orderId, [quote], "cotizacion_proveedor", rowId, to) : true;
     setSaving(false);
-    if (!res.ok) return void toast.error(res.error);
-    toast.success(current ? to("supplier_saved") : to("supplier_saved_upload"));
+    if (uploaded) toast.success(to("supplier_saved"));
     refresh();
     onClose();
   }
@@ -1250,6 +1268,18 @@ function SupplierDialog({
                 clear("amount");
               }}
               placeholder="0.00"
+            />
+          </Field>
+          <Field label={to("f_quote")} required={!current} error={error("quote")}>
+            <FileDropZone
+              accept="application/pdf,image/*"
+              label={quote ? quote.name : current ? to("quote_replace") : to("quote_pick")}
+              hint={to("quote_hint")}
+              disabled={saving}
+              onFiles={(files) => {
+                setQuote(files[0] ?? null);
+                clear("quote");
+              }}
             />
           </Field>
           <DialogFooter className="gap-2">
