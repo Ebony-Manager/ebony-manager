@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { PaintBucket, Palette, UserCheck } from "lucide-react";
+import { ChevronRight, PaintBucket, Palette, UserCheck } from "lucide-react";
 
 import { EmptyState, PAGE_CLASS, PageHeader, SubTabs } from "@/components/shared/page-header";
 import { ListGroupHeader } from "@/components/shared/list-group-header";
@@ -168,16 +168,18 @@ export function DesignBoard({
         </button>
         {/* Los ítems del bloque (siempre, aunque sea uno): tocar uno abre su ficha. */}
         {/* Una fila por ítem (como las muestras en Taller): el nombre se lee de corrido; el balde dice que lleva pintura. */}
-        <ul className="flex flex-col">
+        {/* Cada ítem es una sub-tarjeta gris con flecha: se ve que se toca para abrir su ficha. */}
+        <ul className="flex flex-col gap-1">
           {b.items.slice(0, ITEM_ROWS).map((i) => (
             <li key={i.id}>
               <button
                 type="button"
                 onClick={() => setOpenId(i.id)}
-                className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-md px-1.5 py-1 text-left text-sm text-foreground hover:bg-muted/60"
+                className="flex w-full items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted active:bg-muted"
               >
                 <span className="min-w-0 flex-1 truncate">{i.name}</span>
                 {i.needsPaint && <PaintBucket className="size-3.5 shrink-0 text-muted-foreground" aria-label={td("needs_paint")} />}
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
               </button>
             </li>
           ))}
