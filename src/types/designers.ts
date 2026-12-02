@@ -7,6 +7,8 @@ export interface ProjectDesigner {
   active: boolean;
   /** Si ya tiene acceso a la app (es usuaria). */
   hasAccess: boolean;
+  /** Su foto (employee-photos), para el avatar. */
+  photoPath?: string | null;
 }
 
 /** A quién se puede asignar a un proyecto (gente activa de Personal; sin sueldos ni datos de planilla). */

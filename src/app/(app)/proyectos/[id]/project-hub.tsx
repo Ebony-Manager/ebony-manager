@@ -218,7 +218,7 @@ export function ProjectHub({
       )}
       {tab === "inspecciones" && canInspections && <InspectionsBoard project={project} inspections={inspections} painters={painters} />}
       {tab === "taller" && taller && <ProjectWorkOrders projectId={project.id} {...taller} />}
-      {tab === "diseno" && design && <ProjectItems projectId={project.id} items={design.items} pendingFromQuote={design.pendingFromQuote} orders={design.orders} designers={designers.map((d) => ({ id: d.employeeId, name: d.name }))} />}
+      {tab === "diseno" && design && <ProjectItems projectId={project.id} items={design.items} pendingFromQuote={design.pendingFromQuote} orders={design.orders} designers={designers.map((d) => ({ id: d.employeeId, name: d.name, photoPath: d.photoPath }))} />}
       {tab === "suministros" && <ProjectSupplies lines={supplies} />}
       {tab === "guardado" && stored && <ProjectStored projectId={project.id} items={stored.items} incoming={stored.incoming} />}
       {tab === "presentacion" && <ProjectPresentation projectId={project.id} driveEnabled={drive.enabled} />}

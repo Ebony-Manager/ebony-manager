@@ -10,9 +10,17 @@ import type { DesignerCandidate, DesignerQuote, DesignerQuoteLine, DesignerQuote
 
 export async function getProjectDesigners(projectId: string): Promise<ProjectDesigner[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("project_designers_list", { p_project: projectId });
+  const [{ data, error }, photos] = await Promise.all([supabase.rpc("project_designers_list", { p_project: projectId }), getDesignerPhotos()]);
   if (error) throw new Error(error.message);
-  return (data ?? []).map((r) => ({ employeeId: r.employee_id, name: r.name, position: r.position, active: r.active, hasAccess: r.has_access }));
+  return (data ?? []).map((r) => ({ employeeId: r.employee_id, name: r.name, position: r.position, active: r.active, hasAccess: r.has_access, photoPath: photos.get(r.employee_id) ?? null }));
+}
+
+/** La foto de cada diseñadora (empleado → ruta). Vacío si la función aún no existe. */
+export async function getDesignerPhotos(): Promise<Map<string, string>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("project_designer_photos");
+  if (error || !data) return new Map();
+  return new Map(data.map((r) => [r.employee_id, r.photo_path]));
 }
 
 export async function getDesignerCandidates(): Promise<DesignerCandidate[]> {

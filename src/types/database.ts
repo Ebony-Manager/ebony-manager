@@ -3978,6 +3978,10 @@ export type Database = {
         Args: { p_ids: string[] }
         Returns: { item_id: string; categories: string[] | null }[]
       }
+      project_designer_photos: {
+        Args: Record<string, never>
+        Returns: { employee_id: string; photo_path: string }[]
+      }
       production_supplier_picks: {
         Args: Record<string, never>
         Returns: { id: string; name: string; rubros: string[] | null; uses: Record<string, number> | null }[]

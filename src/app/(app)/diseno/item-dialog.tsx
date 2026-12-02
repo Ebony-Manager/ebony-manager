@@ -21,8 +21,9 @@ import { ICON } from "@/lib/ui/concepts";
 import type { DesignerOption, ItemEvent, ItemFile, ProjectItem } from "@/types/diseno";
 import { ItemColors } from "./item-colors";
 import { advanceItemAction, assignItemsAction, deleteItemAction, getItemEventsAction, removeItemFileAction, updateItemAction } from "./actions";
-import { DesignerSelect, FEATURE_ICON, ItemStageBadge, daysInStage, daysLabel, driveFile, isLate, stageLabel, useTd } from "./shared";
+import { DesignerSelect, FEATURE_ICON, daysInStage, daysLabel, driveFile, isLate, stageLabel, useTd } from "./shared";
 import { cn } from "@/lib/utils";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { StagePanel } from "./stage-panel";
 import { STAGE_STEP, fileAction } from "@/lib/diseno/steps";
 import { blockKey } from "@/lib/diseno/blocks";
@@ -169,33 +170,48 @@ export function ItemDialog({
           className="-mx-5 -mt-5 flex flex-col gap-2 border-b border-border px-5 pt-5 pb-4 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6"
           style={{ background: `color-mix(in srgb, ${TONE_COLOR[STATUS[`item_${item.stage}`].tone]} 8%, var(--card))` }}
         >
-          <DialogHeader>
+          <DialogHeader className="gap-1">
             <DialogTitle className="pr-6">{item.name}</DialogTitle>
-            <p className="text-sm text-muted-foreground">
-              {projectHref && (
-                <>
-                  <Link href={projectHref} className="font-medium text-foreground hover:underline">
-                    {projectName ?? td("open_project")}
-                  </Link>
-                  {" · "}
-                </>
+            {/* Dónde está: el proyecto (enlace) y, debajo, área y tipo, cada uno con su ícono. */}
+            <div className="flex flex-col gap-0.5 text-sm text-muted-foreground">
+              {(projectHref || projectName) && (
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <ICON.project className="size-3.5 shrink-0" />
+                  {projectHref ? (
+                    <Link href={projectHref} className="truncate font-medium text-foreground hover:underline">
+                      {projectName ?? td("open_project")}
+                    </Link>
+                  ) : (
+                    <span className="truncate font-medium text-foreground">{projectName}</span>
+                  )}
+                </span>
               )}
-              {[item.area || td("no_area"), item.kind].filter(Boolean).join(" · ")}
-            </p>
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                <span className="flex items-center gap-1.5">
+                  <ICON.location className="size-3.5 shrink-0" />
+                  {item.area || td("no_area")}
+                </span>
+                {item.kind && (
+                  <span className="flex items-center gap-1.5">
+                    <ICON.category className="size-3.5 shrink-0" />
+                    {item.kind}
+                  </span>
+                )}
+              </span>
+            </div>
           </DialogHeader>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <ItemStageBadge stage={item.stage} td={td} />
+          {/* Cómo va (la etapa con sus días, en una sola pieza) y, a la derecha, quién lo lleva. */}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
+            <StatusBadge status={`item_${item.stage}`}>
+              {stageLabel(td, item.stage)} · {daysLabel(td, daysInStage(item))}
+            </StatusBadge>
+            {late && <span className="font-medium text-destructive">{td("late")}</span>}
             {item.round > 0 && <span className="text-muted-foreground">{td("round", { n: item.round })}</span>}
-            <span className={late ? "font-medium text-destructive" : "text-muted-foreground"}>
-              {late ? `${td("late")} · ` : ""}
-              {daysLabel(td, daysInStage(item))}
-            </span>
-            {item.areaNotReady && <span className="text-muted-foreground">· {td("area_not_ready")}</span>}
-            {item.waitingClient && <span className="text-muted-foreground">· {td("waiting_client")}</span>}
-            {/* La diseñadora, cambiable desde aquí (como el responsable en ClickUp). */}
+            {item.areaNotReady && <span className="text-muted-foreground">{td("area_not_ready")}</span>}
+            {item.waitingClient && <span className="text-muted-foreground">{td("waiting_client")}</span>}
             {designers.length > 0 && (
               <span className="ml-auto">
-                <DesignerSelect compact value={item.designerId} options={designers} disabled={busy} onChange={(v) => void assign(v)} />
+                <DesignerSelect compact value={item.designerId} options={designers} placeholder={td("unassigned")} disabled={busy} onChange={(v) => void assign(v)} />
               </span>
             )}
           </div>
@@ -270,25 +286,24 @@ export function ItemDialog({
 
         {/* El ida y vuelta con el cliente va por WhatsApp: esta casilla solo dice que la pelota está con el cliente. */}
         {item.stage === "en_diseno" && (
-          <div className="rounded-lg border border-border bg-muted/30 p-3">
-            <label className="flex cursor-pointer items-center gap-2 text-sm select-none">
-              <input type="checkbox" className="size-4 accent-primary" checked={item.waitingClient} disabled={busy} onChange={(e) => void toggleWaiting(e.target.checked)} />
-              {td("waiting_client")}
-            </label>
-            <p className="mt-1 pl-6 text-xs text-muted-foreground">{td("waiting_client_hint")}</p>
-          </div>
+          <label className="-mt-1 flex cursor-pointer items-center gap-2 text-sm select-none" title={td("waiting_client_hint")}>
+            <input type="checkbox" className="size-4 accent-primary" checked={item.waitingClient} disabled={busy} onChange={(e) => void toggleWaiting(e.target.checked)} />
+            {td("waiting_client")}
+            <span className="text-xs text-muted-foreground">· {td("waiting_client_hint")}</span>
+          </label>
         )}
 
         {item.stage === "por_medir" && (
-          <div className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-muted/30 p-3">
-            <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm select-none">
+          <div className="-mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <label className="flex cursor-pointer items-center gap-2 text-sm select-none">
               <input type="checkbox" className="size-4 accent-primary" checked={item.areaNotReady} disabled={busy} onChange={(e) => void toggleNotReady(e.target.checked, item.nextVisit)} />
               {td("area_not_ready")}
             </label>
             {item.areaNotReady && (
-              <Field label={td("next_visit")} icon={ICON.date}>
-                <Input type="date" defaultValue={item.nextVisit ?? ""} onBlur={(e) => e.target.value !== (item.nextVisit ?? "") && void toggleNotReady(true, e.target.value || null)} />
-              </Field>
+              <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                {td("next_visit")}
+                <Input type="date" className="h-8 w-auto" aria-label={td("next_visit")} defaultValue={item.nextVisit ?? ""} onBlur={(e) => e.target.value !== (item.nextVisit ?? "") && void toggleNotReady(true, e.target.value || null)} />
+              </span>
             )}
           </div>
         )}

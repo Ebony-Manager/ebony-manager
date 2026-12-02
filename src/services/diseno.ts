@@ -1,6 +1,7 @@
 import "server-only";
 import { paintedFromText } from "@/lib/diseno/text";
 import { itemFeatures } from "@/lib/diseno/features";
+import { getDesignerPhotos } from "@/services/project-designers";
 
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
@@ -129,9 +130,10 @@ export async function getBoardItems(): Promise<BoardItem[]> {
       .order("stage_since"),
     supabase.rpc("project_designer_options"),
   ]);
+  const photos = await getDesignerPhotos();
   if (error) throw new Error(error.message);
   const designers = new Map<string, DesignerOption[]>();
-  for (const r of names.data ?? []) designers.set(r.project_id, [...(designers.get(r.project_id) ?? []), { id: r.employee_id, name: r.name }]);
+  for (const r of names.data ?? []) designers.set(r.project_id, [...(designers.get(r.project_id) ?? []), { id: r.employee_id, name: r.name, photoPath: photos.get(r.employee_id) ?? null }]);
   return withRecipe(
     ((data ?? []) as unknown as (ItemRow & { projects: { name: string } })[]).map((r) => ({
       ...mapItem(r),

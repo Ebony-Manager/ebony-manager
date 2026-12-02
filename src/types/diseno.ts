@@ -95,6 +95,8 @@ export interface ProjectItem {
 export interface DesignerOption {
   id: string;
   name: string;
+  /** Su foto (employee-photos), para el avatar. */
+  photoPath?: string | null;
 }
 
 export interface ItemEvent {

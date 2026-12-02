@@ -6,6 +6,8 @@ import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ColorSwatch } from "@/components/shared/color-swatch";
+import { PersonAvatar } from "@/components/shared/person-avatar";
+import { photoUrl, THUMB_WIDTH } from "@/lib/photo-url";
 import { Anvil, Armchair, CircleCheck, Frame, GripHorizontal, Lightbulb, PaintBucket, Palette, type LucideIcon } from "lucide-react";
 import type { ItemFeature } from "@/lib/diseno/features";
 import { STAGE_STEP, hasStepFile } from "@/lib/diseno/steps";
@@ -115,21 +117,36 @@ export function DesignerSelect({
 }) {
   const { td } = useTd();
   const field = useField();
+  const selected = value ? options.find((o) => o.id === value) : undefined;
   return (
     <Select value={value ?? (placeholder ? undefined : NONE)} onValueChange={(v) => onChange(v === NONE ? null : v)} disabled={disabled}>
       <SelectTrigger
         id={id ?? field?.id}
         aria-label={td("f_designer")}
-        className={compact ? "h-7 w-auto gap-1.5 rounded-full bg-card/80 px-2.5 text-xs font-medium [&_[data-slot=select-value]]:max-w-40" : (className ?? "w-full")}
+        className={
+          compact
+            ? "h-auto w-auto gap-2 rounded-full border-transparent bg-transparent py-0.5 pr-1.5 pl-0.5 text-sm font-medium shadow-none hover:bg-card/70 [&_[data-slot=select-value]]:max-w-40"
+            : (className ?? "w-full")
+        }
       >
-        {compact && <Palette className="size-3.5 shrink-0 text-muted-foreground" />}
+        {compact &&
+          (selected ? (
+            <PersonAvatar name={selected.name} photoUrl={selected.photoPath ? photoUrl("employee-photos", selected.photoPath, THUMB_WIDTH) : null} />
+          ) : (
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground">
+              <Palette className="size-3.5" />
+            </span>
+          ))}
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={NONE}>{td("unassigned")}</SelectItem>
         {options.map((o) => (
           <SelectItem key={o.id} value={o.id}>
-            {o.name}
+            <span className="flex items-center gap-2">
+              <PersonAvatar name={o.name} photoUrl={o.photoPath ? photoUrl("employee-photos", o.photoPath, THUMB_WIDTH) : null} />
+              {o.name}
+            </span>
           </SelectItem>
         ))}
       </SelectContent>
