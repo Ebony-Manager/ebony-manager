@@ -28,6 +28,9 @@ export function StagePanel({ items, defaultChecked, onOpenItem }: { items: Proje
   // A quién va el archivo: a todos los marcados, o a un ítem solo (su propia hoja).
   const [picking, setPicking] = React.useState<false | "all" | string>(false);
   const [uploadFor, setUploadFor] = React.useState<string | null>(null);
+  // Compacta: la lista de ítems y el cuadro para subir se abren solo si hace falta (falta algo o se quiere cambiar).
+  const [showItems, setShowItems] = React.useState(false);
+  const [replacing, setReplacing] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const ids = items.map((i) => i.id).join(",");
 
@@ -75,7 +78,10 @@ export function StagePanel({ items, defaultChecked, onOpenItem }: { items: Proje
         up.uploaded[0],
       );
       if (!res.ok) toast.error(res.error);
-      else toast.success(td("doc_uploaded"));
+      else {
+        toast.success(td("doc_uploaded"));
+        setReplacing(false);
+      }
     }
     setBusy(false);
   }
@@ -93,6 +99,7 @@ export function StagePanel({ items, defaultChecked, onOpenItem }: { items: Proje
     setBusy(false);
     if (!res.ok) return void toast.error(res.error);
     toast.success(td("linked_ok"));
+    setReplacing(false);
   }
 
   async function advance(s: FileStep) {
@@ -107,18 +114,33 @@ export function StagePanel({ items, defaultChecked, onOpenItem }: { items: Proje
     toast.success(td("moved"));
   }
 
+  const ready = n > 0 && missing.length === 0;
+  const showUpload = !ready || replacing;
+  const listOpen = several && (showItems || (n > 0 && missing.length > 0 && missing.length < n));
+
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3">
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-0.5">
         <p className="text-sm font-medium text-foreground">
           {docLabel} <span className="text-destructive">*</span>
         </p>
-        <p className="text-xs text-muted-foreground">{desc}</p>
+        {showUpload && <p className="text-xs text-muted-foreground">{desc}</p>}
       </div>
 
+      {/* Ya cargada: una línea con el archivo y «Otra versión»; sin el cuadro para subir. */}
+      {ready && !replacing && (
+        <div className="flex items-center gap-2 rounded-md bg-background px-2.5 py-2 text-sm">
+          <CircleCheck className="size-4 shrink-0 text-success" />
+          <span className="min-w-0 flex-1 truncate text-foreground">{docs.map((f) => f.name).join(", ")}</span>
+          <button type="button" className="shrink-0 text-xs text-primary hover:underline" disabled={busy} onClick={() => setReplacing(true)}>
+            {td("other_version")}
+          </button>
+        </div>
+      )}
+
+      {/* Para qué ítems: en una línea; la lista (con subir por ítem) se abre al tocar «Cambiar». */}
       {several && (
         <div className="flex flex-col gap-1.5">
-          <p className="text-xs font-medium text-muted-foreground">{td("for_items")}</p>
           <input
             ref={inputRef}
             type="file"
@@ -131,6 +153,18 @@ export function StagePanel({ items, defaultChecked, onOpenItem }: { items: Proje
               setUploadFor(null);
             }}
           />
+          {!listOpen ? (
+            <p className="flex items-baseline gap-2 text-xs text-muted-foreground">
+              <span className="min-w-0 flex-1">
+                {td("for_items_short")}: <span className="text-foreground">{n ? picked.map((i) => i.name).join(", ") : td("none_picked")}</span>
+              </span>
+              <button type="button" className="shrink-0 text-primary hover:underline" onClick={() => setShowItems(true)}>
+                {td("change")}
+              </button>
+            </p>
+          ) : (
+            <>
+              <p className="text-xs font-medium text-muted-foreground">{td("for_items")}</p>
           {groups.map((g) => {
             const areaIds = g.items.map((i) => i.id);
             const all = areaIds.every((id) => checked.has(id));
@@ -206,34 +240,39 @@ export function StagePanel({ items, defaultChecked, onOpenItem }: { items: Proje
               </div>
             );
           })}
+            </>
+          )}
         </div>
       )}
 
-      {/* Un mismo archivo para todos los marcados (la presentación del bloque; o una hoja que sirve a todos). */}
-      <FileDropZone
-        accept="application/pdf,image/*"
-        label={docs.length ? td("drop_again") : td(step === "medido" ? "drop_medidas" : "drop_aprobada")}
-        busy={busy}
-        busyLabel={td("uploading")}
-        disabled={n === 0}
-        onFiles={(files) => void upload(files[0])}
-      />
-      {/* Si el archivo ya está en el Drive del proyecto, se escoge de ahí: no se sube otra copia. */}
-      <p className="-mt-1 flex flex-wrap items-center justify-center gap-1.5 text-xs text-muted-foreground">
-        {td("or_drive")}
-        <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" disabled={busy || n === 0} onClick={() => setPicking("all")}>
-          <FolderOpen className="size-3.5" />
-          {td("pick_drive")}
-        </Button>
-      </p>
+      {showUpload && (
+        <>
+          {/* Un mismo archivo para todos los marcados (la presentación del bloque; o una hoja que sirve a todos). */}
+          <FileDropZone
+            accept="application/pdf,image/*"
+            label={docs.length ? td("drop_again") : td(step === "medido" ? "drop_medidas" : "drop_aprobada")}
+            busy={busy}
+            busyLabel={td("uploading")}
+            disabled={n === 0}
+            onFiles={(files) => void upload(files[0])}
+          />
+          {/* Si el archivo ya está en el Drive del proyecto, se escoge de ahí: no se sube otra copia. */}
+          <p className="-mt-1 flex flex-wrap items-center justify-center gap-1.5 text-xs text-muted-foreground">
+            {td("or_drive")}
+            <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" disabled={busy || n === 0} onClick={() => setPicking("all")}>
+              <FolderOpen className="size-3.5" />
+              {td("pick_drive")}
+            </Button>
+            {replacing && (
+              <button type="button" className="text-xs text-muted-foreground hover:underline" onClick={() => setReplacing(false)}>
+                · {td("cancel")}
+              </button>
+            )}
+          </p>
+        </>
+      )}
       {items[0] && <DrivePicker projectId={items[0].projectId} open={!!picking} onPick={(f) => void linkFromDrive(f.id)} onClose={() => setPicking(false)} />}
 
-      {docs.length > 0 && (
-        <p className="flex items-center gap-1.5 text-xs text-foreground">
-          <CircleCheck className="size-3.5 shrink-0 text-primary" />
-          <span className="truncate">{docs.map((f) => f.name).join(", ")}</span>
-        </p>
-      )}
       {missing.length > 0 && docs.length > 0 && <p className="text-xs text-muted-foreground">{td("missing_doc", { names: missing.map((i) => i.name).join(", ") })}</p>}
 
       <Button type="button" className="w-full" disabled={busy || n === 0 || missing.length > 0} onClick={() => void advance(step)}>
