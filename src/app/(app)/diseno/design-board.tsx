@@ -49,6 +49,8 @@ function Count({ n }: { n: number }) {
   return <span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">{n}</span>;
 }
 const SCOPE_KEY = "diseno.scope";
+/** Ítems que se ven en la tarjeta de un bloque; más de eso, «+n más» (abre el bloque). */
+const ITEM_ROWS = 6;
 
 function readScope(): Scope | null {
   try {
@@ -165,20 +167,28 @@ export function DesignBoard({
           {!grouped && current === ALL && <span className="truncate text-xs text-muted-foreground">{first.projectName}</span>}
         </button>
         {/* Los ítems del bloque (siempre, aunque sea uno): tocar uno abre su ficha. */}
-        <span className="flex flex-wrap gap-1">
-            {b.items.map((i) => (
+        {/* Una fila por ítem (como las muestras en Taller): el nombre se lee de corrido; el balde dice que lleva pintura. */}
+        <ul className="flex flex-col">
+          {b.items.slice(0, ITEM_ROWS).map((i) => (
+            <li key={i.id}>
               <button
-                key={i.id}
                 type="button"
                 onClick={() => setOpenId(i.id)}
-                title={i.needsPaint ? td("needs_paint") : undefined}
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs text-foreground hover:bg-muted"
+                className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-md px-1.5 py-1 text-left text-sm text-foreground hover:bg-muted/60"
               >
-                {i.needsPaint && <PaintBucket className="size-3 shrink-0 text-muted-foreground" />}
-                {i.name}
+                <span className="min-w-0 flex-1 truncate">{i.name}</span>
+                {i.needsPaint && <PaintBucket className="size-3.5 shrink-0 text-muted-foreground" aria-label={td("needs_paint")} />}
               </button>
-            ))}
-        </span>
+            </li>
+          ))}
+          {b.items.length > ITEM_ROWS && (
+            <li>
+              <button type="button" onClick={() => setBlockFor(b.key)} className="py-0.5 text-xs text-muted-foreground hover:text-foreground">
+                {td("items_more", { n: b.items.length - ITEM_ROWS })}
+              </button>
+            </li>
+          )}
+        </ul>
         <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
           <span className={late ? "font-medium text-destructive" : ""}>
             {late ? `${td("late")} · ` : ""}
