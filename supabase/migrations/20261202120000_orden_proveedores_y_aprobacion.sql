@@ -12,9 +12,12 @@ alter table public.allowed_emails add constraint allowed_emails_modules_check
                           'almacen', 'almacen_compras', 'almacen_costos', 'almacen_ajustes', 'almacen_herramientas', 'directorio',
                           'accesos', 'form_autorizaciones', 'form_registro', 'inspecciones', 'diseno', 'diseno_aprobar', 'taller']::text[]);
 
--- (el perfil se pone al día solo: trigger allowed_emails_sync_profile)
+-- (el perfil se pone al día solo: trigger allowed_emails_sync_profile). Desde el editor de SQL no hay usuario
+-- conectado, y la protección de perfiles no deja cambiar permisos: se apaga solo para este cambio.
+alter table public.profiles disable trigger profiles_protect_privileged_columns;
 update public.allowed_emails set modules = array_append(modules, 'diseno_aprobar')
  where lower(email) in ('b.zaratex@gmail.com', 'chafeitz@gmail.com') and not ('diseno_aprobar' = any (modules));
+alter table public.profiles enable trigger profiles_protect_privileged_columns;
 
 -- 2. Proveedores de la orden.
 create table if not exists public.production_order_suppliers (
