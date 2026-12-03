@@ -414,17 +414,19 @@ tr:hover > .payroll-col-hot {
   }
 }
 
-/* iOS 26+: la app instalada pone un velo borroso bajo la hora si arriba no hay una barra fija, opaca y de ancho
-   completo. En el teléfono esa barra es la de arriba (sticky); en pantallas grandes, sin barra, va esta franja. */
+/* iOS 26+: la app instalada pone un velo borroso bajo la hora si arriba no hay una barra fija (position: fixed),
+   opaca y de ancho completo. Desde el 3 dic el teléfono tampoco tiene barra arriba, así que esta franja va en todos los
+   tamaños; cubre la zona de la hora (y 12px en el iPad acostado, que no tiene). La franja sticky del teléfono
+   (MobileStatusShield) solo reserva ese espacio: siendo sticky y del alto justo de la hora, iOS no la tomó como barra. */
 .ios-top-shield {
   display: none;
 }
-@media (display-mode: standalone) and (min-width: 1024px) {
+@media (display-mode: standalone) {
   .ios-top-shield {
     display: block;
     position: fixed;
     inset: 0 0 auto 0;
-    height: 12px;
+    height: max(12px, calc(env(safe-area-inset-top) + 2px));
     z-index: 20;
     pointer-events: none;
     background-color: var(--background);

@@ -23,7 +23,9 @@ import { cn } from "@/lib/utils";
  * redondo, para que el título no se parta en dos líneas; en la computadora, con su frase. Va en el `<Button>` y el
  * texto dentro de `<AddLabel>` (si lleva flecha de menú, esta con `max-sm:hidden`).
  */
-export const ADD_BUTTON_CLASS = "max-sm:size-9 max-sm:gap-0 max-sm:rounded-full max-sm:px-0";
+// `justify-center!`: el contenedor de acciones del encabezado empuja a la derecha lo de adentro de cada botón
+// (`[&>*]:justify-end`); sin esto el «+» quedaba corrido a una esquina del círculo.
+export const ADD_BUTTON_CLASS = "justify-center! max-sm:size-9 max-sm:gap-0 max-sm:rounded-full max-sm:px-0";
 export function AddLabel({ children }: { children: React.ReactNode }) {
   return <span className="max-sm:sr-only">{children}</span>;
 }

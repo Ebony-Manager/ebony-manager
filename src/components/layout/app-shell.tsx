@@ -32,7 +32,7 @@ export function AppShell({ children, pending }: { children: React.ReactNode; pen
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background print:block print:h-auto print:overflow-visible print:bg-white">
-      {/* iPad acostado (app instalada, sin barra de arriba): franja fija del color de fondo para que iOS 26 pinte la
+      {/* App instalada (sin barra de arriba en ningún tamaño): franja fija del color de fondo para que iOS 26 pinte la
           zona de la hora de ese color en vez de un velo borroso. Ver `.ios-top-shield` en globals.css. */}
       <div aria-hidden className="ios-top-shield" />
       <NavigationProgress />

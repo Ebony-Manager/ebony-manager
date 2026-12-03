@@ -85,6 +85,8 @@ for (const [tag, viewport] of sizes) {
     }
     // WAIT=<ms>: espera extra para pantallas que cargan sus datos después de abrir.
     if (process.env.WAIT) await page.waitForTimeout(Number(process.env.WAIT));
+    // EVAL="<expresión JS>": la evalúa en la página e imprime el resultado (ej. medir un botón). Solo lee.
+    if (process.env.EVAL) console.log("EVAL", route, JSON.stringify(await page.evaluate(process.env.EVAL)));
     const file = `${outDir}/${route.replace(/\W+/g, "_")}${process.env.CLICK ? "-click" : ""}-${tag}.png`;
     await page.screenshot({ path: file, fullPage: !process.env.CLICK });
     console.log(tag, route, res?.status(), page.url(), "→", file);
