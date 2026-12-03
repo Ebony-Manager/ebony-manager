@@ -2,15 +2,17 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Bell, Eye, Send } from "lucide-react";
+import { Bell, BellRing, Eye, Inbox, Mail, Send } from "lucide-react";
 
 import type { AppUser } from "@/types/usuarios";
-import type { NotificationSetting } from "@/services/notifications";
+import type { NotificationSetting, NotificationType } from "@/services/notifications";
+import { NOTICE_RECIPIENTS } from "@/lib/notifications/recipients";
+import { notificationModuleName, notificationTitle } from "@/lib/notifications/presentation";
 import { Button } from "@/components/ui/button";
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
-import { saveNotificationSettingAction } from "./actions";
+import { saveNotificationSettingAction, saveNotificationTypeAction } from "./actions";
 import { PAGE_CLASS, PageHeader, SectionHeader } from "@/components/shared/page-header";
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -25,12 +27,16 @@ const CATALOG: Record<string, { title: keyof typeof strings.notificaciones; desc
  * eligen los días y quién lo recibe ("automático" = admins y quien tiene
  * Compras). Se puede ver un ejemplo y mandar una prueba.
  */
-export function NotificacionesClient({ settings, users }: { settings: NotificationSetting[]; users: AppUser[] }) {
+export function NotificacionesClient({ settings, users, types }: { settings: NotificationSetting[]; users: AppUser[]; types: NotificationType[] }) {
   const { lang } = useLang();
   const tn = (k: keyof typeof strings.notificaciones) => t(lang, strings.notificaciones[k]);
   return (
     <div className={PAGE_CLASS}>
       <PageHeader title={tn("title")} subtitle={tn("subtitle")} />
+
+      <SectionHeader title={tn("catalog_title")} />
+      <p className="-mt-2 max-w-2xl text-sm text-muted-foreground">{tn("catalog_hint")}</p>
+      <TypeCatalog types={types} tn={tn} />
 
       <SectionHeader title={tn("emails_title")} />
       {settings
@@ -172,5 +178,99 @@ function NotificationCard({
         </Button>
       </div>
     </section>
+  );
+}
+
+/** El catálogo: cada aviso con a quién le llega y por dónde (buzón, celular, correo), y su correo para verlo o probarlo. */
+function TypeCatalog({ types, tn }: { types: NotificationType[]; tn: (k: keyof typeof strings.notificaciones) => string }) {
+  const { lang } = useLang();
+  const [state, setState] = React.useState(() => Object.fromEntries(types.map((ty) => [ty.key, { email: ty.email, push: ty.defaultPush }])));
+  const [busy, setBusy] = React.useState<string | null>(null);
+  const modules = [...new Set(types.map((ty) => ty.module))];
+
+  async function toggle(key: string, patch: { email?: boolean; push?: boolean }) {
+    const before = state[key];
+    setState((s) => ({ ...s, [key]: { ...s[key], ...patch } }));
+    const res = await saveNotificationTypeAction(key, { email: patch.email, defaultPush: patch.push });
+    if (!res.ok) {
+      setState((s) => ({ ...s, [key]: before }));
+      toast.error(res.error);
+    } else toast.success(tn("saved"));
+  }
+
+  async function test(key: string) {
+    setBusy(key);
+    try {
+      const res = await fetch(`/api/notifications/preview?tipo=${encodeURIComponent(key)}&enviar=1`);
+      const body = (await res.json()) as { ok: boolean; error?: string };
+      if (body.ok) toast.success(tn("test_me_sent"));
+      else toast.error(body.error ?? tn("test_not_sent"));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Error");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="flex max-w-3xl flex-col gap-5">
+      {modules.map((module) => (
+        <section key={module} className="flex flex-col gap-2">
+          <h2 className="text-sm font-semibold">{module === "admin" ? (lang === "es" ? "Administración" : "Admin") : notificationModuleName(lang, module)}</h2>
+          <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+            {types
+              .filter((ty) => ty.module === module)
+              .map((ty) => {
+                const v = state[ty.key];
+                const who = NOTICE_RECIPIENTS[ty.key];
+                return (
+                  <div key={ty.key} className="flex flex-col gap-2 px-3.5 py-3 sm:flex-row sm:items-start">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">{notificationTitle(ty.key, ty.title)}</p>
+                      <p className="text-xs text-muted-foreground">{ty.description}</p>
+                      {who && (
+                        <p className="mt-1 text-xs">
+                          <span className="text-muted-foreground">{tn("who_gets")}</span> {lang === "es" ? who.es : who.en}
+                        </p>
+                      )}
+                      {v.email && (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Button asChild variant="outline" size="sm">
+                            <a href={`/api/notifications/preview?tipo=${encodeURIComponent(ty.key)}`} target="_blank" rel="noreferrer">
+                              <Eye className="size-3.5" />
+                              {tn("see_email")}
+                            </a>
+                          </Button>
+                          <Button variant="outline" size="sm" disabled={busy === ty.key} onClick={() => void test(ty.key)}>
+                            <Send className="size-3.5" />
+                            {tn("test_me")}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 flex-row gap-3 text-xs text-muted-foreground sm:flex-col sm:gap-1.5">
+                      <span className="flex items-center gap-1.5">
+                        <input type="checkbox" checked disabled aria-label={tn("ch_inbox")} />
+                        <Inbox className="size-3.5 text-primary" />
+                        {tn("ch_inbox")}
+                      </span>
+                      <label className="flex cursor-pointer items-center gap-1.5">
+                        <input type="checkbox" checked={v.push} onChange={(e) => void toggle(ty.key, { push: e.target.checked })} />
+                        <BellRing className={`size-3.5 ${v.push ? "text-primary" : "text-muted-foreground/40"}`} />
+                        {tn("ch_push")}
+                      </label>
+                      <label className="flex cursor-pointer items-center gap-1.5">
+                        <input type="checkbox" checked={v.email} onChange={(e) => void toggle(ty.key, { email: e.target.checked })} />
+                        <Mail className={`size-3.5 ${v.email ? "text-primary" : "text-muted-foreground/40"}`} />
+                        {tn("ch_email")}
+                      </label>
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </section>
+      ))}
+    </div>
   );
 }
