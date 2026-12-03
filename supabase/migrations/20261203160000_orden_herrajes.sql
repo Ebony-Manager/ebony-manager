@@ -140,7 +140,7 @@ begin
 
   v_need := greatest(v_target - v_free, case when v_item.allows_decimals then 0.01 else 1 end);
   v_pack := private.inventory_pack_qty(v.id, v_req.supplier_id);
-  v_qty := case when v_pack > 1 then ceil(v_need / v_pack) * v_pack else v_need end;
+  v_qty := trim_scale(case when v_pack > 1 then ceil(v_need / v_pack) * v_pack else v_need end);
 
   if v_req.id is not null then
     if v_needed then
