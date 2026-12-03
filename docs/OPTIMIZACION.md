@@ -115,3 +115,19 @@ Todo lo que haga la app más barata, más rápida o más estable:
 - `/auth/v1/user`: 2 el lunes (0 el resto). `jwks` 122–791. Fotos: caché más baja el lunes (62 %) por fotos nuevas de muestras.
 - Vercel: `url.parse()` (inofensivo); 1 «Push falló» 410 de Apple (se limpia sola). `drive TOKEN_INVALIDO`: 1 más (sáb 28).
   El arreglo de la nota de Drive sigue esperando el sí de Carlos (ver 26 nov).
+
+### 3 dic 2026 (revisión del jueves; cubre lun 30 22:38 → jue 3 22:37 UTC; arreglo `d1de235` en producción desde el 2 dic ~01:00 UTC)
+| Día (UTC) | Consultas | Fotos (HIT) | `save_quote` | `profiles` | avisos (layout) | rearmados de Taller | node GCP |
+|---|---|---|---|---|---|---|---|
+| Mar 1 (antes del arreglo) | 10,840 | 689 (77 %) | 1,307 | 2,476 | 465 | 117 | 408 |
+| Mié 2 | 11,717 | 463 (67 %) | 1,080 | 2,371 | 311 | 102 | 169 |
+| Jue 3 (hasta 22:37) | 10,086 | 788 (82 %) | 567 | 1,700 | 381 | 57 | 1,081 |
+- **Drive `TOKEN_INVALIDO`: 0 desde el arreglo** (el último fue el 1 dic 21:42, antes de desplegar). Resuelto.
+- **Taller:** rearmados completos 391 (lun 30) → 117 → 102 → 57. Parte es menos pantallas abiertas, parte el arreglo: `work_orders`
+  (cargas + consultas de huella) quedó apenas encima de los rearmados (126 vs 102 el mié), o sea la huella casi nunca encontró
+  cambios y no rearmó. Ahorro estimado: ~10 consultas por cada 3 min de pantalla abierta.
+- **`profiles` alto no es un problema:** es ~1 por cada acción del servidor, porque cada una revisa el permiso (`requireModule`).
+  El autoguardado del cotizador (`save_quote`, 570–1,300/día) es la mayor parte: cada guardado revisa el permiso una vez.
+  Es una consulta mínima por llave; se deja así a propósito (si se guardara el permiso en memoria, quitarle un módulo a
+  alguien tardaría en surtir efecto).
+- Sin 5xx, `/auth/v1/user` 0, `jwks` normal. Vercel: solo el aviso `url.parse()` (inofensivo); sin fallos de push.
