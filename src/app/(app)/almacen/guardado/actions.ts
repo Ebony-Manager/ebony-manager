@@ -6,6 +6,7 @@ import { requireAnyModule } from "@/lib/auth/dal";
 import { hasModule } from "@/lib/auth/modules";
 import * as guardado from "@/services/guardado";
 import type { StoredOrigin } from "@/types/almacen";
+import { dispatchNotices } from "@/lib/notifications/dispatch";
 
 // Apartados: lo registran y entregan Almacén, Diseño o Proyectos (la RLS repite la regla).
 const MODULES = ["almacen", "diseno", "proyectos"] as const;
@@ -71,5 +72,7 @@ export async function reserveOrderHardwareAction(lineId: string, qty: number, lo
   return run(async () => {
     await guardado.reserveOrderHardware(lineId, qty, location.trim());
     revalidatePath("/diseno", "layout");
+    // Si el producto quedó agotado, su aviso sale ya.
+    await dispatchNotices();
   });
 }

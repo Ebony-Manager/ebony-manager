@@ -10,6 +10,7 @@ import { addProjectSubfolders, trashOpportunityFolder } from "@/services/drive-o
 import { syncProjectFormsAfter } from "@/services/project-forms";
 import { invoiceInAlegraAfterApproval } from "@/services/alegra-after";
 import type { LostReason, Stage } from "@/types/ventas";
+import { dispatchNotices } from "@/lib/notifications/dispatch";
 
 // Ventas (Seguimiento y Clientes): todo con el permiso Cotización; la RLS
 // lo repite. Devuelven { ok, error } para mostrar el error en la pantalla.
@@ -63,6 +64,8 @@ export async function approveOpportunityAction(id: string, projectName: string |
     await addProjectSubfolders(id);
     await syncProjectFormsAfter();
     invoiceInAlegraAfterApproval(quoteIds);
+    // Proyecto aprobado (admin y quien aprueba órdenes) y asignado (la diseñadora): celular y correo.
+    await dispatchNotices();
     return project;
   });
 }

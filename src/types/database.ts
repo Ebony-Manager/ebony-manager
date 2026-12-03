@@ -261,9 +261,9 @@ export type Database = {
         ]
       }
       app_notification_recipients: {
-        Row: { notification_id: string; push_sent_at: string | null; read_at: string | null; user_id: string }
-        Insert: { notification_id: string; push_sent_at?: string | null; read_at?: string | null; user_id: string }
-        Update: { notification_id?: string; push_sent_at?: string | null; read_at?: string | null; user_id?: string }
+        Row: { email_sent_at: string | null; notification_id: string; push_sent_at: string | null; read_at: string | null; user_id: string }
+        Insert: { email_sent_at?: string | null; notification_id: string; push_sent_at?: string | null; read_at?: string | null; user_id: string }
+        Update: { email_sent_at?: string | null; notification_id?: string; push_sent_at?: string | null; read_at?: string | null; user_id?: string }
         Relationships: [
           { foreignKeyName: "app_notification_recipients_notification_id_fkey"; columns: ["notification_id"]; isOneToOne: false; referencedRelation: "app_notifications"; referencedColumns: ["id"] },
           { foreignKeyName: "app_notification_recipients_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
@@ -1163,9 +1163,9 @@ export type Database = {
         Relationships: []
       }
       notification_types: {
-        Row: { active: boolean; default_push: boolean; description: string; key: string; module: string; sort_order: number; title: string }
-        Insert: { active?: boolean; default_push?: boolean; description: string; key: string; module: string; sort_order?: number; title: string }
-        Update: { active?: boolean; default_push?: boolean; description?: string; key?: string; module?: string; sort_order?: number; title?: string }
+        Row: { active: boolean; default_push: boolean; description: string; email: boolean; key: string; module: string; sort_order: number; title: string }
+        Insert: { active?: boolean; default_push?: boolean; description: string; email?: boolean; key: string; module: string; sort_order?: number; title: string }
+        Update: { active?: boolean; default_push?: boolean; description?: string; email?: boolean; key?: string; module?: string; sort_order?: number; title?: string }
         Relationships: []
       }
       notification_settings: {
@@ -3584,9 +3584,9 @@ export type Database = {
         Relationships: []
       }
       user_notification_preferences: {
-        Row: { push_enabled: boolean; type_key: string; updated_at: string; updated_by: string | null; user_id: string }
-        Insert: { push_enabled: boolean; type_key: string; updated_at?: string; updated_by?: string | null; user_id: string }
-        Update: { push_enabled?: boolean; type_key?: string; updated_at?: string; updated_by?: string | null; user_id?: string }
+        Row: { email_enabled: boolean | null; push_enabled: boolean | null; type_key: string; updated_at: string; updated_by: string | null; user_id: string }
+        Insert: { email_enabled?: boolean | null; push_enabled?: boolean | null; type_key: string; updated_at?: string; updated_by?: string | null; user_id: string }
+        Update: { email_enabled?: boolean | null; push_enabled?: boolean | null; type_key?: string; updated_at?: string; updated_by?: string | null; user_id?: string }
         Relationships: [
           { foreignKeyName: "user_notification_preferences_type_key_fkey"; columns: ["type_key"]; isOneToOne: false; referencedRelation: "notification_types"; referencedColumns: ["key"] },
           { foreignKeyName: "user_notification_preferences_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },

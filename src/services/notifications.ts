@@ -106,39 +106,51 @@ export interface NotificationType {
   title: string;
   description: string;
   defaultPush: boolean;
+  /** Este tipo también sale por correo. */
+  email: boolean;
   sortOrder: number;
 }
 
 export interface UserPushPreference {
   userId: string;
   typeKey: string;
-  pushEnabled: boolean;
+  /** null: lo que trae el tipo. */
+  pushEnabled: boolean | null;
+  /** null: el correo llega (si el tipo tiene correo). */
+  emailEnabled: boolean | null;
 }
 
 export async function getNotificationTypes(): Promise<NotificationType[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("notification_types").select("*").eq("active", true).order("sort_order");
   if (error) throw new Error(error.message);
-  return (data ?? []).map((r) => ({ key: r.key, module: r.module, title: r.title, description: r.description, defaultPush: r.default_push, sortOrder: r.sort_order }));
+  return (data ?? []).map((r) => ({ key: r.key, module: r.module, title: r.title, description: r.description, defaultPush: r.default_push, email: r.email, sortOrder: r.sort_order }));
 }
 
 export async function getMyPushPreferences(userId: string): Promise<{ preferences: UserPushPreference[]; deviceCount: number }> {
   const supabase = await createClient();
   const [{ data, error }, { count, error: deviceError }] = await Promise.all([
-    supabase.from("user_notification_preferences").select("user_id,type_key,push_enabled").eq("user_id", userId),
+    supabase.from("user_notification_preferences").select("user_id,type_key,push_enabled,email_enabled").eq("user_id", userId),
     supabase.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", userId),
   ]);
   if (error) throw new Error(error.message);
   if (deviceError) throw new Error(deviceError.message);
   return {
-    preferences: (data ?? []).map((row) => ({ userId: row.user_id, typeKey: row.type_key, pushEnabled: row.push_enabled })),
+    preferences: (data ?? []).map((row) => ({ userId: row.user_id, typeKey: row.type_key, pushEnabled: row.push_enabled, emailEnabled: row.email_enabled })),
     deviceCount: count ?? 0,
   };
 }
 
-export async function saveMyPushPreferences(userId: string, values: Record<string, boolean>): Promise<void> {
+/** Guarda lo que venga de cada tipo: el push (solo admin) y/o el correo. */
+export async function saveMyPushPreferences(userId: string, values: Record<string, { push?: boolean; email?: boolean }>): Promise<void> {
   const supabase = await createClient();
-  const rows = Object.entries(values).map(([type_key, push_enabled]) => ({ user_id: userId, type_key, push_enabled, updated_by: userId }));
+  const rows = Object.entries(values).map(([type_key, v]) => ({
+    user_id: userId,
+    type_key,
+    ...(v.push !== undefined ? { push_enabled: v.push } : {}),
+    ...(v.email !== undefined ? { email_enabled: v.email } : {}),
+    updated_by: userId,
+  }));
   if (!rows.length) return;
   const { error } = await supabase.from("user_notification_preferences").upsert(rows, { onConflict: "user_id,type_key" });
   if (error) throw new Error(error.message);

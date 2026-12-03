@@ -6,6 +6,7 @@ import type { Quote, QuoteStatus } from "@/types/cotizador";
 import { addProjectSubfolders } from "@/services/drive-opportunity";
 import { invoiceInAlegraAfterApproval } from "@/services/alegra-after";
 import { getQuoteAlegra, invoiceQuoteInAlegra } from "@/services/alegra";
+import { dispatchNotices } from "@/lib/notifications/dispatch";
 
 // Cotizar pide el módulo `cotizacion`; el catálogo y los insumos solo los
 // cambia quien tiene `costos` (el admin, los dos). La RLS de las tablas
@@ -51,6 +52,8 @@ export async function setQuoteStatusAction(id: string, status: QuoteStatus, inpu
     const res = await cotizador.setQuoteStatus(id, status, input);
     if (status === "APROBADA" && opportunityId) await addProjectSubfolders(opportunityId).catch(() => {});
     if (status === "APROBADA") invoiceInAlegraAfterApproval([id, ...(input.also ?? [])]);
+    // Proyecto aprobado / asignado: celular y correo.
+    if (status === "APROBADA") await dispatchNotices();
     return res;
   });
 }

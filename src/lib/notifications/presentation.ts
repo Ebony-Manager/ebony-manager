@@ -31,6 +31,10 @@ const NOTIFICATION_EMOJIS: Record<string, string> = {
   orden_revisada: "📋",
   sales_weekly_follow_up: "📊",
   holiday_pending: "📅",
+  proyecto_aprobado: "🎉",
+  proyecto_asignado: "📐",
+  taller_in_progress: "🎨",
+  integracion_falla: "🔌",
 };
 
 /** Prefix an icon by notification type for consistent inbox and push display. */

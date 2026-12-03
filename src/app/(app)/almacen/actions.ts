@@ -7,7 +7,7 @@ import { hasModule } from "@/lib/auth/modules";
 import * as almacen from "@/services/almacen";
 import { setStoredLocationsByLine } from "@/services/guardado";
 import type { AdjustmentReason, OrderDelivery, RequestStatus, ToolCondition, ToolStatus } from "@/types/almacen";
-import { dispatchPendingPush } from "@/lib/notifications/push";
+import { dispatchNotices } from "@/lib/notifications/dispatch";
 
 // Almacén: cada action pide su permiso al entrar (además de la RLS y de los
 // chequeos dentro de las funciones de la base). Las solicitudes de compra las
@@ -18,7 +18,7 @@ export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; e
 async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   try {
     const data = await fn();
-    await dispatchPendingPush().catch(() => undefined);
+    await dispatchNotices().catch(() => undefined);
     revalidatePath("/almacen", "layout");
     return { ok: true, data };
   } catch (err) {

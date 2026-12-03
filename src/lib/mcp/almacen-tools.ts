@@ -5,6 +5,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import { hasAnyModule } from "@/lib/auth/modules";
 import * as almacen from "@/services/almacen";
+import { dispatchNotices } from "@/lib/notifications/dispatch";
 import { formatQty, unitLabel, variantName } from "@/lib/almacen/inventory";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { INTERNAL_USES, type InternalUse, type RequestStatus, type Tool, type ToolCondition, type ToolLoan, type ToolStatus } from "@/types/almacen";
@@ -304,6 +305,8 @@ export function registerAlmacenTools(server: McpServer, user: McpUser) {
         });
         // Después de la salida: si la salida falla, el envase no queda marcado como devuelto.
         if (owed.length > 0 && args.envase_anterior === "devuelto") await almacen.returnContainers(owed.map((o) => o.id));
+        // Si un producto quedó agotado, su aviso (celular y correo) sale ya.
+        await dispatchNotices();
         return ok({ estado: "REGISTRADA", se_lo_lleva: person.name, productos: lines.map((l) => `${l.name} × ${l.qty}`), descontado_al_pintor: isPainter || undefined });
       }
     )

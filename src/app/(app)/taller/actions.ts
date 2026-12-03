@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 
 import { requireModule } from "@/lib/auth/dal";
 import { driveEnabled, driveRoot, ensureSubfolders, getItem, startUpload, trashItem } from "@/lib/google/drive";
-import { dispatchPendingPush } from "@/lib/notifications/push";
+import { dispatchNotices } from "@/lib/notifications/dispatch";
 import * as taller from "@/services/taller";
 import { SUPPLIER_CODE_EXAMPLE, isGenericColorName, normalizeSupplierCode } from "@/lib/colores/codes";
 import { PAINT_SAMPLE_KINDS, WORK_ORDER_FILE_MAX, WORK_ORDER_STATUSES, type WorkOrderEvent, type WorkOrderFile, type WorkOrderStatus } from "@/types/taller";
@@ -40,7 +40,7 @@ function revalidateConfig() {
 
 /** Manda los avisos al teléfono que dejó la base (asignado / listo). Si falla, el aviso queda en la campana igual. */
 async function pushNow() {
-  await dispatchPendingPush().catch(() => undefined);
+  await dispatchNotices().catch(() => undefined);
 }
 
 /** Huella del tablero, para que la pantalla abierta sepa si hay algo nuevo sin rearmarse entera. */

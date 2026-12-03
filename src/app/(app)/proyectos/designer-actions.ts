@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireAnyModule } from "@/lib/auth/dal";
 import { addProjectDesigner, removeProjectDesigner } from "@/services/project-designers";
 import { projectPath } from "./paths";
+import { dispatchNotices } from "@/lib/notifications/dispatch";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -14,6 +15,8 @@ export async function addProjectDesignerAction(projectId: string, employeeId: st
   await requireAnyModule("proyectos", "contratistas");
   try {
     await addProjectDesigner(projectId, employeeId);
+    // «Nuevo proyecto asignado» a la diseñadora: celular y correo.
+    await dispatchNotices();
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Error" };
   }

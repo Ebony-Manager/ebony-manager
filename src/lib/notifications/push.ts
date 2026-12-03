@@ -13,7 +13,7 @@ function configure() {
   webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:admin@ebonycw.com", VAPID_PUBLIC_KEY, privateKey);
 }
 
-function adminClient() {
+export function adminClient() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) throw new Error("Falta SUPABASE_SERVICE_ROLE_KEY.");
   return createAdminClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, { auth: { persistSession: false, autoRefreshToken: false } });

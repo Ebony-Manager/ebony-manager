@@ -12,7 +12,7 @@ import {
 } from "@/lib/personal/jotform-intake";
 import { MONEY_FORM_ID, answersFromWorkflowParams, normalizeMoneyRequest } from "@/lib/personal/jotform-money";
 import { PUNCH_FORM_ID, normalizePunch, punchKey } from "@/lib/attendance/jotform-punch";
-import { dispatchPendingPush } from "@/lib/notifications/push";
+import { dispatchNotices } from "@/lib/notifications/dispatch";
 import { DELIVERY_FORMS, actaAnswersFromRaw, kindForForm, normalizeActa, type DeliveryKind } from "@/lib/deliveries/acta-form";
 import { getActaAnswers, saveActaFiles } from "@/lib/deliveries/acta-server";
 
@@ -258,7 +258,7 @@ async function handle(request: NextRequest, body: Record<string, string>) {
     return Response.json({ ok: false, error: unauthorized ? "invalid token" : "save failed" }, { status: unauthorized ? 401 : 500 });
   }
   await recordRun(supabase, token, "jotform:webhook", true, formLabel);
-  if (formId === EMPLOYEE_FORM_ID) await dispatchPendingPush().catch(() => undefined);
+  if (formId === EMPLOYEE_FORM_ID) await dispatchNotices().catch(() => undefined);
   return Response.json({ ok: true });
 }
 

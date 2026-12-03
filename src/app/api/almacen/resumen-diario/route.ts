@@ -4,7 +4,8 @@ import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { buildSummaryEmail, type DailySummary } from "@/lib/almacen/daily-summary";
 import type { Database } from "@/types/database";
-import { dispatchPendingPush, ensureOverduePurchaseNotices } from "@/lib/notifications/push";
+import { ensureOverduePurchaseNotices } from "@/lib/notifications/push";
+import { dispatchNotices } from "@/lib/notifications/dispatch";
 import { fetchPanamaHolidays, yearsToSync } from "@/lib/holidays/feriados-io";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { errText, recordRun } from "@/lib/integrations/record";
@@ -95,7 +96,10 @@ export async function GET(request: Request) {
         return out.join(" · ");
       });
     }
-    await step("push", async () => `${await dispatchPendingPush()} enviados`);
+    await step("push", async () => {
+      const r = await dispatchNotices();
+      return `${r.push} push · ${r.email} correos`;
+    });
   }
 
   if (!isCron && url.searchParams.get("ver") === "1") {

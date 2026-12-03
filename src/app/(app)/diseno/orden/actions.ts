@@ -24,6 +24,7 @@ import { ensureProjectFolderAction } from "@/app/(app)/drive-actions";
 import { projectPath } from "@/app/(app)/proyectos/paths";
 import { orderPath } from "./paths";
 import { checkProjectDriveFile } from "../drive-check";
+import { dispatchNotices } from "@/lib/notifications/dispatch";
 
 // Orden de producción · armarla y enviarla a revisión. Permiso Diseño, Proyectos o Contratistas (la RLS lo repite).
 
@@ -33,7 +34,10 @@ const access = () => requireAnyModule("diseno", "proyectos", "contratistas");
 
 async function run<T>(fn: () => Promise<T>): Promise<Result<T>> {
   try {
-    return { ok: true, data: await fn() };
+    const data = await fn();
+    // Los avisos de la orden (por revisar, aprobada, por corregir) salen ya: celular y correo.
+    await dispatchNotices();
+    return { ok: true, data };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Error" };
   }
