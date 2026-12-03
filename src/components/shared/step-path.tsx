@@ -23,19 +23,22 @@ export function StepPath({
   return (
     <ol className={cn("flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs", className)} aria-label={label}>
       {steps.map((s, k) => {
+        // Con 4 pasos o más, en el teléfono los que no son el actual muestran solo su ícono: el recorrido cabe en una línea.
+        const compactLabel = steps.length > 3 && k !== current;
         const done = k < current;
         const now = k === current;
         const Icon = s.icon;
         return (
           <li key={s.key} className="flex items-center gap-1.5">
-            {k > 0 && <span className={cn("h-px w-4", done || now ? "bg-foreground/30" : "bg-border")} aria-hidden />}
+            {k > 0 && <span className={cn("h-px w-4", steps.length > 3 && "max-sm:w-2.5", done || now ? "bg-foreground/30" : "bg-border")} aria-hidden />}
             <span
               aria-current={now ? "step" : undefined}
+              title={s.label}
               className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5", now ? "font-semibold ring-1 ring-current" : done ? "text-muted-foreground" : "text-muted-foreground/60")}
               style={now ? { color: s.color } : undefined}
             >
               {done ? <CircleCheck className="size-3.5 text-success" /> : <Icon className="size-3.5" />}
-              {s.label}
+              <span className={cn(compactLabel && "max-sm:sr-only")}>{s.label}</span>
             </span>
           </li>
         );

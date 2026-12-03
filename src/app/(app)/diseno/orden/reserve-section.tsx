@@ -219,9 +219,12 @@ function UseReserveDialog({ open, order, onClose, onSaved }: { open: boolean; or
           <Button type="button" variant="outline" disabled={saving} onClick={() => void requestClose()}>
             {tr("cancel")}
           </Button>
-          <Button type="button" disabled={saving || !reserves?.length} onClick={() => void save()}>
-            {saving ? tr("saving") : tr("save")}
-          </Button>
+          {/* Sin reservas no hay nada que guardar: el botón no aparece (en vez de quedar apagado). */}
+          {!!reserves?.length && (
+            <Button type="button" disabled={saving} onClick={() => void save()}>
+              {saving ? tr("saving") : tr("save")}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
       {dialog}

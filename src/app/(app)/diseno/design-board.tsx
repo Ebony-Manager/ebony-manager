@@ -380,8 +380,9 @@ export function DesignBoard({
             />
           )}
           <div className="flex flex-col gap-3 lg:hidden">
+            {/* Cuatro etapas no caben en una línea del teléfono sin cortarse: dos por fila, todas completas y con su ícono. */}
             <SegmentedFilter
-              fill
+              wrap
               value={column}
               onChange={setColumn}
               options={COLUMNS.map((c) =>

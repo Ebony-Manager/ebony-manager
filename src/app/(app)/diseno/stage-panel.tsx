@@ -3,7 +3,7 @@
 import { TINTED_HEADER_CLASS, tintedHeader } from "@/components/shared/step-path";
 import * as React from "react";
 import toast from "react-hot-toast";
-import { CircleCheck, Factory, Upload } from "lucide-react";
+import { CircleCheck, Factory, Upload, CircleAlert } from "lucide-react";
 import { NewOrderDialog } from "./orden/shared";
 import { FileDropZone } from "@/components/shared/file-drop-zone";
 
@@ -33,6 +33,8 @@ export function StagePanel({ items, defaultChecked, onOpenItem }: { items: Proje
   // Compacta: la lista de ítems y el cuadro para subir se abren solo si hace falta (falta algo o se quiere cambiar).
   const [showItems, setShowItems] = React.useState(false);
   const [replacing, setReplacing] = React.useState(false);
+  // El botón del paso siempre se puede tocar: si falta el documento, el cuadro se marca en rojo y dice qué falta.
+  const [tried, setTried] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const ids = items.map((i) => i.id).join(",");
 
@@ -121,7 +123,7 @@ export function StagePanel({ items, defaultChecked, onOpenItem }: { items: Proje
   const listOpen = several && (showItems || (n > 0 && missing.length > 0 && missing.length < n));
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3">
+    <div className={`flex flex-col gap-3 rounded-lg border p-3 ${tried && (n === 0 || missing.length > 0) ? "border-destructive/50 bg-destructive/5" : "border-border bg-muted/30"}`}>
       <div className="flex flex-col gap-0.5">
         <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
           {(() => {
@@ -297,7 +299,21 @@ export function StagePanel({ items, defaultChecked, onOpenItem }: { items: Proje
 
       {missing.length > 0 && docs.length > 0 && <p className="text-xs text-muted-foreground">{td("missing_doc", { names: missing.map((i) => i.name).join(", ") })}</p>}
 
-      <Button type="button" className="w-full" disabled={busy || n === 0 || missing.length > 0} onClick={() => void advance(step)}>
+      {tried && (n === 0 || missing.length > 0) && (
+        <p role="alert" className="flex items-center gap-1 text-xs font-medium text-destructive">
+          <CircleAlert className="size-3.5 shrink-0" />
+          {n === 0 ? td("none_picked") : td("missing_doc", { names: missing.map((i) => i.name).join(", ") })}
+        </p>
+      )}
+      <Button
+        type="button"
+        className="w-full"
+        disabled={busy}
+        onClick={() => {
+          if (n === 0 || missing.length > 0) return void setTried(true);
+          void advance(step);
+        }}
+      >
         {td(`step_${step}`)}
         {n > 1 ? ` (${n})` : ""}
       </Button>

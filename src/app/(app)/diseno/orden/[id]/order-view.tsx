@@ -105,6 +105,9 @@ export function OrderView({
   const [supplierPreset, setSupplierPreset] = React.useState<{ supplierId: string; supplies: SupplyKind } | null>(null);
   const [returnNote, setReturnNote] = React.useState("");
   const [returnError, setReturnError] = React.useState<string | null>(null);
+  // «Enviar a revisión» siempre se puede tocar: si falta algo, la lista «Lo que falta» se marca en rojo (y se lleva a la vista).
+  const [sendTried, setSendTried] = React.useState(false);
+  const checklistRef = React.useRef<HTMLDivElement>(null);
   const datesOpen = order.status === "aprobada" || order.status === "pedida";
   const editable = EDITABLE_ORDER_STATUSES.includes(order.status);
   const missing = orderMissing({ itemCount: order.items.length, fileKinds: order.files.map((f) => f.kind), laborCount: order.labor.length, ...supplierCounts(order) });
@@ -139,7 +142,17 @@ export function OrderView({
               {to("withdraw")}
             </Button>
           ) : editable ? (
-            <Button disabled={busy || missing.length > 0} onClick={() => void act(() => sendOrderAction(order.id), to("sent"))}>
+            <Button
+              disabled={busy}
+              onClick={() => {
+                if (missing.length > 0) {
+                  setSendTried(true);
+                  checklistRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  return;
+                }
+                void act(() => sendOrderAction(order.id), to("sent"));
+              }}
+            >
               {to("send")}
             </Button>
           ) : null;
@@ -170,9 +183,12 @@ export function OrderView({
                 {order.projectName}
               </DialogDescription>
             </div>
-            {headerAction}
+            {/* Computadora: el botón arriba a la derecha. */}
+            {headerAction && <div className="hidden sm:block">{headerAction}</div>}
           </DialogHeader>
           <OrderSteps status={order.status} to={to} />
+          {/* Teléfono: el botón debajo del recorrido, a todo el ancho (no queda entre el título y las etapas). */}
+          {headerAction && <div className="sm:hidden [&>button]:w-full">{headerAction}</div>}
         </div>
       )}
 
@@ -221,10 +237,13 @@ export function OrderView({
       {order.status === "aprobada" && <p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm font-medium text-foreground">{to("approved_note")}</p>}
 
       {editable ? (
-        <div className={`rounded-lg border p-3 text-sm ${missing.length ? "border-border bg-muted/40" : "border-primary/30 bg-primary/5"}`}>
+        <div
+          ref={checklistRef}
+          className={`rounded-lg border p-3 text-sm ${missing.length ? (sendTried ? "border-destructive/50 bg-destructive/5" : "border-border bg-muted/40") : "border-primary/30 bg-primary/5"}`}
+        >
           {/* Lo que tiene y lo que falta, como lista de chequeo (igual que en la tarjeta). */}
-          <p className="mb-2 font-medium text-foreground">{missing.length ? to("missing_title") : to("ready")}</p>
-          <OrderChecklist missing={new Set(missing)} to={to} size="md" />
+          <p className={`mb-2 font-medium ${missing.length && sendTried ? "text-destructive" : "text-foreground"}`}>{missing.length ? to("missing_title") : to("ready")}</p>
+          <OrderChecklist missing={new Set(missing)} to={to} size="md" flagged={sendTried} />
           {colorsPending > 0 && (
             <p className="mt-1 text-xs text-muted-foreground">
               {to("colors_pending", { n: colorsPending })} · {to("colors_pending_hint")}
@@ -852,7 +871,7 @@ function RateSelect({ value, onChange, rates, groups, to }: { value: string; onC
   return (
     <Select value={value || undefined} onValueChange={onChange}>
       <SelectTrigger id={field?.id} aria-invalid={field?.invalid || undefined} className="w-full">
-        <SelectValue placeholder={to("f_rate")} />
+        <SelectValue placeholder={to("pick_rate")} />
       </SelectTrigger>
       <SelectContent>
         {groups.map((g) => (

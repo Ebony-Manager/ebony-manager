@@ -100,8 +100,9 @@ export function ReservesView({
                     <ul className="flex flex-col gap-1">
                       {r.lines.map((l) => (
                         <li key={l.id} className="flex flex-col gap-1 rounded-md bg-muted/50 px-2.5 py-1.5 text-sm">
-                          <span className="flex items-center gap-3">
-                            <span className="min-w-0 flex-1 truncate text-foreground">
+                          {/* Teléfono: el tablero completo arriba y los números debajo; computadora: en una línea. */}
+                          <span className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
+                            <span className="min-w-0 flex-1 text-foreground sm:truncate">
                               {l.board} <span className="text-muted-foreground">· {qty(l.thicknessMm)} mm</span>
                             </span>
                             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">

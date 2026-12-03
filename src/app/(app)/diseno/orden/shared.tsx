@@ -53,15 +53,26 @@ export function missingText(to: To, keys: readonly MissingKey[], lang: "es" | "e
 const CHECKS: MissingKey[] = ["items", "hoja_ruta", "despiece", "optimizacion", "proveedores", "mano_obra"];
 
 /** Lo que tiene y lo que falta para enviar la orden, como lista de chequeo (tarjeta y ventana de la orden). */
-export function OrderChecklist({ missing, to, size = "sm" }: { missing: ReadonlySet<MissingKey>; to: To; size?: "sm" | "md" }) {
+export function OrderChecklist({
+  missing,
+  to,
+  size = "sm",
+  flagged = false,
+}: {
+  missing: ReadonlySet<MissingKey>;
+  to: To;
+  size?: "sm" | "md";
+  /** Se tocó «Enviar» con cosas pendientes: lo que falta se marca en rojo. */
+  flagged?: boolean;
+}) {
   return (
     <ul className={cn("grid grid-cols-2 gap-x-3", size === "md" ? "gap-y-1.5 text-sm sm:grid-cols-3" : "gap-y-0.5 text-xs")}>
       {CHECKS.map((k) => {
         const ok = !missing.has(k);
         const Icon = ok ? CircleCheck : Circle;
         return (
-          <li key={k} className={cn("flex min-w-0 items-center gap-1.5", ok ? "text-muted-foreground" : "text-foreground")}>
-            <Icon className={cn("shrink-0", size === "md" ? "size-4" : "size-3.5", ok ? "text-success" : "text-muted-foreground")} />
+          <li key={k} className={cn("flex min-w-0 items-center gap-1.5", ok ? "text-muted-foreground" : flagged ? "font-medium text-destructive" : "text-foreground")}>
+            <Icon className={cn("shrink-0", size === "md" ? "size-4" : "size-3.5", ok ? "text-success" : flagged ? "text-destructive" : "text-muted-foreground")} />
             <span className="truncate">{to(`chk_${k}`)}</span>
           </li>
         );
