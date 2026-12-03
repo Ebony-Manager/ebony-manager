@@ -191,13 +191,6 @@ export interface HardwareVariantOption {
   stock: number;
 }
 
-export interface HardwareItemOption {
-  id: string;
-  name: string;
-  unit: string | null;
-  category: string | null;
-}
-
 export interface ColorOption {
   label: string;
   fromProject: boolean;

@@ -3,30 +3,7 @@
 import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { usePathname } from "next/navigation";
 
-import { breadcrumbFor } from "@/components/layout/nav-items";
-import { useLang } from "@/context/language-context";
-
-/** "Personal / Pagos" arriba de la pantalla, sacado del menú (ver `breadcrumbFor`). */
-export function PageBreadcrumb() {
-  const { lang } = useLang();
-  const crumbs = breadcrumbFor(usePathname(), lang);
-  if (crumbs.length === 0) return null;
-  return (
-    <nav aria-label="breadcrumb" className="-mt-2 flex items-center gap-1.5 text-sm">
-      {crumbs.map((crumb, i) => {
-        const isLast = i === crumbs.length - 1;
-        return (
-          <span key={crumb} className="flex items-center gap-1.5">
-            {i > 0 && <span className="text-ink-900/30">/</span>}
-            <span className={isLast ? "font-semibold text-ink-900" : "text-ink-900/50"}>{crumb}</span>
-          </span>
-        );
-      })}
-    </nav>
-  );
-}
 
 /** Selector de opciones en pastilla (Todos / Taller / Administrativo…). */
 /**

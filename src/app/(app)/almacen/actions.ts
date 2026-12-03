@@ -66,11 +66,6 @@ export async function assignItemSupplierAction(itemId: string, supplierId: strin
   return run(() => almacen.assignItemSupplier(itemId, supplierId, primary));
 }
 
-export async function linkSupplierToItemsAction(supplierId: string, itemIds: string[]) {
-  await requireModule("almacen", "almacen_compras");
-  return run(() => almacen.linkSupplierToItems(supplierId, itemIds));
-}
-
 export async function saveItemLevelsAction(itemId: string, levels: almacen.VariantLevels[], notes: string | null) {
   await requireModule("almacen", "almacen_compras");
   return run(() => almacen.saveItemLevels(itemId, levels, notes));

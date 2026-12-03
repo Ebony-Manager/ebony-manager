@@ -226,16 +226,6 @@ export interface InventoryMovement {
   adjustment: { reason: AdjustmentReason; notes: string | null } | null;
 }
 
-export interface InventoryAdjustment {
-  id: string;
-  adjustedOn: string;
-  reason: AdjustmentReason;
-  notes: string | null;
-  createdByName: string | null;
-  createdAt: string;
-  lines: MovementLine[];
-}
-
 /** Una línea de lo que salió del almacén para un proyecto (Proyecto → Suministros). */
 export interface ProjectSupplyLine {
   id: string;

@@ -39,13 +39,6 @@ export async function getPendingMoneyRequests(): Promise<MoneyRequest[]> {
   return (data ?? []).map(mapRequest);
 }
 
-export async function getMoneyRequest(id: string): Promise<MoneyRequest | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("money_requests").select("*").eq("id", id).maybeSingle();
-  if (error) throw new Error(error.message);
-  return data ? mapRequest(data) : null;
-}
-
 export async function resolveMoneyRequest(
   id: string,
   resolution: { status: "registered"; kind: "employee" | "contractor"; personId: string } | { status: "dismissed" },

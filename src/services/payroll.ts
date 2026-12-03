@@ -12,7 +12,6 @@ import type {
   LoanCategory,
   LoanPaymentMethod,
   PayrollEmployee,
-  PayrollEmployeeAnnualSummary,
   PayrollEntry,
   PayrollLedgerEntry,
   PayrollLoan,
@@ -31,7 +30,6 @@ import {
 import {
   computeAnnualSummary,
   computeAuditoriaData,
-  computeLedgerBalance,
   computeLedgerBalanceToDate,
   computeMonthlyComposition,
   computeUpcomingObligations,
@@ -186,17 +184,6 @@ async function getEntryRow(
   return data ?? null;
 }
 
-export async function getEntry(
-  employeeId: string,
-  year: number,
-  month: number,
-  half: 1 | 2
-): Promise<PayrollEntry | null> {
-  const supabase = await createClient();
-  const row = await getEntryRow(supabase, employeeId, year, month, half);
-  return row ? mapEntry(row) : null;
-}
-
 export interface UpsertEntryInput {
   employeeId: string;
   periodYear: number;
@@ -320,23 +307,6 @@ async function ledgerForEntryIds(
     byEntry.set(l.payroll_entry_id, acc);
   }
   return byEntry;
-}
-
-export async function getPeriodTotal(
-  employeeId: string,
-  year: number,
-  month: number,
-  half: 1 | 2
-): Promise<PayrollPeriodTotal> {
-  const supabase = await createClient();
-  const row = await getEntryRow(supabase, employeeId, year, month, half);
-  const changes = toSalaryChanges(await getSalaryChanges(employeeId));
-  const baseCents = quincenaBaseCentsAt(changes, year, month, half);
-  // La base la manda el historial de sueldos, no lo que quedó guardado
-  // en la fila.
-  const entry = row ? { ...mapEntry(row), basePayCents: baseCents } : null;
-  const ledger = row ? (await ledgerForEntryIds(supabase, [row.id])).get(row.id) ?? { debt: 0, payment: 0 } : { debt: 0, payment: 0 };
-  return computePeriodTotalFromEntry(entry, ledger);
 }
 
 /** Una cuota que se descuenta en la quincena (préstamo, adelanto, herramienta…). */
@@ -515,13 +485,6 @@ async function loadHistory(employeeId: string): Promise<EmployeeHistory | null> 
 // Reportes
 // ============================================================================
 
-/** Fuente del pivot de Resumen Anual: una fila por empleado (activo o
- *  no — el historial nunca se esconde). */
-export async function getAnnualSummary(year: number): Promise<PayrollEmployeeAnnualSummary[]> {
-  const histories = await loadAllHistories();
-  return histories.map((h) => computeAnnualSummary(h, year));
-}
-
 /** Lo descontado por asistencia en cada quincena del año, por empleado
  *  (para el Resumen de asistencia: quién falta más, quién llega tarde).
  *
@@ -679,25 +642,6 @@ export async function getLedgerEntries(employeeId: string): Promise<PayrollLedge
   return (ledger.data ?? []).map((r) => ({ ...mapLedger(r), paid: r.payroll_entry_id ? (paidById.get(r.payroll_entry_id) ?? false) : null }));
 }
 
-/** Saldo que el empleado debe ahora mismo. */
-export async function getLedgerBalance(employeeId: string): Promise<number> {
-  const supabase = await createClient();
-  const { data: ledgerRows, error } = await supabase
-    .from("payroll_ledger_entries")
-    .select("*")
-    .eq("employee_id", employeeId);
-  if (error) throw new Error(error.message);
-
-  const { data: entryRows, error: e2 } = await supabase
-    .from("payroll_entries")
-    .select("id, paid")
-    .eq("employee_id", employeeId);
-  if (e2) throw new Error(e2.message);
-  const entryPaidById = new Map((entryRows ?? []).map((r) => [r.id, r.paid]));
-
-  return computeLedgerBalance((ledgerRows ?? []).map(toLedgerRowFull), entryPaidById);
-}
-
 export async function createLedgerEntry(input: {
   employeeId: string;
   category: LedgerCategory;
@@ -725,12 +669,6 @@ export async function createLedgerEntry(input: {
     .single();
   if (error) throw new Error(error.message);
   return mapLedger(data);
-}
-
-export async function deleteLedgerEntry(id: string): Promise<void> {
-  const supabase = await createClient();
-  const { error } = await supabase.from("payroll_ledger_entries").delete().eq("id", id);
-  if (error) throw new Error(error.message);
 }
 
 // ============================================================================
@@ -1193,13 +1131,6 @@ export async function replaceLoan(
   const created = await createLoan(input);
   await deleteLoan(loanId);
   return created;
-}
-
-/** Solo las notas — sirve aunque el préstamo ya tenga cuotas pagadas. */
-export async function updateLoanNotes(loanId: string, notes: string | null): Promise<void> {
-  const supabase = await createClient();
-  const { error } = await supabase.from("payroll_loans").update({ notes }).eq("id", loanId);
-  if (error) throw new Error(error.message);
 }
 
 // ============================================================================

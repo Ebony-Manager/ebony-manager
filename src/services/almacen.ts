@@ -7,7 +7,6 @@ import type {
   AdjustmentReason,
   InternalUse,
   LineDestination,
-  InventoryAdjustment,
   InventoryCategory,
   InventoryIssue,
   InventoryItem,
@@ -775,25 +774,6 @@ export async function getMovements(limit = 500, since?: string): Promise<Invento
       adjustment: adj ? { reason: adj.reason as AdjustmentReason, notes: adj.notes } : null,
     };
   });
-}
-
-export async function getAdjustments(limit = 100): Promise<InventoryAdjustment[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("inventory_adjustments")
-    .select("*, inventory_movements(variant_id, qty, stock_after)")
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  fail(error);
-  return (data ?? []).map((r) => ({
-    id: r.id,
-    adjustedOn: r.adjusted_on,
-    reason: r.reason as AdjustmentReason,
-    notes: r.notes,
-    createdByName: r.created_by_name,
-    createdAt: r.created_at,
-    lines: (r.inventory_movements ?? []).map((m) => ({ variantId: m.variant_id, qty: Number(m.qty), stockAfter: Number(m.stock_after) })),
-  }));
 }
 
 export async function registerAdjustment(reason: AdjustmentReason, notes: string | null, counted: boolean, lines: { variantId: string; qty: number }[]) {

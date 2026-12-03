@@ -171,18 +171,6 @@ export async function startItemUploadAction(projectId: string, kind: ItemFileKin
 
 export type UploadedFile = { driveFileId: string; name: string; mimeType: string | null; sizeBytes: number | null; kind: ItemFileKind };
 
-/** Comprueba que cada archivo esté de verdad en su carpeta y lo anota en el ítem con la ronda indicada. */
-async function registerFiles(itemId: string, projectId: string, files: UploadedFile[], round: number) {
-  const checked = [];
-  for (const f of files) {
-    const folder = await itemFolder(projectId, f.kind);
-    const item = await getDriveItem(f.driveFileId);
-    if (item.parentId !== folder) throw new Error(`«${f.name}» no quedó en la carpeta del proyecto.`);
-    checked.push({ ...f, name: item.name, mimeType: item.mimeType, sizeBytes: item.size ?? f.sizeBytes, round });
-  }
-  await diseno.addItemFiles(itemId, checked);
-}
-
 export type ItemStep = "medido" | "aprobado" | "volver";
 
 /** Los ítems pedidos, todos del mismo proyecto. */
@@ -274,19 +262,6 @@ export async function advanceItemsAction(itemIds: string[], step: ItemStep): Pro
 /** Un ítem (para «Pidió cambios» y «Volver» desde su ficha). */
 export async function advanceItemAction(id: string, step: ItemStep): Promise<Result> {
   return advanceItemsAction([id], step);
-}
-
-/** Agrega archivos a un ítem sin cambiar de etapa (otra foto, otra hoja). */
-export async function addItemFilesAction(id: string, files: UploadedFile[]): Promise<Result> {
-  await access();
-  const item = await diseno.getItem(id);
-  if (!item) return { ok: false, error: "El ítem ya no existe." };
-  const res = await run(async () => {
-    await registerFiles(id, item.projectId, files, item.round);
-    return null;
-  });
-  if (res.ok) revalidate(item.projectId);
-  return res;
 }
 
 /** Lo que se puede hacer con un archivo del ítem (ver `fileAction`): se valida aquí igual que en la pantalla. */

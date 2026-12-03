@@ -13,7 +13,7 @@ import * as salary from "@/services/payroll-salary";
 import * as positions from "@/services/payroll-positions";
 import type { RawPunch } from "@/lib/attendance/types";
 import { foldName } from "@/lib/attendance/parse";
-import type { LedgerCategory, LedgerDirection, LoanCategory, LoanPaymentMethod } from "@/types/planilla";
+import type { LoanCategory, LoanPaymentMethod } from "@/types/planilla";
 
 // Planilla es para quien tiene el módulo `planilla` (el admin siempre):
 // cada action verifica `requireModule("planilla")` al entrar (además de la
@@ -127,11 +127,6 @@ export async function linkAttendanceNameAction(name: string, employeeId: string 
 
 // ── Reportes (solo lectura; igual verifican admin) ─────────────────────
 
-export async function getAnnualSummaryAction(year: number) {
-  await requireModule("planilla");
-  return payroll.getAnnualSummary(year);
-}
-
 export async function getAttendanceSummaryAction(year: number) {
   await requireModule("planilla");
   return payroll.getAttendanceSummary(year);
@@ -142,22 +137,12 @@ export async function getAuditoriaDataAction(year: number) {
   return payroll.getAuditoriaData(year);
 }
 
-export async function getUpcomingObligationsAction() {
-  await requireModule("planilla");
-  return payroll.getUpcomingObligations();
-}
-
 export async function getEmployeeAnnualDetailAction(employeeId: string, year: number, projectFuture = false) {
   await requireModule("planilla");
   return payroll.getEmployeeAnnualDetail(employeeId, year, projectFuture);
 }
 
 // ── Ledger genérico ───────────────────────────────────────────────────
-
-export async function getLedgerEntriesAction(employeeId: string) {
-  await requireModule("planilla");
-  return payroll.getLedgerEntries(employeeId);
-}
 
 /** Todo lo que necesita el Dashboard en UNA sola llamada (antes eran
  *  varias, y Next las atiende una detrás de otra). */
@@ -166,34 +151,10 @@ export async function getPlanillaOverviewAction(year: number) {
   return payroll.getPlanillaOverview(year);
 }
 
-export async function getLedgerBalanceAction(employeeId: string) {
-  await requireModule("planilla");
-  return payroll.getLedgerBalance(employeeId);
-}
-
-// OJO: los movimientos, préstamos e InDrive tampoco llaman a `revalidatePath`
-// (misma razón que arriba: obligaba a Next a re-renderizar toda la página tras
-// cada clic). La ventana del empleado lleva su propia lista en pantalla y
-// avisa a Registro para que se vuelva a leer.
-export async function createLedgerEntryAction(input: {
-  employeeId: string;
-  category: LedgerCategory;
-  direction: LedgerDirection;
-  amountCents: number;
-  entryDate: string;
-  payrollEntryId?: string | null;
-  notes?: string | null;
-}) {
-  await requireModule("planilla");
-  const result = await payroll.createLedgerEntry(input);
-  await dispatchPendingPush().catch(() => undefined);
-  return result;
-}
-
-export async function deleteLedgerEntryAction(id: string) {
-  await requireModule("planilla");
-  await payroll.deleteLedgerEntry(id);
-}
+// OJO: los préstamos e InDrive tampoco llaman a `revalidatePath` (misma razón
+// que arriba: obligaba a Next a re-renderizar toda la página tras cada clic).
+// La ventana del empleado lleva su propia lista en pantalla y avisa a Registro
+// para que se vuelva a leer.
 
 // ── Préstamos / adelantos / herramientas / daños ──────────────────────
 
@@ -253,11 +214,6 @@ export async function replaceLoanAction(loanId: string, input: LoanInput): Promi
     console.error("replaceLoanAction", err);
     return toSaveError(err);
   }
-}
-
-export async function updateLoanNotesAction(loanId: string, notes: string | null) {
-  await requireModule("planilla");
-  await payroll.updateLoanNotes(loanId, notes);
 }
 
 export async function cancelLoanAction(loanId: string) {

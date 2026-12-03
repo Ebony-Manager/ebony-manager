@@ -42,13 +42,6 @@ export function OrderStatusBadge({ status, to }: { status: OrderStatus; to: To }
   return <StatusBadge status={`order_${status}`}>{to(`status_${status}`)}</StatusBadge>;
 }
 
-/** "hoja de ruta, despiece y mano de obra". */
-export function missingText(to: To, keys: readonly MissingKey[], lang: "es" | "en"): string {
-  const words = keys.map((k) => to(`m_${k}`));
-  if (words.length <= 1) return words.join("");
-  return `${words.slice(0, -1).join(", ")} ${lang === "es" ? "y" : "and"} ${words.at(-1)}`;
-}
-
 /** Lo que se revisa para enviar la orden, en el orden en que se llena. */
 const CHECKS: MissingKey[] = ["items", "hoja_ruta", "despiece", "optimizacion", "proveedores", "mano_obra"];
 

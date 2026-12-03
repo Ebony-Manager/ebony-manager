@@ -221,11 +221,6 @@ export async function reopenContractorPayPeriodAction(periodId: string) {
 
 // ── Tarifas de mano de obra ─────────────────────────────────────────────
 
-export async function getLaborRatesAction() {
-  await requireModule("contratistas");
-  return contractors.getLaborRates();
-}
-
 export async function createLaborRateAction(input: contractors.CreateLaborRateInput) {
   await requireModule("contratistas");
   const rate = await contractors.createLaborRate(input);

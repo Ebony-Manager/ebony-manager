@@ -8,12 +8,6 @@ import { t, strings } from "@/lib/i18n";
 type Listener = (running: boolean) => void;
 const listeners = new Set<Listener>();
 
-/** Muestra la barra de carga de arriba (ej. al refrescar los datos). `done()` la termina. */
-export function startProgress(): () => void {
-  listeners.forEach((l) => l(true));
-  return () => listeners.forEach((l) => l(false));
-}
-
 /** ¿El clic es en un link interno que lleva a otra pantalla? */
 function isInternalNavigation(e: MouseEvent): boolean {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false;

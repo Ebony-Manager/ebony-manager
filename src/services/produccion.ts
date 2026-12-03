@@ -4,7 +4,6 @@ import { createClient } from "@/lib/supabase/server";
 import { mapColors } from "@/services/diseno";
 import type {
   ColorOption,
-  HardwareItemOption,
   HardwareLine,
   HardwareVariantOption,
   LaborLine,
@@ -242,24 +241,12 @@ export async function removeOrderItem(orderId: string, itemId: string): Promise<
   if (error) throw new Error(error.message);
 }
 
-export async function setItemColor(orderId: string, itemId: string, color: string | null): Promise<void> {
-  const supabase = await createClient();
-  const { error } = await supabase.from("production_order_items").update({ color }).eq("order_id", orderId).eq("item_id", itemId);
-  if (error) throw new Error(error.message);
-}
-
 export async function setOrderStatus(id: string, status: OrderStatus, reviewNote?: string | null): Promise<void> {
   const supabase = await createClient();
   const { error } = await supabase
     .from("production_orders")
     .update({ status, ...(reviewNote !== undefined ? { review_note: reviewNote } : {}) })
     .eq("id", id);
-  if (error) throw new Error(error.message);
-}
-
-export async function setOrderNotes(id: string, notes: string | null): Promise<void> {
-  const supabase = await createClient();
-  const { error } = await supabase.from("production_orders").update({ notes }).eq("id", id);
   if (error) throw new Error(error.message);
 }
 
@@ -360,13 +347,6 @@ export async function getLaborRateOptions(): Promise<LaborRateOption[]> {
   const { data, error } = await supabase.rpc("labor_rate_options");
   if (error) throw new Error(error.message);
   return (data ?? []).map((r) => ({ id: r.id, contractorType: r.contractor_type, fase: r.fase, unidad: r.unidad, descripcion: r.descripcion, precioCents: r.precio_cents }));
-}
-
-export async function getHardwareItemOptions(): Promise<HardwareItemOption[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("hardware_item_options");
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((r) => ({ id: r.id, name: r.name, unit: r.unit, category: r.category }));
 }
 
 /** Las variantes del inventario para escoger como herraje (herrajería primero; sin costo). */

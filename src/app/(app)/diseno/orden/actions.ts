@@ -98,28 +98,6 @@ export async function removeOrderItemAction(orderId: string, itemId: string): Pr
   });
 }
 
-/** El color de un ítem: se puede cambiar también en revisión (no bloquea nada; se exige al autorizar la pintura). */
-export async function setItemColorAction(orderId: string, itemId: string, color: string): Promise<Result> {
-  await access();
-  return run(async () => {
-    const o = await produccion.getOrder(orderId);
-    if (!o) throw new Error("La orden ya no existe.");
-    await produccion.setItemColor(orderId, itemId, color.replace(/\s+/g, " ").trim() || null);
-    revalidate(o);
-    return null;
-  });
-}
-
-export async function setOrderNotesAction(orderId: string, notes: string): Promise<Result> {
-  await access();
-  return run(async () => {
-    const o = await editable(orderId);
-    await produccion.setOrderNotes(orderId, notes.trim() || null);
-    revalidate(o);
-    return null;
-  });
-}
-
 /** Enviar a revisión: solo si no falta nada obligatorio. */
 export async function sendOrderAction(orderId: string): Promise<Result> {
   await access();
