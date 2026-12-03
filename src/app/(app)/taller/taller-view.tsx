@@ -8,7 +8,7 @@ import { ChevronDown, Factory, Palette, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { EmptyState, PAGE_CLASS, PageHeader, ShowToggle } from "@/components/shared/page-header";
+import { ADD_BUTTON_CLASS, AddLabel, EmptyState, PAGE_CLASS, PageHeader, ShowToggle } from "@/components/shared/page-header";
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
 import { STATUS, TONE_COLOR, TONE_TEXT } from "@/lib/ui/status";
 import { BoardColumn, BoardColumnEmpty } from "@/components/shared/board-column";
@@ -235,10 +235,10 @@ export function TallerView({ data, initialOpenId, fingerprint }: { data: TallerD
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button>
+              <Button className={ADD_BUTTON_CLASS}>
                 <Plus className="size-4" />
-                {tt("new")}
-                <ChevronDown className="size-3.5 opacity-70" />
+                <AddLabel>{tt("new")}</AddLabel>
+                <ChevronDown className="size-3.5 opacity-70 max-sm:hidden" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

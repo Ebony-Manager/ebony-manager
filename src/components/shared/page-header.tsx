@@ -18,6 +18,16 @@ import { cn } from "@/lib/utils";
 // márgenes, título con su acción a la derecha, subtítulos de sección,
 // selectores con flechas y el recuadro de "no hay nada".
 
+/**
+ * Botón de agregar del encabezado («Nueva reserva», «Nueva cotización»…): en el teléfono queda solo el «+» en un botón
+ * redondo, para que el título no se parta en dos líneas; en la computadora, con su frase. Va en el `<Button>` y el
+ * texto dentro de `<AddLabel>` (si lleva flecha de menú, esta con `max-sm:hidden`).
+ */
+export const ADD_BUTTON_CLASS = "max-sm:size-9 max-sm:gap-0 max-sm:rounded-full max-sm:px-0";
+export function AddLabel({ children }: { children: React.ReactNode }) {
+  return <span className="max-sm:sr-only">{children}</span>;
+}
+
 /** Márgenes y separación de cualquier pantalla del área protegida. */
 export const PAGE_CLASS = "flex flex-col gap-5 px-4 pt-4 pb-10 sm:px-7 sm:pt-6";
 

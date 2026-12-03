@@ -27,7 +27,7 @@ import { Field } from "@/components/shared/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
-import { PAGE_CLASS, PageHeader, ShowToggle } from "@/components/shared/page-header";
+import { ADD_BUTTON_CLASS, AddLabel, PAGE_CLASS, PageHeader, ShowToggle } from "@/components/shared/page-header";
 
 const CATEGORIES = [...EBONY_CATEGORIES.filter((c) => c !== "libre"), ...SUB_CATEGORIES] as CatalogCategory[];
 const UNIT_LABEL: Record<Unit, string> = { m2: "m²", ml: "ML", unidad: "u" };
@@ -169,6 +169,7 @@ export function CostosClient({
         subtitle={tt("cost_subtitle")}
         action={
           <Button
+            className={ADD_BUTTON_CLASS}
             size="sm"
             onClick={() => {
               setAdding((v) => !v);
@@ -176,7 +177,7 @@ export function CostosClient({
             }}
           >
             <Plus className="size-3.5" />
-            {tt("cost_add_item")}
+            <AddLabel>{tt("cost_add_item")}</AddLabel>
           </Button>
         }
       />

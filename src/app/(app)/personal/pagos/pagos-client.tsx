@@ -15,7 +15,7 @@ import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
-import { PAGE_CLASS, PageHeader, SubTabs } from "@/components/shared/page-header";
+import { ADD_BUTTON_CLASS, AddLabel, PAGE_CLASS, PageHeader, SubTabs } from "@/components/shared/page-header";
 import { PendingBadge } from "@/components/shared/pending-badge";
 import { currentPeriod } from "@/lib/planilla/payroll-period";
 import { useLang } from "@/context/language-context";
@@ -192,9 +192,9 @@ export function PagosClient({
           subtitle={tg(`sub_${tab}`)}
           action={
             tab === "prestamos" ? (
-              <Button size="sm" onClick={() => setAddChargeOpen(true)}>
+              <Button className={ADD_BUTTON_CLASS} size="sm" onClick={() => setAddChargeOpen(true)}>
                 <Plus className="size-3.5" />
-                {tg("add")}
+                <AddLabel>{tg("add")}</AddLabel>
               </Button>
             ) : tab === "contratos" ? (
               <>
@@ -202,9 +202,9 @@ export function PagosClient({
                   <Tags className="size-3.5" />
                   {tg("rates")}
                 </Button>
-                <Button size="sm" onClick={() => setContractAddOpen(true)}>
+                <Button className={ADD_BUTTON_CLASS} size="sm" onClick={() => setContractAddOpen(true)}>
                   <Plus className="size-3.5" />
-                  {tc("ct_add")}
+                  <AddLabel>{tc("ct_add")}</AddLabel>
                 </Button>
               </>
             ) : null

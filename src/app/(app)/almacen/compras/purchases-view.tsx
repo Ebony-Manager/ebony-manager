@@ -24,7 +24,7 @@ import { OrderDialog } from "./order-dialog";
 import { DeliveryBadge, MapsButton, MarkOrderedButton, OrderMessageDialog } from "./order-message";
 import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
 import { toPacks, type OrderMessageLine, type PurchasePack } from "@/lib/almacen/inventory";
-import { SubTabs } from "@/components/shared/page-header";
+import { ADD_BUTTON_CLASS, AddLabel, SubTabs } from "@/components/shared/page-header";
 import { STATUS, TONE_TEXT } from "@/lib/ui/status";
 import { ICON } from "@/lib/ui/concepts";
 import { matchesSearch, normalizeSearchText } from "@/lib/search";
@@ -107,9 +107,9 @@ export function PurchasesView({
         title={ta("purchases_title")}
         subtitle={canPurchase ? ta("purchases_subtitle") : canWarehouse ? ta("warehouse_requests_subtitle") : ta("my_requests_subtitle")}
         action={
-          <Button size="sm" onClick={() => setRequesting(true)}>
+          <Button className={ADD_BUTTON_CLASS} size="sm" onClick={() => setRequesting(true)}>
             <Plus className="size-3.5" />
-            {ta("new_request")}
+            <AddLabel>{ta("new_request")}</AddLabel>
           </Button>
         }
       />

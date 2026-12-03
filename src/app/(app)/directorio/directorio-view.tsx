@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ListToolbar } from "@/components/shared/search-input";
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
-import { PAGE_CLASS, ShowToggle } from "@/components/shared/page-header";
+import { ADD_BUTTON_CLASS, AddLabel, PAGE_CLASS, ShowToggle } from "@/components/shared/page-header";
 import { mapsUrl, whatsappUrl } from "@/lib/almacen/inventory";
 import { cn } from "@/lib/utils";
 import { Field } from "@/components/shared/field";
@@ -82,9 +82,9 @@ export function DirectorioView({ suppliers, canEdit }: { suppliers: Supplier[]; 
         subtitle={ta("suppliers_subtitle")}
         action={
           canEdit && (
-            <Button size="sm" onClick={() => setEditing("new")}>
+            <Button className={ADD_BUTTON_CLASS} size="sm" onClick={() => setEditing("new")}>
               <Plus className="size-3.5" />
-              {ta("new_supplier")}
+              <AddLabel>{ta("new_supplier")}</AddLabel>
             </Button>
           )
         }

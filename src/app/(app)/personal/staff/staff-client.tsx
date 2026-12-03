@@ -36,7 +36,7 @@ import type { MatchCandidate } from "@/lib/personal/jotform-intake";
 import { ContractorAvatar } from "../../contratistas/contractor-avatar";
 import { ContractorFormDialog } from "../../contratistas/contractor-form-dialog";
 import { downloadStaffDocuments } from "./download-documents";
-import { PAGE_CLASS, PageHeader, EmptyState } from "@/components/shared/page-header";
+import { ADD_BUTTON_CLASS, AddLabel, PAGE_CLASS, PageHeader, EmptyState } from "@/components/shared/page-header";
 
 /**
  * Personal → Staff: empleados y contratistas en una sola lista, con
@@ -156,10 +156,10 @@ export function StaffClient({
             !canEdit ? null : canEmployees && canContractors ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm">
+                <Button className={ADD_BUTTON_CLASS} size="sm">
                   <Plus className="size-3.5" />
-                  {tt("add")}
-                  <ChevronDown className="size-3.5 opacity-70" />
+                  <AddLabel>{tt("add")}</AddLabel>
+                  <ChevronDown className="size-3.5 opacity-70 max-sm:hidden" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -174,9 +174,9 @@ export function StaffClient({
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button size="sm" onClick={() => (canEmployees ? setAddEmployeeOpen(true) : setAddContractorOpen(true))}>
+            <Button className={ADD_BUTTON_CLASS} size="sm" onClick={() => (canEmployees ? setAddEmployeeOpen(true) : setAddContractorOpen(true))}>
               <Plus className="size-3.5" />
-              {tt(canEmployees ? "add_employee" : "add_contractor")}
+              <AddLabel>{tt(canEmployees ? "add_employee" : "add_contractor")}</AddLabel>
             </Button>
             )
           }

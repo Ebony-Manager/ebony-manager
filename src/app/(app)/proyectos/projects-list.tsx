@@ -20,7 +20,7 @@ import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
 import { ProjectFormDialog } from "../contratistas/project-form-dialog";
 import { projectPath } from "./paths";
-import { EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
+import { ADD_BUTTON_CLASS, AddLabel, EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
 import { projectAddress } from "@/lib/proyectos/address";
 
 type StatusFilter = "active" | "completed" | "all";
@@ -167,9 +167,9 @@ export function ProjectsList({
         subtitle={tt("subtitle")}
         action={
           canCreate ? (
-            <Button size="sm" onClick={() => setAdding(true)}>
+            <Button className={ADD_BUTTON_CLASS} size="sm" onClick={() => setAdding(true)}>
               <Plus className="size-3.5" />
-              {tt("add")}
+              <AddLabel>{tt("add")}</AddLabel>
             </Button>
           ) : undefined
         }

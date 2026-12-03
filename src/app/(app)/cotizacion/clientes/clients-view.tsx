@@ -8,7 +8,7 @@ import type { Client, ClientKind, Opportunity } from "@/types/ventas";
 import { Button } from "@/components/ui/button";
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
 import { ListToolbar, SearchInput } from "@/components/shared/search-input";
-import { EmptyState, PAGE_CLASS, PageHeader, ShowToggle } from "@/components/shared/page-header";
+import { ADD_BUTTON_CLASS, AddLabel, EmptyState, PAGE_CLASS, PageHeader, ShowToggle } from "@/components/shared/page-header";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { formatMoney } from "@/lib/cotizador/pricing";
 import { matchesSearch, normalizeSearchText } from "@/lib/search";
@@ -50,9 +50,9 @@ export function ClientsView({ clients, opportunities, projects, quotes }: { clie
         title={tv("cli_title")}
         subtitle={tv("cli_subtitle")}
         action={
-          <Button size="sm" onClick={() => setEditing("new")}>
+          <Button className={ADD_BUTTON_CLASS} size="sm" onClick={() => setEditing("new")}>
             <Plus className="size-3.5" />
-            {tv("new_client")}
+            <AddLabel>{tv("new_client")}</AddLabel>
           </Button>
         }
       />

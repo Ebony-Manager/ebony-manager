@@ -13,7 +13,7 @@ import { KpiCard } from "@/components/shared/kpi-card";
 import { RowMenu } from "@/components/shared/row-menu";
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
 import { ListToolbar, SearchInput } from "@/components/shared/search-input";
-import { EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
+import { ADD_BUTTON_CLASS, AddLabel, EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { formatMoney } from "@/lib/cotizador/pricing";
@@ -166,10 +166,9 @@ export function PipelineView({
         title={tv("seg_title")}
         subtitle={tv("seg_subtitle")}
         action={
-          <Button size="sm" onClick={() => setEditing("new")}>
+          <Button className={ADD_BUTTON_CLASS} size="sm" onClick={() => setEditing("new")}>
             <Plus className="size-3.5" />
-            <span className="sm:hidden">{tv("new_opportunity")}</span>
-            <span className="hidden sm:inline">{tv("new_opportunity_long")}</span>
+            <AddLabel>{tv("new_opportunity_long")}</AddLabel>
           </Button>
         }
       />

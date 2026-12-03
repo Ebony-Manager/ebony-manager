@@ -7,7 +7,7 @@ import { ChevronDown, Layers, Pencil, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/shared/confirm-button";
-import { EmptyState, PAGE_CLASS, PageHeader, ShowToggle } from "@/components/shared/page-header";
+import { ADD_BUTTON_CLASS, AddLabel, EmptyState, PAGE_CLASS, PageHeader, ShowToggle } from "@/components/shared/page-header";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { formatCents } from "@/lib/planilla/payroll-period";
 import { ICON } from "@/lib/ui/concepts";
@@ -54,9 +54,9 @@ export function ReservesView({
         title={tr("title")}
         subtitle={tr("subtitle")}
         action={
-          <Button onClick={() => setEditing("new")}>
+          <Button className={ADD_BUTTON_CLASS} onClick={() => setEditing("new")}>
             <Plus className="size-4" />
-            {tr("new")}
+            <AddLabel>{tr("new")}</AddLabel>
           </Button>
         }
       />

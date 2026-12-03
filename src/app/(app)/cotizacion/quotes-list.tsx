@@ -18,7 +18,7 @@ import { t, strings } from "@/lib/i18n";
 import { QUOTE_STATUSES, type QuoteStatus, type QuoteSummary } from "@/types/cotizador";
 import { deleteQuoteAction, duplicateQuoteAction } from "./actions";
 import { RowMenu } from "@/components/shared/row-menu";
-import { EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
+import { ADD_BUTTON_CLASS, AddLabel, EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
 import { CotizacionTabs } from "./ventas-common";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { STATUS, TONE_TEXT } from "@/lib/ui/status";
@@ -108,9 +108,9 @@ export function QuotesList({ initialQuotes, canEditCosts }: { initialQuotes: Quo
                 </Link>
               </Button>
             )}
-            <Button size="sm" onClick={onNew} disabled={busy === "new"}>
+            <Button className={ADD_BUTTON_CLASS} size="sm" onClick={onNew} disabled={busy === "new"}>
               <Plus className="size-3.5" />
-              {tt("new_quote")}
+              <AddLabel>{tt("new_quote")}</AddLabel>
             </Button>
           </>
         }

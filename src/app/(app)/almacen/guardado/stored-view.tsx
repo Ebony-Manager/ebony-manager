@@ -8,7 +8,7 @@ import type { HardwareToReserve, IncomingItem, PurchaseRequest, StoredItem, Stor
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ListToolbar } from "@/components/shared/search-input";
-import { PAGE_CLASS, ShowToggle } from "@/components/shared/page-header";
+import { ADD_BUTTON_CLASS, AddLabel, PAGE_CLASS, ShowToggle } from "@/components/shared/page-header";
 import { ListGroupHeader } from "@/components/shared/list-group-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ConfirmButton } from "@/components/shared/confirm-button";
@@ -215,9 +215,9 @@ export function StoredView({
         title={ta("st_title")}
         subtitle={ta("st_subtitle")}
         action={
-          <Button size="sm" onClick={() => setEditing("new")}>
+          <Button className={ADD_BUTTON_CLASS} size="sm" onClick={() => setEditing("new")}>
             <Plus className="size-3.5" />
-            {ta("st_register")}
+            <AddLabel>{ta("st_register")}</AddLabel>
           </Button>
         }
       />
