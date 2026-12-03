@@ -40,7 +40,9 @@ export function CotizacionTabs({ value }: { value: "seguimiento" | "cotizaciones
   const { tv } = useTv();
   const router = useRouter();
   const href = { seguimiento: SEGUIMIENTO_PATH, cotizaciones: "/cotizacion", clientes: CLIENTES_PATH } as const;
+  // En el celular estas pestañas van arriba, como primera fila (MobileSectionTabs), igual que las de Almacén.
   return (
+    <div className="hidden lg:block">
     <SubTabs
       value={value}
       onChange={(v) => router.push(href[v])}
@@ -50,6 +52,7 @@ export function CotizacionTabs({ value }: { value: "seguimiento" | "cotizaciones
         { value: "clientes", label: tv("tab_clientes") },
       ]}
     />
+    </div>
   );
 }
 

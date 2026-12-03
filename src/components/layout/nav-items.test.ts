@@ -39,8 +39,12 @@ describe("prioridad de navegación", () => {
     ...RAIL_ITEMS.filter((item) => canSeeNavItem(item, subject)).map((item) => ({ key: item.href })),
     ...[ALMACEN_PANEL, PERSONAL_PANEL, SETTINGS_PANEL].filter((panel) => panel.items.some((item) => canSeeNavItem(item, subject))).map((panel) => ({ key: panel.key })),
   ];
-  it("admin móvil: Dashboard, Almacén, Proyectos y Personal; herramientas en Más", () => {
-    expect(orderNavigation(destinations(admin), "mobile", admin).slice(0, 4).map((e) => e.key)).toEqual(["/dashboard", "almacen", "/proyectos", "personal"]);
+  it("admin móvil: Dashboard, Almacén, Ventas y Personal; Proyectos y herramientas en Más (Carlos, 3 dic)", () => {
+    expect(orderNavigation(destinations(admin), "mobile", admin).slice(0, 4).map((e) => e.key)).toEqual(["/dashboard", "almacen", "/cotizacion/seguimiento", "personal"]);
+  });
+  it("móvil sin Ventas: Proyectos se queda en su lugar", () => {
+    const subject = { role: "vendedor" as const, modules: ["almacen", "proyectos"] };
+    expect(orderNavigation(destinations(subject), "mobile", subject).slice(0, 3).map((e) => e.key)).toEqual(["/dashboard", "almacen", "/proyectos"]);
   });
   it("admin web: Dashboard, Proyectos, Personal y Almacén", () => {
     expect(orderNavigation(destinations(admin), "desktop", admin).map((e) => e.key)).toEqual(["/dashboard", "/proyectos", "personal", "almacen", "/diseno", "/taller", "/inspecciones", "/cotizacion/seguimiento", "/directorio", "settings"]);

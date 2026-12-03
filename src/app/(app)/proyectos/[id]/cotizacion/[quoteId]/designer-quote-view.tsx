@@ -2,7 +2,7 @@
 
 import { ChevronRight, EyeOff } from "lucide-react";
 
-import { BackLink, EmptyState, PAGE_CLASS } from "@/components/shared/page-header";
+import { BackArrow, BackLink, EmptyState, PAGE_CLASS } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card } from "@/components/ui/card";
 import { usePageTitle } from "@/components/shared/page-title";
@@ -31,9 +31,11 @@ export function DesignerQuoteView({ projectId, quote }: { projectId: string; quo
 
   return (
     <div className={PAGE_CLASS}>
-      <BackLink href={projectPath(projectId, "cotizaciones")} label={tt("dq_back")} />
+      <BackLink href={projectPath(projectId, "cotizaciones")} label={tt("dq_back")} className="max-lg:hidden" />
 
-      <div className="flex flex-col gap-1">
+      <div className="flex items-start gap-1">
+      <BackArrow href={projectPath(projectId, "cotizaciones")} label={tt("dq_back")} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold text-foreground">
           <span className="tabular-nums">{quote.number}</span>
           <StatusBadge status={`quote_${quote.status}` as StatusKey}>{tt(`dq_status_${quote.status}` as keyof typeof strings.proyectos)}</StatusBadge>
@@ -43,6 +45,7 @@ export function DesignerQuoteView({ projectId, quote }: { projectId: string; quo
             .filter(Boolean)
             .join(" · ")}
         </p>
+      </div>
       </div>
 
       <p className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">

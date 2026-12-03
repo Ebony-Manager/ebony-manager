@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Sidebar, type PendingCounts } from "@/components/layout/sidebar";
-import { MobileBottomNav, MobileTopBar } from "@/components/layout/mobile-nav";
+import { MobileBottomNav, MobileSectionTabs, MobileStatusShield } from "@/components/layout/mobile-nav";
+import { NoticesProvider } from "@/context/notices-context";
 import { MobileMoreSheet } from "@/components/layout/mobile-more-sheet";
 import { PullToRefresh } from "@/components/layout/pull-to-refresh";
 import { NavigationProgress } from "@/components/layout/navigation-progress";
@@ -14,9 +15,9 @@ import { syncPushSubscription } from "@/lib/notifications/push-sync";
 /**
  * Client chrome for the protected area. Desktop: the rail on the left, no
  * top bar — the profile/language/sign-out menu lives at the bottom of the
- * rail (user-menu.tsx). Phone and portrait tablet (< lg, 1024px): a top bar with the section (and its
- * tabs), a bottom tab bar with the modules, and "Más" opens the whole menu
- * (with names) plus the profile preferences as a bottom sheet. The content scrolls inside <PullToRefresh> (pull down to
+ * rail (user-menu.tsx). Phone and portrait tablet (< lg, 1024px): no top bar (only the status-bar shield); the
+ * section tabs are the first row of the page, the bell sits next to each screen's title (PageHeader), a bottom tab bar
+ * holds the modules, and "Más" opens the whole menu (with Notificaciones and the profile) as a bottom sheet. The content scrolls inside <PullToRefresh> (pull down to
  * refresh). The auth gate itself lives in the (app) server layout.
  */
 export function AppShell({ children, pending }: { children: React.ReactNode; pending: PendingCounts }) {
@@ -40,9 +41,12 @@ export function AppShell({ children, pending }: { children: React.ReactNode; pen
       <Sidebar isOpen={false} onClose={() => setOpenAt(null)} pending={pending} />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden print:block print:overflow-visible">
-        <MobileTopBar pending={pending} />
+        <MobileStatusShield />
         <InstallBanner />
-        <PullToRefresh className="flex-1 overflow-y-auto pb-[var(--app-bottom)] print:overflow-visible print:pb-0">{children}</PullToRefresh>
+        <PullToRefresh className="flex-1 overflow-y-auto pb-[var(--app-bottom)] print:overflow-visible print:pb-0">
+          <MobileSectionTabs pending={pending} />
+          <NoticesProvider count={pending.notices}>{children}</NoticesProvider>
+        </PullToRefresh>
         <MobileBottomNav pending={pending} onOpenMenu={() => setOpenAt(pathname)} />
         <MobileMoreSheet open={moreOpen} onClose={() => setOpenAt(null)} pending={pending} />
       </div>

@@ -51,7 +51,7 @@ import { DriveFiles } from "@/components/shared/drive-files";
 import { usePageTitle } from "@/components/shared/page-title";
 import { ensureProjectFolderAction } from "../../drive-actions";
 import { PROJECTS_PATH, projectPath } from "../paths";
-import { BackLink, PAGE_CLASS, SubTabs, EmptyState, ShowToggle } from "@/components/shared/page-header";
+import { BackArrow, BackLink, PAGE_CLASS, SubTabs, EmptyState, ShowToggle } from "@/components/shared/page-header";
 import { projectAddress } from "@/lib/proyectos/address";
 
 type SectionKey = "resumen" | "diseno" | "cotizaciones" | "contratos" | "inspecciones" | "suministros" | "presentacion" | "pintura" | "embalaje" | "entregas" | "archivos" | "taller" | "guardado";
@@ -161,30 +161,35 @@ export function ProjectHub({
   };
 
   const isActive = project.status === "ACTIVE";
+  const menu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={tt("menu")} title={tt("menu")}>
+          <MoreHorizontal className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem variant="destructive" onSelect={() => window.setTimeout(() => setDeleting(true), 0)}>
+          <Trash2 className="size-3.5" />
+          {tt("delete")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
   return (
     <div className={PAGE_CLASS}>
-      <div className="flex items-center justify-between gap-2">
+      {/* Computadora: «← Proyectos» y el menú en su propia fila. En el celular la flecha va al lado del nombre y el
+          menú al lado de «Editar». */}
+      <div className="flex items-center justify-between gap-2 max-lg:hidden">
         <BackLink href={PROJECTS_PATH} label={tt("back")} />
-        {!designerView && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={tt("menu")} title={tt("menu")}>
-                <MoreHorizontal className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem variant="destructive" onSelect={() => window.setTimeout(() => setDeleting(true), 0)}>
-                <Trash2 className="size-3.5" />
-                {tt("delete")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+        {!designerView && menu}
       </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="flex min-w-0 flex-1 basis-56 items-start gap-1">
+        <BackArrow href={PROJECTS_PATH} label={tt("back")} />
+        <div className="min-w-0 flex-1">
           <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold text-foreground">
             {project.name}
             <StatusBadge status={isActive ? "project_active" : "project_completed"}>
@@ -195,11 +200,15 @@ export function ProjectHub({
             {[projectAddress(project), project.clientName].filter(Boolean).join(" · ") || tt("no_location")}
           </p>
         </div>
+        </div>
         {!designerView && (
-          <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-            <Pencil className="size-3.5" />
-            {tt("edit")}
-          </Button>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+              <Pencil className="size-3.5" />
+              {tt("edit")}
+            </Button>
+            <span className="lg:hidden">{menu}</span>
+          </div>
         )}
       </div>
 

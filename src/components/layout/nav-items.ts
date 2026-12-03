@@ -158,8 +158,9 @@ export const MOBILE_TABS = 4;
 
 /** Stable priorities after permission filtering; request-only Almacén stays secondary. */
 export function orderNavigation<T extends { key: string }>(entries: T[], device: "mobile" | "desktop", subject: AccessSubject | null | undefined): T[] {
+  // Celular: Ventas en la barra de abajo para quien lo tiene (Proyectos pasa a «Más»); sin Ventas, Proyectos en su lugar.
   const primary = device === "mobile"
-    ? ["/dashboard", "almacen", "/proyectos", "personal"]
+    ? ["/dashboard", "almacen", ...(hasModule(subject, "cotizacion") ? ["/cotizacion/seguimiento", "personal", "/proyectos"] : ["/proyectos", "personal"])]
     : ["/dashboard", "/proyectos", "personal", "almacen"];
   const order = [
     ...primary.filter((key) => key !== "almacen" || hasModule(subject, "almacen")),

@@ -3,11 +3,15 @@
 import Link from "next/link";
 import * as React from "react";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bell, ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { breadcrumbFor } from "@/components/layout/nav-items";
 import { useLang } from "@/context/language-context";
+import { useAuth } from "@/context/auth-context";
+import { useUnreadNotices } from "@/context/notices-context";
+import { PendingBadge } from "@/components/shared/pending-badge";
+import { t, strings } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 // Piezas comunes para que todas las pantallas se vean y se ordenen igual:
@@ -21,7 +25,11 @@ export const PAGE_CLASS = "flex flex-col gap-5 px-4 pt-4 pb-10 sm:px-7 sm:pt-6";
  * Encabezado de pantalla: (en computadora) la ruta "Personal / Pagos"
  * chiquita arriba, el título, la explicación (solo en computadora) y la
  * acción principal a la derecha, en la misma línea del título; si en el
- * celular no caben, los botones bajan a la fila siguiente (a la derecha). `back` pone un "← Volver a …" encima (fichas y subpantallas).
+ * celular no caben, los botones bajan a la fila siguiente (a la derecha). `back` pone un "← Volver a …" encima en la
+ * computadora y, en el celular, una flecha ← al lado del título (fichas y subpantallas).
+ *
+ * En el celular (donde ya no hay barra arriba) la campana de notificaciones va a la derecha del título en las
+ * pantallas principales (sin `back`). Al admin, que recibe todas, le sale solo en el Dashboard; también la tiene en «Más».
  */
 export function PageHeader({
   title,
@@ -45,34 +53,81 @@ export function PageHeader({
   const { lang } = useLang();
   const path = breadcrumbFor(usePathname(), lang);
   const showCrumbs = crumbs && !back && path.length > 1;
+  const pathname = usePathname();
+  const { role } = useAuth();
+  const unread = useUnreadNotices();
+  const bell = !back && pathname !== "/notificaciones" && (role !== "admin" || pathname === "/dashboard");
   return (
     // flex-wrap + un ancho mínimo para el título: si los botones no caben al lado, bajan a la fila
     // siguiente en vez de taparlo («Inventa…» en el teléfono).
     <div className={cn("flex flex-wrap items-start justify-between gap-3", className)}>
-      <div className="min-w-0 flex-1 basis-40">
-        {back && <BackLink href={back.href} label={back.label} className="mb-1" />}
+      {/* Con flecha, el título necesita más ancho antes de que los botones bajen a la fila siguiente: así no se parte en dos. */}
+      <div className={cn("flex min-w-0 flex-1 items-start gap-1", back ? "basis-56" : "basis-40")}>
+        {back && <BackArrow href={back.href} label={back.label} />}
+        <div className="min-w-0 flex-1">
+        {back && <BackLink href={back.href} label={back.label} className="mb-1 max-lg:hidden" />}
         {showCrumbs && <p className="mb-0.5 hidden text-xs text-muted-foreground lg:block">{path.slice(0, -1).join(" / ")}</p>}
         <h1 className="flex flex-wrap items-center gap-x-2 text-xl font-semibold text-foreground">
           {title}
           {meta && <span className="text-sm font-normal text-muted-foreground">{meta}</span>}
         </h1>
         {subtitle && <p className="hidden max-w-2xl text-sm text-muted-foreground sm:block">{subtitle}</p>}
+        </div>
       </div>
-      {/* max-w-full: si los botones no caben ni en su propia fila (teléfono angosto), se acomodan en dos en vez de salirse. */}
-      {action && <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 [&>*]:max-w-full [&>*]:flex-wrap [&>*]:justify-end">{action}</div>}
+      {(action || bell) && (
+        <div className="ml-auto flex max-w-full shrink-0 items-center gap-2">
+          {/* max-w-full: si los botones no caben ni en su propia fila (teléfono angosto), se acomodan en dos en vez de salirse. */}
+          {action && <div className="flex max-w-full flex-wrap items-center justify-end gap-2 [&>*]:max-w-full [&>*]:flex-wrap [&>*]:justify-end">{action}</div>}
+          {bell && <NoticesBell count={unread} />}
+        </div>
+      )}
     </div>
   );
 }
 
-/** "← Volver" arriba de las fichas y subpantallas: el mismo en todas. */
+/**
+ * "← Volver" arriba de las fichas y subpantallas: el mismo en todas. En el celular es solo la flecha (las fichas con
+ * menú a la derecha la dejan en esa fila; las demás usan `BackArrow` al lado del título).
+ */
 export function BackLink({ href, label, className }: { href: string; label: string; className?: string }) {
   return (
     <Button asChild variant="ghost" size="sm" className={cn("-ml-2 self-start text-muted-foreground", className)}>
-      <Link href={href}>
-        <ArrowLeft className="size-3.5" />
-        {label}
+      <Link href={href} aria-label={label}>
+        <ArrowLeft className="size-3.5 max-lg:size-5" />
+        <span className="max-lg:sr-only">{label}</span>
       </Link>
     </Button>
+  );
+}
+
+/** Celular: la flecha ← al lado del título de una ficha o subpantalla (en la computadora va `BackLink` encima). */
+export function BackArrow({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      title={label}
+      className="-ml-2 flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground active:bg-muted lg:hidden"
+    >
+      <ArrowLeft className="size-5" />
+    </Link>
+  );
+}
+
+/** La campana del encabezado en el celular: lleva a la bandeja, con el número de no leídas. */
+function NoticesBell({ count }: { count: number }) {
+  const { lang } = useLang();
+  const label = t(lang, strings.nav.notificaciones);
+  return (
+    <Link
+      href="/notificaciones"
+      aria-label={label}
+      title={label}
+      className="relative flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground active:bg-muted lg:hidden"
+    >
+      <Bell size={18} strokeWidth={1.8} />
+      <PendingBadge count={count} className="absolute -top-1 -right-1" title={t(lang, strings.nav.pending)} />
+    </Link>
   );
 }
 

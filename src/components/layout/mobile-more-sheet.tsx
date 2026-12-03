@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import toast from "react-hot-toast";
-import { BellRing, Languages, LogOut, Monitor, Moon, Share2, Sun, X } from "lucide-react";
+import { Bell, BellRing, Languages, LogOut, Monitor, Moon, Share2, Sun, X } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 import { useLang } from "@/context/language-context";
 import { useTheme, type ThemePref } from "@/context/theme-context";
@@ -78,7 +78,11 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
     });
   }
   // Lo que ya está en la barra de abajo no se repite: mismo orden y mismo corte que `MobileBottomNav`.
-  const modulesHere = orderNavigation(entries, "mobile", access).slice(MOBILE_TABS);
+  // Notificaciones va primero (la campana de cada pantalla la tienen quienes no son admin; ver PageHeader).
+  const modulesHere: Entry[] = [
+    { key: "notificaciones", href: "/notificaciones", icon: Bell, label: t(lang, strings.nav.notificaciones), active: pathname === "/notificaciones", pending: pending.notices },
+    ...orderNavigation(entries, "mobile", access).slice(MOBILE_TABS),
+  ];
   const forms = visibleQuickLinks(access);
 
   return (
@@ -134,9 +138,8 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
         </div>
 
         <div className="flex-1 overflow-y-auto overscroll-contain px-3 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {/* Módulos que no están en la barra: todos del mismo tamaño, cuatro por fila. */}
-          {modulesHere.length > 0 && (
-            <nav className="grid grid-cols-4 gap-x-1 gap-y-2 pt-2 pb-3" aria-label={t(lang, strings.nav.menu)}>
+          {/* Notificaciones y los módulos que no están en la barra: todos del mismo tamaño, cuatro por fila. */}
+          <nav className="grid grid-cols-4 gap-x-1 gap-y-2 pt-2 pb-3" aria-label={t(lang, strings.nav.menu)}>
               {modulesHere.map((e) => {
                 const Icon = e.icon;
                 return (
@@ -156,7 +159,6 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
                 );
               })}
             </nav>
-          )}
 
           {/* Formularios de JotForm (según permiso): abren en otra pestaña. */}
           {forms.length > 0 && (
