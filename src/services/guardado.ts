@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import type { IncomingItem, StoredItem, StoredOrigin, StoredPerson, StoredStatus } from "@/types/almacen";
+import type { HardwareToReserve, IncomingItem, StoredItem, StoredOrigin, StoredPerson, StoredStatus } from "@/types/almacen";
 
 /**
  * Almacén → Apartados: cosas de un solo proyecto guardadas hasta usarlas (un riel especial, la
@@ -128,16 +128,17 @@ export async function createStoredItem(origin: "directa" | "cliente", input: Sto
   return data!.id;
 }
 
-/** Editar. Lo que vino de Compras no cambia su proyecto, qué es ni la cantidad (eso es de la compra). */
+/** Editar. Lo que vino de Compras o se apartó del inventario no cambia su proyecto, qué es ni la cantidad. */
 export async function updateStoredItem(id: string, origin: StoredOrigin, input: StoredInput, setCost: boolean): Promise<void> {
   const supabase = await createClient();
   const row = clean(input);
   // Lo registrado a mano puede cambiar de origen; lo que vino de Compras, no.
-  const next = origin === "compra" ? "compra" : (input.origin ?? origin);
+  const fixed = origin === "compra" || origin === "inventario";
+  const next = fixed ? origin : (input.origin ?? origin);
   // Pasa a «lo trajo el cliente»: ya no tiene costo (se borra mientras todavía es de Ebony).
   if (origin === "directa" && next === "cliente") fail((await supabase.rpc("set_stored_item_cost", { p_item: id, p_cents: null })).error);
   const patch =
-    origin === "compra"
+    fixed
       ? { project_item_id: row.project_item_id, location: row.location, notes: row.notes }
       : { ...row, origin: next, supplier_id: next === "directa" ? input.supplierId : null };
   fail((await supabase.from("project_stored_items").update(patch).eq("id", id)).error);
@@ -201,4 +202,33 @@ export async function setStoredLocationsByLine(rows: { lineId: string; location:
   for (const r of rows) {
     fail((await supabase.from("project_stored_items").update({ location: r.location }).eq("purchase_line_id", r.lineId)).error);
   }
+}
+
+// ── Herrajes de órdenes de producción por apartar (Almacén) ──
+
+/** Herrajes del inventario de órdenes aprobadas que Almacén todavía no apartó completos (sin costo). */
+export async function getHardwareToReserve(): Promise<HardwareToReserve[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("hardware_to_reserve");
+  fail(error);
+  return (data ?? []).map((r) => ({
+    lineId: r.line_id,
+    orderId: r.order_id,
+    orderNumber: r.order_number,
+    projectId: r.project_id,
+    projectName: r.project_name,
+    name: r.name,
+    unit: r.unit,
+    quantity: Number(r.quantity),
+    reservedQty: Number(r.reserved_qty),
+    stock: Number(r.stock),
+    requestStatus: (r.request_status as HardwareToReserve["requestStatus"]) ?? null,
+  }));
+}
+
+/** Aparta del inventario para la orden (se descuenta y queda en Apartados con su ubicación); si se pide, lo que falta va a Compras (al inventario general; puede pedirse más para reponer). */
+export async function reserveOrderHardware(lineId: string, qty: number, location: string | null, requestQty: number): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reserve_order_hardware", { p_line: lineId, p_qty: qty, p_location: location, p_request_qty: requestQty });
+  fail(error);
 }

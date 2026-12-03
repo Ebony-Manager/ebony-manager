@@ -325,7 +325,8 @@ export interface LineDestination {
 // ── Apartados (antes «Guardado por proyecto») ──────────────────────────────────────────────────
 
 /** De dónde salió: Compras (solicitud especial recibida), Ebony lo compró por su lado, o lo trajo el cliente. */
-export type StoredOrigin = "compra" | "directa" | "cliente";
+/** compra = llegó de una solicitud especial; inventario = se apartó del inventario para una orden de producción. */
+export type StoredOrigin = "compra" | "directa" | "cliente" | "inventario";
 export type StoredStatus = "en_almacen" | "entregado";
 
 /** Algo de un solo proyecto guardado en el almacén hasta usarlo (un riel especial, la manigueta del cliente). */
@@ -382,4 +383,21 @@ export interface StoredPerson {
   id: string;
   name: string;
   detail: string | null;
+}
+
+/** Un herraje del inventario que una orden de producción aprobada necesita y Almacén tiene que apartar. */
+export interface HardwareToReserve {
+  lineId: string;
+  orderId: string;
+  orderNumber: number;
+  projectId: string;
+  projectName: string;
+  name: string;
+  unit: string | null;
+  quantity: number;
+  reservedQty: number;
+  /** Lo que hay hoy en el inventario. */
+  stock: number;
+  /** La solicitud de compra de lo que faltaba, si se pidió. */
+  requestStatus: "pendiente" | "pedido" | "recibido" | "cancelado" | null;
 }

@@ -3803,9 +3803,9 @@ export type Database = {
         Relationships: [{ foreignKeyName: "production_order_labor_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "production_orders"; referencedColumns: ["id"] }]
       }
       production_order_hardware: {
-        Row: { id: string; order_id: string; source: string; inventory_item_id: string | null; description: string; quantity: number; unit: string | null; notes: string | null; created_at: string }
-        Insert: { id?: string; order_id: string; source: string; inventory_item_id?: string | null; description: string; quantity: number; unit?: string | null; notes?: string | null; created_at?: string }
-        Update: { id?: string; order_id?: string; source?: string; inventory_item_id?: string | null; description?: string; quantity?: number; unit?: string | null; notes?: string | null; created_at?: string }
+        Row: { id: string; order_id: string; source: string; inventory_item_id: string | null; description: string; quantity: number; unit: string | null; notes: string | null; created_at: string; variant_id: string | null; reserved_qty: number; request_id: string | null }
+        Insert: { id?: string; order_id: string; source: string; inventory_item_id?: string | null; description: string; quantity: number; unit?: string | null; notes?: string | null; created_at?: string; variant_id?: string | null; reserved_qty?: number; request_id?: string | null }
+        Update: { id?: string; order_id?: string; source?: string; inventory_item_id?: string | null; description?: string; quantity?: number; unit?: string | null; notes?: string | null; created_at?: string; variant_id?: string | null; reserved_qty?: number; request_id?: string | null }
         Relationships: [{ foreignKeyName: "production_order_hardware_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "production_orders"; referencedColumns: ["id"] }]
       }
       production_order_materials: {
@@ -4007,6 +4007,22 @@ export type Database = {
       project_item_recipe_categories: {
         Args: { p_ids: string[] }
         Returns: { item_id: string; categories: string[] | null }[]
+      }
+      hardware_variant_options: {
+        Args: Record<string, never>
+        Returns: { variant_id: string; item_id: string; name: string; variant: string | null; unit: string | null; category: string | null; stock: number }[]
+      }
+      hardware_to_reserve: {
+        Args: Record<string, never>
+        Returns: { line_id: string; order_id: string; order_number: number; project_id: string; project_name: string; name: string; unit: string | null; quantity: number; reserved_qty: number; stock: number; request_status: string | null; approved_at: string }[]
+      }
+      reserve_order_hardware: {
+        Args: { p_line: string; p_qty: number; p_location: string | null; p_request_qty: number }
+        Returns: string | null
+      }
+      order_hardware_status: {
+        Args: { p_order: string }
+        Returns: { line_id: string; reserved_qty: number; locations: string | null; request_status: string | null; stored_qty: number }[]
       }
       material_reserve_project_names: {
         Args: Record<string, never>

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireAnyModule } from "@/lib/auth/dal";
 import { hasModule } from "@/lib/auth/modules";
 import { getProjectItems } from "@/services/diseno";
-import { getColorOptions, getHardwareItemOptions, getLaborRateOptions, getOrder, getOrderSummaries, getSupplierOptions } from "@/services/produccion";
+import { getColorOptions, getHardwareVariantOptions, getLaborRateOptions, getOrder, getOrderSummaries, getSupplierOptions } from "@/services/produccion";
 import { OrderView } from "./order-view";
 
 // La orden de producción: se arma por partes (ítems y color, documentos, mano de obra, herrajes, reserva) y
@@ -17,7 +17,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   if (!order) notFound();
   const [rates, hardware, colors, items, orders, supplierOptions] = await Promise.all([
     getLaborRateOptions().catch(() => []),
-    getHardwareItemOptions().catch(() => []),
+    getHardwareVariantOptions().catch(() => []),
     getColorOptions(order.projectId).catch(() => []),
     getProjectItems(order.projectId).catch(() => []),
     getOrderSummaries({ projectId: order.projectId }).catch(() => []),

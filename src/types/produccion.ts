@@ -96,6 +96,16 @@ export interface HardwareLine {
   id: string;
   source: "inventario" | "especial";
   inventoryItemId: string | null;
+  /** La variante del inventario (medida, acabado…). */
+  variantId: string | null;
+  /** Cuánto apartó Almacén (del inventario). */
+  reservedQty: number;
+  /** Dónde quedó apartado (gaveta…), si ya se apartó o llegó. */
+  locations: string | null;
+  /** La solicitud de compra que la cubre (lo especial, o lo que faltó en el inventario). */
+  requestStatus: "pendiente" | "pedido" | "recibido" | "cancelado" | null;
+  /** Lo especial ya recibido en Apartados. */
+  storedQty: number;
   description: string;
   quantity: number;
   unit: string | null;
@@ -168,6 +178,17 @@ export interface LaborRateOption {
   unidad: string;
   descripcion: string;
   precioCents: number;
+}
+
+/** Una variante de un artículo del inventario para escoger como herraje (sin costo). */
+export interface HardwareVariantOption {
+  variantId: string;
+  itemId: string;
+  name: string;
+  variant: string | null;
+  unit: string | null;
+  category: string | null;
+  stock: number;
 }
 
 export interface HardwareItemOption {

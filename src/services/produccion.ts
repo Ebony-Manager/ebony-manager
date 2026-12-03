@@ -6,6 +6,7 @@ import type {
   ColorOption,
   HardwareItemOption,
   HardwareLine,
+  HardwareVariantOption,
   LaborLine,
   LaborRateOption,
   MaterialLine,
@@ -48,11 +49,14 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
   ]);
   for (const r of [items, files, labor, hardware, materials, suppliers]) if (r.error) throw new Error(r.error.message);
   // Los nombres del Directorio (por la función, así no hace falta el permiso del Directorio).
-  const [supplierNames, reserveUses] = await Promise.all([
+  const [supplierNames, reserveUses, hwStatus] = await Promise.all([
     getSupplierOptions()
       .catch(() => [])
       .then((l) => new Map(l.map((s) => [s.id, s.name]))),
     getOrderReserveUses(id).catch(() => []),
+    supabase
+      .rpc("order_hardware_status", { p_order: id })
+      .then((r) => new Map((r.data ?? []).map((x) => [x.line_id, x]))),
   ]);
 
   type ItemJoin = {
@@ -129,15 +133,23 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
       }),
     ),
     hardware: (hardware.data ?? []).map(
-      (h): HardwareLine => ({
-        id: h.id,
-        source: h.source === "especial" ? "especial" : "inventario",
-        inventoryItemId: h.inventory_item_id,
-        description: h.description,
-        quantity: num(h.quantity),
-        unit: h.unit,
-        notes: h.notes,
-      }),
+      (h): HardwareLine => {
+        const st = hwStatus.get(h.id);
+        return {
+          id: h.id,
+          source: h.source === "especial" ? "especial" : "inventario",
+          inventoryItemId: h.inventory_item_id,
+          variantId: h.variant_id,
+          reservedQty: num(h.reserved_qty),
+          locations: st?.locations ?? null,
+          requestStatus: (st?.request_status as HardwareLine["requestStatus"]) ?? null,
+          storedQty: num(st?.stored_qty),
+          description: h.description,
+          quantity: num(h.quantity),
+          unit: h.unit,
+          notes: h.notes,
+        };
+      },
     ),
     materials: (materials.data ?? []).map((m): MaterialLine => ({ id: m.id, material: m.material, quantity: num(m.quantity), unit: m.unit, notes: m.notes })),
     reserveUses,
@@ -305,12 +317,15 @@ export async function addLaborLine(orderId: string, line: Omit<LaborLine, "id">)
   if (error) throw new Error(error.message);
 }
 
-export async function addHardwareLine(orderId: string, line: Omit<HardwareLine, "id">): Promise<void> {
+export type NewHardwareLine = Pick<HardwareLine, "source" | "inventoryItemId" | "variantId" | "description" | "quantity" | "unit" | "notes">;
+
+export async function addHardwareLine(orderId: string, line: NewHardwareLine): Promise<void> {
   const supabase = await createClient();
   const { error } = await supabase.from("production_order_hardware").insert({
     order_id: orderId,
     source: line.source,
     inventory_item_id: line.inventoryItemId,
+    variant_id: line.variantId,
     description: line.description,
     quantity: line.quantity,
     unit: line.unit,
@@ -352,6 +367,14 @@ export async function getHardwareItemOptions(): Promise<HardwareItemOption[]> {
   const { data, error } = await supabase.rpc("hardware_item_options");
   if (error) throw new Error(error.message);
   return (data ?? []).map((r) => ({ id: r.id, name: r.name, unit: r.unit, category: r.category }));
+}
+
+/** Las variantes del inventario para escoger como herraje (herrajería primero; sin costo). */
+export async function getHardwareVariantOptions(): Promise<HardwareVariantOption[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("hardware_variant_options");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r) => ({ variantId: r.variant_id, itemId: r.item_id, name: r.name, variant: r.variant, unit: r.unit, category: r.category, stock: num(r.stock) }));
 }
 
 export async function getColorOptions(projectId: string): Promise<ColorOption[]> {

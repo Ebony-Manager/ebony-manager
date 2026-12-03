@@ -63,3 +63,13 @@ export async function getStoredProjectItemsAction(projectId: string) {
     return { ok: false as const, error: err instanceof Error ? err.message : "Error" };
   }
 }
+
+/** Apartar un herraje de una orden de producción (solo Almacén; la función de la base lo exige igual). */
+export async function reserveOrderHardwareAction(lineId: string, qty: number, location: string, requestQty: number) {
+  await requireAnyModule("almacen");
+  if (!location.trim() && qty > 0) return { ok: false as const, error: "Escribe dónde queda guardado." };
+  return run(async () => {
+    await guardado.reserveOrderHardware(lineId, qty, location.trim() || null, requestQty);
+    revalidatePath("/diseno", "layout");
+  });
+}

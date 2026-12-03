@@ -57,7 +57,8 @@ export function StoredDialog({
   const { ta } = useTa();
   const isNew = item === "new";
   const current = item && item !== "new" ? item : null;
-  const fromPurchase = current?.origin === "compra";
+  // Lo que vino de Compras o se apartó del inventario: solo se cambia dónde está, a qué ítem va y notas.
+  const fromPurchase = current?.origin === "compra" || current?.origin === "inventario";
 
   const [origin, setOrigin] = React.useState<"cliente" | "directa">("cliente");
   const [projectId, setProjectId] = React.useState<string | null>(null);

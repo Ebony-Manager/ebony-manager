@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ConfirmButton } from "@/components/shared/confirm-button";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
 import { Field, useField } from "@/components/shared/field";
 import { FormSection } from "@/components/shared/form-section";
@@ -33,7 +34,8 @@ import {
   SUPPLY_KINDS,
   habitualSuppliers,
   type ColorOption,
-  type HardwareItemOption,
+  type HardwareLine,
+  type HardwareVariantOption,
   type LaborRateOption,
   type OrderFileKind,
   type OrderSupplier,
@@ -82,7 +84,7 @@ export function OrderView({
 }: {
   order: ProductionOrder;
   rates: LaborRateOption[];
-  hardwareItems: HardwareItemOption[];
+  hardwareItems: HardwareVariantOption[];
   /** Ya no se usa (el color se elige con el selector de colores); se deja por compatibilidad. */
   colors?: ColorOption[];
   freeItems: ProjectItem[];
@@ -110,6 +112,8 @@ export function OrderView({
   const checklistRef = React.useRef<HTMLDivElement>(null);
   const datesOpen = order.status === "aprobada" || order.status === "pedida";
   const editable = EDITABLE_ORDER_STATUSES.includes(order.status);
+  // Después de aprobada: cómo va cada herraje (apartado por Almacén o su compra).
+  const hardwareLive = order.status === "aprobada" || order.status === "pedida" || order.status === "en_taller";
   const missing = orderMissing({ itemCount: order.items.length, fileKinds: order.files.map((f) => f.kind), laborCount: order.labor.length, ...supplierCounts(order) });
   const colorsPending = order.items.filter((i) => i.needsPaint && !i.color?.trim()).length;
 
@@ -507,6 +511,7 @@ export function OrderView({
                     {h.source === "inventario" ? to("src_inventario") : to("src_especial")}
                     {h.notes ? ` · ${h.notes}` : ""}
                   </p>
+                  {hardwareLive && <HardwareStatus line={h} to={to} />}
                 </div>
                 <span className="shrink-0 tabular-nums text-foreground">
                   {h.quantity} {h.unit ?? ""}
@@ -912,7 +917,7 @@ function ItemSelect({ value, onChange, order, to }: { value: string; onChange: (
 }
 
 /** Un herraje: del inventario (lo prepara Almacén) o de compra especial. */
-function HardwareDialog({ open, orderId, items, onClose }: { open: boolean; orderId: string; items: HardwareItemOption[]; onClose: () => void }) {
+function HardwareDialog({ open, orderId, items, onClose }: { open: boolean; orderId: string; items: HardwareVariantOption[]; onClose: () => void }) {
   const refresh = React.useContext(OrderRefresh);
   const { to } = useTo();
   const [source, setSource] = React.useState<"inventario" | "especial">("inventario");
@@ -938,7 +943,7 @@ function HardwareDialog({ open, orderId, items, onClose }: { open: boolean; orde
   const { requestClose, dialog } = useDiscardGuard(() => !!itemId || !!description.trim() || !!qty || !!notes.trim(), onClose);
   const quantity = Number(qty.replace(",", "."));
   const categories = [...new Set(items.map((i) => i.category ?? ""))];
-  const unit = source === "inventario" ? items.find((i) => i.id === itemId)?.unit : null;
+  const unit = source === "inventario" ? items.find((i) => i.variantId === itemId)?.unit : null;
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -953,7 +958,8 @@ function HardwareDialog({ open, orderId, items, onClose }: { open: boolean; orde
     setSaving(true);
     const res = await addHardwareLineAction(orderId, {
       source,
-      inventoryItemId: source === "inventario" ? itemId : null,
+      inventoryItemId: null,
+      variantId: source === "inventario" ? itemId : null,
       description,
       quantity,
       unit: unit ?? null,
@@ -1040,6 +1046,32 @@ function HardwareDialog({ open, orderId, items, onClose }: { open: boolean; orde
   );
 }
 
+/** Cómo va un herraje: del inventario, si Almacén ya lo apartó (y dónde); especial, cómo va su compra. Sin costo. */
+function HardwareStatus({ line: h, to }: { line: HardwareLine; to: To }) {
+  const where = h.locations ? ` · ${h.locations}` : "";
+  let badge: React.ReactNode;
+  if (h.source === "inventario") {
+    if (h.reservedQty >= h.quantity) badge = <StatusBadge status="stored_en_almacen">{to("hw_apartado") + where}</StatusBadge>;
+    else if (h.reservedQty > 0)
+      badge = <StatusBadge status="purchase_parcial">{to("hw_apartado_parcial", { n: String(h.reservedQty), total: String(h.quantity) }) + where}</StatusBadge>;
+    else badge = <StatusBadge status="purchase_pendiente">{to("hw_por_apartar")}</StatusBadge>;
+  } else if (h.requestStatus === "recibido") badge = <StatusBadge status="purchase_recibido">{to("hw_recibido") + where}</StatusBadge>;
+  else if (h.requestStatus === "pedido") badge = <StatusBadge status="purchase_pedido">{to("hw_pedido")}</StatusBadge>;
+  else if (h.requestStatus === "cancelado") badge = <StatusBadge status="purchase_cancelado">{to("hw_cancelado")}</StatusBadge>;
+  else badge = <StatusBadge status="purchase_pendiente">{to("hw_en_compra")}</StatusBadge>;
+  // Del inventario y falta algo: si ya se pidió lo que faltaba, también se dice.
+  const extra =
+    h.source === "inventario" && h.reservedQty < h.quantity && (h.requestStatus === "pendiente" || h.requestStatus === "pedido") ? (
+      <StatusBadge status="purchase_pedido">{to("hw_falta_pedida")}</StatusBadge>
+    ) : null;
+  return (
+    <div className="mt-1 flex flex-wrap gap-1">
+      {badge}
+      {extra}
+    </div>
+  );
+}
+
 function InventorySelect({
   value,
   onChange,
@@ -1049,7 +1081,7 @@ function InventorySelect({
 }: {
   value: string;
   onChange: (v: string) => void;
-  items: HardwareItemOption[];
+  items: HardwareVariantOption[];
   categories: string[];
   placeholder: string;
 }) {
@@ -1066,8 +1098,9 @@ function InventorySelect({
             {items
               .filter((i) => (i.category ?? "") === c)
               .map((i) => (
-                <SelectItem key={i.id} value={i.id}>
+                <SelectItem key={i.variantId} value={i.variantId}>
                   {i.name}
+                  {i.variant ? ` · ${i.variant}` : ""}
                 </SelectItem>
               ))}
           </SelectGroup>

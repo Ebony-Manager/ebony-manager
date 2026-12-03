@@ -14,7 +14,6 @@ import {
   EDITABLE_ORDER_STATUSES,
   ORDER_FILE_KINDS,
   SUPPLY_KINDS,
-  type HardwareLine,
   type MaterialLine,
   type OrderFileKind,
   type ProductionOrder,
@@ -258,19 +257,19 @@ export async function addLaborLineAction(orderId: string, input: { rateId: strin
   });
 }
 
-export async function addHardwareLineAction(orderId: string, input: Omit<HardwareLine, "id">): Promise<Result> {
+export async function addHardwareLineAction(orderId: string, input: produccion.NewHardwareLine): Promise<Result> {
   await access();
   if (!(input.quantity > 0)) return { ok: false, error: "Escribe la cantidad." };
   return run(async () => {
     const o = await editable(orderId);
-    let line = { ...input, description: input.description.trim(), notes: input.notes?.trim() || null };
+    let line: produccion.NewHardwareLine = { ...input, description: input.description.trim(), notes: input.notes?.trim() || null };
     if (input.source === "inventario") {
-      const it = (await produccion.getHardwareItemOptions()).find((h) => h.id === input.inventoryItemId);
-      if (!it) throw new Error("Escoge el artículo del inventario.");
-      line = { ...line, description: it.name, unit: it.unit };
+      const v = (await produccion.getHardwareVariantOptions()).find((h) => h.variantId === input.variantId);
+      if (!v) throw new Error("Escoge el artículo del inventario.");
+      line = { ...line, inventoryItemId: v.itemId, variantId: v.variantId, description: [v.name, v.variant].filter(Boolean).join(" · "), unit: v.unit };
     } else {
       if (!line.description) throw new Error("Escribe qué herraje hay que comprar.");
-      line = { ...line, inventoryItemId: null };
+      line = { ...line, inventoryItemId: null, variantId: null };
     }
     await produccion.addHardwareLine(orderId, line);
     revalidate(o);
@@ -391,7 +390,7 @@ export async function reviewOrderAction(orderId: string, approve: boolean, note:
 export type OrderBundle = {
   order: ProductionOrder;
   rates: Awaited<ReturnType<typeof produccion.getLaborRateOptions>>;
-  hardwareItems: Awaited<ReturnType<typeof produccion.getHardwareItemOptions>>;
+  hardwareItems: Awaited<ReturnType<typeof produccion.getHardwareVariantOptions>>;
   colors: Awaited<ReturnType<typeof produccion.getColorOptions>>;
   freeItems: Awaited<ReturnType<typeof diseno.getProjectItems>>;
   supplierOptions: Awaited<ReturnType<typeof produccion.getSupplierOptions>>;
@@ -406,7 +405,7 @@ export async function getOrderBundleAction(orderId: string): Promise<Result<Orde
     if (!order) throw new Error("Esa orden ya no existe.");
     const [rates, hardwareItems, colors, items, orders, supplierOptions] = await Promise.all([
       produccion.getLaborRateOptions().catch(() => []),
-      produccion.getHardwareItemOptions().catch(() => []),
+      produccion.getHardwareVariantOptions().catch(() => []),
       produccion.getColorOptions(order.projectId).catch(() => []),
       diseno.getProjectItems(order.projectId).catch(() => []),
       produccion.getOrderSummaries({ projectId: order.projectId }).catch(() => []),

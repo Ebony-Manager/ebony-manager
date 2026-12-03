@@ -4,7 +4,7 @@ import * as React from "react";
 import toast from "react-hot-toast";
 import { HandHelping, MapPin, Pencil, Plus, TriangleAlert, Undo2 } from "lucide-react";
 
-import type { IncomingItem, PurchaseRequest, StoredItem, StoredPerson, Supplier } from "@/types/almacen";
+import type { HardwareToReserve, IncomingItem, PurchaseRequest, StoredItem, StoredPerson, Supplier } from "@/types/almacen";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ListToolbar } from "@/components/shared/search-input";
@@ -19,6 +19,7 @@ import { ICON } from "@/lib/ui/concepts";
 import { EmptyBox, ItemThumb, PageHeader, SearchBox, qtyWithUnit, useTa } from "../shared";
 import { StoredDialog } from "./stored-dialog";
 import { DeliverDialog } from "./deliver-dialog";
+import { HardwareToReserveSection } from "./hardware-to-reserve";
 import { undoStoredDeliveryAction } from "./actions";
 import { AttachmentLink, EditRequestDialog, RequestNotes } from "../compras/edit-request-dialog";
 
@@ -32,6 +33,7 @@ type Group = { id: string; name: string; inStore: StoredItem[]; coming: Incoming
  */
 export function StoredView({
   items,
+  toReserve,
   incoming,
   myRequests,
   people,
@@ -41,6 +43,7 @@ export function StoredView({
   initialProjectId,
 }: {
   items: StoredItem[];
+  toReserve: HardwareToReserve[];
   incoming: IncomingItem[];
   /** Las solicitudes que esta persona puede ver en Compras (las suyas, o todas con Compras): con su link y para editarlas. */
   myRequests: PurchaseRequest[];
@@ -218,6 +221,8 @@ export function StoredView({
           </Button>
         }
       />
+
+      <HardwareToReserveSection lines={toReserve} locations={[...new Set(items.map((i) => i.location?.trim()).filter((l): l is string => !!l))].sort((a, b) => a.localeCompare(b, "es"))} />
 
       <ListToolbar>
         <SearchBox value={query} onChange={setQuery} placeholder={ta("st_search_ph")} />
