@@ -9,9 +9,9 @@ import { PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
 import { PushControls } from "../../settings/notificaciones/push-controls";
 import type { NotificationType, UserPushPreference } from "@/services/notifications";
 import { saveMyPushPreferencesAction } from "./actions";
-import { notificationTitle } from "@/lib/notifications/presentation";
+import { notificationModuleName, notificationTitle } from "@/lib/notifications/presentation";
+import { useLang } from "@/context/language-context";
 
-const MODULE_NAMES: Record<string, string> = { documentos: "Personal", asistencia: "Asistencia", planilla: "Planilla", almacen: "Almacén", almacen_compras: "Compras", inspecciones: "Inspecciones" };
 
 export function MyNotifications({
   types,
@@ -25,6 +25,7 @@ export function MyNotifications({
   /** El equipo (no admin): sus avisos son obligatorios, todos llegan como push y no se pueden apagar. */
   locked: boolean;
 }) {
+  const { lang } = useLang();
   const initial = React.useMemo(
     () => Object.fromEntries(types.map((type) => [type.key, locked || (preferences.find((preference) => preference.typeKey === type.key)?.pushEnabled ?? type.defaultPush)])),
     [types, preferences, locked],
@@ -62,7 +63,7 @@ export function MyNotifications({
       <div className="flex max-w-2xl flex-col gap-5">
         {groups.map((module) => (
           <section key={module} className="flex flex-col gap-2">
-            <h2 className="text-sm font-semibold">{MODULE_NAMES[module] ?? module}</h2>
+            <h2 className="text-sm font-semibold">{notificationModuleName(lang, module)}</h2>
             <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
               {types.filter((type) => type.module === module).map((type) => (
                 <label key={type.key} className={`flex items-start gap-3 px-3.5 py-3 ${locked ? "" : "cursor-pointer hover:bg-muted/30"}`}>

@@ -341,7 +341,7 @@ export function BlockDialog({
           <DialogHeader>
             <DialogTitle className="pr-6">{title}</DialogTitle>
             <DialogDescription>
-              {projectName} · {td("items_n", { n: items.length })}
+              {projectName} · {items.length === 1 ? td("item_1") : td("items_n", { n: items.length })}
             </DialogDescription>
           </DialogHeader>
           <StageSteps stage={items[0].stage} td={td} />

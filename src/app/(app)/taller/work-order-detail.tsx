@@ -177,48 +177,52 @@ export function WorkOrderDetail({
               />
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            {late && order.dueDate && <OverdueBadge dueDate={order.dueDate} tt={tt} />}
-            <span className="ml-auto flex items-center gap-1.5 text-sm font-medium text-foreground">
-              {isSample ? <PainterAvatar painter={painter} /> : <PersonAvatar person={person} />}
-              {isSample ? (painter?.name ?? tt("no_painter")) : (person?.name ?? tt("no_assignee"))}
-            </span>
-          </div>
-        </div>
-
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-          <Info
-            label={tt("f_due")}
-            value={
-              !order.dueDate ? (
-                "—"
-              ) : order.status === "por_hacer" || order.status === "en_proceso" ? (
-                late ? (
-                  formatDateCompact(lang, order.dueDate)
-                ) : (
+          {/* Los datos van dentro del encabezado: quién lo hace, para cuándo, quién lo pidió y cuándo. */}
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-border/60 pt-3 text-sm">
+            <Info
+              label={isSample ? tt("f_painter") : tt("f_assignee")}
+              value={
+                <span className="flex items-center gap-1.5">
+                  {isSample ? <PainterAvatar painter={painter} /> : <PersonAvatar person={person} />}
+                  {isSample ? (painter?.name ?? tt("no_painter")) : (person?.name ?? tt("no_assignee"))}
+                </span>
+              }
+            />
+            <Info
+              label={tt("f_due")}
+              value={
+                !order.dueDate ? (
+                  "—"
+                ) : order.status === "por_hacer" || order.status === "en_proceso" ? (
                   <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                     {formatDateCompact(lang, order.dueDate)}
-                    {daysUntil(order.dueDate) <= 1 ? <DueLabel dueDate={order.dueDate} tt={tt} /> : <span className="text-muted-foreground">{`· ${tt("due_in_n", { n: daysUntil(order.dueDate) })}`}</span>}
+                    {late ? (
+                      <OverdueBadge dueDate={order.dueDate} tt={tt} />
+                    ) : daysUntil(order.dueDate) <= 1 ? (
+                      <DueLabel dueDate={order.dueDate} tt={tt} />
+                    ) : (
+                      <span className="text-muted-foreground">{`· ${tt("due_in_n", { n: daysUntil(order.dueDate) })}`}</span>
+                    )}
                   </span>
+                ) : (
+                  formatDateCompact(lang, order.dueDate)
                 )
-              ) : (
-                formatDateCompact(lang, order.dueDate)
-              )
-            }
-          />
-          <Info
-            label={tt("requested_by")}
-            value={
-              <span className="flex items-center gap-1.5">
-                <PersonAvatar person={people.find((p) => !!order.requestedBy && p.userId === order.requestedBy)} />
-                {nameOfUser(order.requestedBy)}
-              </span>
-            }
-          />
-          {/* Cuándo se pidió importa más que cuándo se empezó (eso queda en el historial). */}
-          <Info label={tt("requested_on")} value={when(order.createdAt)} />
-          {order.doneAt && <Info label={tt("finished")} value={when(order.doneAt)} />}
-        </dl>
+              }
+            />
+            <Info
+              label={tt("requested_by")}
+              value={
+                <span className="flex items-center gap-1.5">
+                  <PersonAvatar person={people.find((p) => !!order.requestedBy && p.userId === order.requestedBy)} />
+                  {nameOfUser(order.requestedBy)}
+                </span>
+              }
+            />
+            {/* Cuándo se pidió (solo el día; la hora queda en el historial). */}
+            <Info label={tt("requested_on")} value={formatDateCompact(lang, new Date(order.createdAt).toLocaleDateString("en-CA", { timeZone: "America/Panama" }))} />
+            {order.doneAt && <Info label={tt("finished")} value={when(order.doneAt)} />}
+          </dl>
+        </div>
 
         {order.notes && <p className="whitespace-pre-wrap rounded-lg bg-muted/40 p-3 text-sm text-foreground">{order.notes}</p>}
 

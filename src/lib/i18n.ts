@@ -3040,6 +3040,7 @@ export const strings = {
       es: "Crear y editar herramientas y su foto. Sin costos; el estado (dañada, perdida) y dar de baja quedan para Ajustes o Compras.",
       en: "Create and edit tools and their photo. No costs; status (damaged, lost) and retiring stay with Adjustments or Purchasing.",
     },
+    mod_admin: { es: "Administración", en: "Administration" },
     mod_diseno: { es: "Diseño", en: "Design" },
     mod_diseno_hint: {
       es: "Ve solo los proyectos donde está asignada: sus formularios y la cotización sin precios.",
@@ -4376,7 +4377,7 @@ export const strings = {
     late: { es: "Atrasado", en: "Late" },
     in_stage_since: { es: "hace {days}", en: "{days} ago" },
     in_stage_today: { es: "hoy", en: "today" },
-    late_by: { es: "Atrasado {days}", en: "Late by {days}" },
+    late_by: { es: "Atrasado · {days}", en: "Overdue · {days}" },
     late_limit: { es: "atrasado (más de {n} días)", en: "late (over {n} days)" },
     all_projects_tab: { es: "Todos", en: "All" },
     waiting_client: { es: "Esperando al cliente", en: "Waiting for the client" },

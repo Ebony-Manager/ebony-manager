@@ -632,7 +632,8 @@ function DocRow({
         {header ?? (
           <p className="min-w-0 flex-1 text-sm font-medium text-foreground">
             {to(`doc_${kind}`)}
-            {required && <span className="text-destructive"> *</span>}
+            {/* Espacio que no se corta: el asterisco nunca queda solo en otra línea. */}
+            {required && <span className="text-destructive">{"\u00a0*"}</span>}
           </p>
         )}
         {editable && (

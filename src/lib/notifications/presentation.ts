@@ -1,3 +1,12 @@
+import { t, strings, type Lang } from "@/lib/i18n";
+
+/** El nombre de un módulo en los avisos (buzón y preferencias): el mismo de Settings → Usuarios, bilingüe. */
+export function notificationModuleName(lang: Lang, module: string): string {
+  const key = module === "almacen_ajustes" ? "almacen" : module; // los ajustes son parte de Almacén
+  const entry = (strings.usuarios as Record<string, { es: string; en: string } | undefined>)[`mod_${key}`];
+  return entry ? t(lang, entry) : module;
+}
+
 const NOTIFICATION_EMOJIS: Record<string, string> = {
   personal_new_intake: "👤",
   personal_status: "🔄",
@@ -15,6 +24,13 @@ const NOTIFICATION_EMOJIS: Record<string, string> = {
   inspection_status: "✅",
   taller_assigned: "🪚",
   taller_done: "✅",
+  // Todos los tipos llevan el suyo (en el teléfono el aviso no puede llevar íconos de la app: el emoji es lo que se ve).
+  taller_not_started: "⏳",
+  warehouse_tool_overdue: "🧰",
+  orden_por_revisar: "📝",
+  orden_revisada: "📋",
+  sales_weekly_follow_up: "📊",
+  holiday_pending: "📅",
 };
 
 /** Prefix an icon by notification type for consistent inbox and push display. */

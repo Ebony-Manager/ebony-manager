@@ -11,21 +11,15 @@ import { EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-hea
 import type { AppNotice } from "@/services/notifications";
 import { PushControls } from "../settings/notificaciones/push-controls";
 import { markAllNotificationsReadAction, markNotificationReadAction } from "./actions";
-import { notificationTitle } from "@/lib/notifications/presentation";
+import { notificationModuleName, notificationTitle } from "@/lib/notifications/presentation";
+import { formatDateTimeCompact } from "@/lib/planilla/format";
+import { useLang } from "@/context/language-context";
 
 type ReadFilter = "all" | "unread";
-const MODULE_NAMES: Record<string, string> = {
-  documentos: "Personal",
-  asistencia: "Asistencia",
-  planilla: "Planilla",
-  almacen: "Almacén",
-  almacen_ajustes: "Almacén",
-  almacen_compras: "Compras",
-  inspecciones: "Inspecciones",
-};
 
 export function NotificationsInbox({ notices }: { notices: AppNotice[] }) {
   const router = useRouter();
+  const { lang } = useLang();
   const [readFilter, setReadFilter] = React.useState<ReadFilter>("all");
   const [module, setModule] = React.useState("all");
   const unread = notices.filter((n) => !n.seenAt).length;
@@ -69,7 +63,7 @@ export function NotificationsInbox({ notices }: { notices: AppNotice[] }) {
               onClick={() => setModule(value)}
               className={`h-8 shrink-0 rounded-full border px-3 text-xs font-medium ${module === value ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground"}`}
             >
-              {value === "all" ? "Todos los módulos" : (MODULE_NAMES[value] ?? value)}
+              {value === "all" ? "Todos los módulos" : notificationModuleName(lang, value)}
             </button>
           ))}
         </div>
@@ -80,19 +74,16 @@ export function NotificationsInbox({ notices }: { notices: AppNotice[] }) {
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
           {visible.map((notice) => {
-            const when = new Date(notice.createdAt);
-            const date = when.toLocaleDateString("es-PA", { day: "numeric", month: "short", timeZone: "America/Panama" });
-            const time = when.toLocaleTimeString("es-PA", { hour: "numeric", minute: "2-digit", timeZone: "America/Panama" });
             const content = (
               <>
                 <span className={`mt-1 size-2 shrink-0 rounded-full ${notice.seenAt ? "bg-transparent" : "bg-primary"}`} />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-foreground">{notificationTitle(notice.typeKey, notice.title)}</span>
-                    {notice.module && <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{MODULE_NAMES[notice.module] ?? notice.module}</span>}
+                    {notice.module && <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{notificationModuleName(lang, notice.module)}</span>}
                   </span>
                   {notice.body && <span className="mt-0.5 block text-sm text-foreground/80">{notice.body}</span>}
-                  <span className="mt-1 block text-xs text-muted-foreground">{[notice.actorName, `${date} · ${time}`].filter(Boolean).join(" · ")}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">{[notice.actorName, formatDateTimeCompact(lang, notice.createdAt)].filter(Boolean).join(" · ")}</span>
                 </span>
                 {notice.href && <ChevronRight className="size-4 shrink-0 text-muted-foreground" />}
               </>

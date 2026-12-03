@@ -1,5 +1,7 @@
 "use client";
 
+import { formatDateTimeCompact } from "@/lib/planilla/format";
+
 import { TINTED_HEADER_CLASS, tintedHeader } from "@/components/shared/step-path";
 import * as React from "react";
 import toast from "react-hot-toast";
@@ -156,7 +158,7 @@ export function ItemDialog({
     if (!res.ok) toast.error(res.error);
   }
 
-  const when = (iso: string) => new Date(iso).toLocaleString(lang === "es" ? "es-PA" : "en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const when = (iso: string) => formatDateTimeCompact(lang, iso);
   const fileLabel = (f: ItemFile) =>
     f.kind === "presentacion" ? td("file_presentacion", { n: f.round || 1 }) : f.kind === "medidas" ? td("file_medidas") : f.kind === "aprobada" ? td("file_aprobada") : td("file_foto");
   const eventText = (e: ItemEvent) =>

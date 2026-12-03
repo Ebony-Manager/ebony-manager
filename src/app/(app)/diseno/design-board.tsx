@@ -345,6 +345,9 @@ export function DesignBoard({
       />
       {hasMine && (
         <SegmentedFilter
+          fill
+          // En la computadora mide lo que sus opciones (si no, la columna de la página lo estira a todo el ancho).
+          className="sm:self-start"
           value={scope}
           onChange={(v) => {
             setScope(v);
