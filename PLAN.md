@@ -86,3 +86,17 @@ Requiere que exista la planilla buena de la Fase 2.
 - [ ] Migrar Atlas y Hensons a GitHub + Vercel
 - [ ] Construir demás módulos (incl. cotización nueva) sobre la base compartida
 - [ ] Módulos reproducibles entre todas las apps
+
+---
+
+## Pendientes futuros (anotados por Carlos)
+
+- **Correos al salir de Jotform** (dic 2026): cuando el acta de entrega y el
+  registro de personal se hagan con formularios propios de la app (sin
+  Jotform), crear sus correos: acta de entrega firmada (PDF) al cliente y a la
+  diseñadora, y "nuevo registro de personal por oficializar" a Documentos.
+  Hoy esos avisos los manda Jotform.
+- **Correos para después** (no ahora): resumen diario de Compras (sin
+  proveedor, atrasados, herrajes por apartar), herramientas vencidas (cuando
+  se pongan al día y se ajusten los días de vencimiento), resumen semanal de
+  Ventas y de Diseño.
