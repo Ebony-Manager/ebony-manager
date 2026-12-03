@@ -70,7 +70,11 @@ export function SegmentedFilter<T extends string>({
           key={o.value}
           type="button"
           aria-pressed={value === o.value}
-          onClick={() => onChange(o.value)}
+          onClick={(e) => {
+            // Si la fila se desliza de lado, la opción tocada se muestra entera.
+            e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+            onChange(o.value);
+          }}
           className={cn(
             "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md py-1.5 text-[12.5px] whitespace-nowrap transition-colors",
             compact ? "px-2" : "px-[13px]",
