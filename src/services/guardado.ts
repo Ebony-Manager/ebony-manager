@@ -226,9 +226,9 @@ export async function getHardwareToReserve(): Promise<HardwareToReserve[]> {
   }));
 }
 
-/** Aparta del inventario para la orden (se descuenta y queda en Apartados con su ubicación); si se pide, lo que falta va a Compras (al inventario general; puede pedirse más para reponer). */
-export async function reserveOrderHardware(lineId: string, qty: number, location: string | null, requestQty: number): Promise<void> {
+/** Aparta del inventario para la orden: se descuenta y queda en Apartados con su ubicación (lo que falta lo pide la automática). */
+export async function reserveOrderHardware(lineId: string, qty: number, location: string): Promise<void> {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("reserve_order_hardware", { p_line: lineId, p_qty: qty, p_location: location, p_request_qty: requestQty });
+  const { error } = await supabase.rpc("reserve_order_hardware", { p_line: lineId, p_qty: qty, p_location: location });
   fail(error);
 }

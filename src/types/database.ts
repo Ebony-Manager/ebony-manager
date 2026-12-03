@@ -4017,7 +4017,7 @@ export type Database = {
         Returns: { line_id: string; order_id: string; order_number: number; project_id: string; project_name: string; name: string; unit: string | null; quantity: number; reserved_qty: number; stock: number; request_status: string | null; approved_at: string }[]
       }
       reserve_order_hardware: {
-        Args: { p_line: string; p_qty: number; p_location: string | null; p_request_qty: number }
+        Args: { p_line: string; p_qty: number; p_location: string }
         Returns: string | null
       }
       order_hardware_status: {

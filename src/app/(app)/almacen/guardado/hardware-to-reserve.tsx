@@ -11,7 +11,6 @@ import { Input } from "@/components/ui/input";
 import { Field } from "@/components/shared/field";
 import { FormSection } from "@/components/shared/form-section";
 import { ListGroupHeader } from "@/components/shared/list-group-header";
-import { ShowToggle } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ScrollToHash } from "@/components/shared/scroll-to-hash";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
@@ -22,7 +21,7 @@ import { reserveOrderHardwareAction } from "./actions";
 /**
  * Almacén → Apartados → «Herrajes por apartar»: los herrajes del inventario de las órdenes de producción aprobadas.
  * Almacén los saca del inventario y los deja en un lugar reconocible (gaveta…); quedan en los Apartados del proyecto.
- * Si no alcanza, aparta lo que hay y pide lo que falta; cuando llega al inventario, se completa desde aquí mismo.
+ * Si no alcanza, aparta lo que hay; lo que falta lo pide sola la solicitud automática y, cuando llega, se completa aquí.
  */
 export function HardwareToReserveSection({ lines, locations }: { lines: HardwareToReserve[]; locations: string[] }) {
   const { ta, lang } = useTa();
@@ -65,11 +64,11 @@ export function HardwareToReserveSection({ lines, locations }: { lines: Hardware
                               <StatusBadge status="stock_low">{ta("hw_stock", { n: fmt(l.stock) })}</StatusBadge>
                             ) : null}
                             {(l.requestStatus === "pendiente" || l.requestStatus === "pedido") && (
-                              <StatusBadge status={`purchase_${l.requestStatus}`}>{ta("hw_rest_requested")}</StatusBadge>
+                              <StatusBadge status={`purchase_${l.requestStatus}`}>{ta(l.requestStatus === "pedido" ? "hw_coming" : "hw_in_request")}</StatusBadge>
                             )}
                           </span>
                         </span>
-                        <Button size="sm" variant="outline" className="shrink-0" onClick={() => setReserving(l)}>
+                        <Button size="sm" variant="outline" className="shrink-0" disabled={l.stock <= 0} onClick={() => setReserving(l)}>
                           <PackagePlus className="size-3.5" />
                           {ta("hw_reserve")}
                         </Button>
@@ -89,54 +88,45 @@ export function HardwareToReserveSection({ lines, locations }: { lines: Hardware
 
 const fmt = (n: number) => String(Math.round(n * 100) / 100);
 
-/** Cuánto se aparta (hasta lo que falta y lo que hay), dónde queda, y si se pide lo que falta. */
+/** Cuánto se aparta (hasta lo que falta y lo que hay) y dónde queda. Lo que falta lo pide sola la solicitud automática. */
 function ReserveDialog({ line, locations, onClose }: { line: HardwareToReserve | null; locations: string[]; onClose: () => void }) {
   const { ta, lang } = useTa();
   const [qty, setQty] = React.useState("");
   const [location, setLocation] = React.useState("");
-  const [requestRest, setRequestRest] = React.useState(false);
-  const [requestQty, setRequestQty] = React.useState("");
   const [saving, setSaving] = React.useState(false);
-  const { error, validate, clear, reset } = useFormErrors<"qty" | "location" | "request">();
+  const { error, validate, clear, reset } = useFormErrors<"qty" | "location">();
   const listId = React.useId();
 
   const left = line ? line.quantity - line.reservedQty : 0;
   const canTake = line ? Math.max(0, Math.min(left, line.stock)) : 0;
-  const requestOpen = line?.requestStatus === "pendiente" || line?.requestStatus === "pedido";
 
   /* eslint-disable react-hooks/set-state-in-effect -- llena al abrir. */
   React.useEffect(() => {
     if (!line) return;
-    const l = line.quantity - line.reservedQty;
-    setQty(fmt(Math.max(0, Math.min(l, line.stock))));
+    setQty(fmt(Math.max(0, Math.min(line.quantity - line.reservedQty, line.stock))));
     setLocation("");
-    setRequestRest(line.stock < l);
-    setRequestQty(fmt(Math.max(0, l - Math.max(0, Math.min(l, line.stock)))));
     reset();
   }, [line, reset]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const n = Number(qty.replace(",", "."));
   const missing = Math.max(0, left - (Number.isFinite(n) ? n : 0));
-  const rq = Number(requestQty.replace(",", "."));
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!line) return;
-    const asksRest = requestRest && missing > 0 && !requestOpen;
     if (
       !validate([
-        ["qty", !Number.isFinite(n) || n < 0 || n > canTake || (n === 0 && !asksRest), ta("hw_err_qty", { n: fmt(canTake) })],
-        ["location", n > 0 && !location.trim(), ta("hw_err_location")],
-        ["request", asksRest && !(rq >= missing), ta("hw_err_request", { n: fmt(missing) })],
+        ["qty", !Number.isFinite(n) || n <= 0 || n > canTake, ta("hw_err_qty", { n: fmt(canTake) })],
+        ["location", !location.trim(), ta("hw_err_location")],
       ])
     )
       return;
     setSaving(true);
-    const res = await reserveOrderHardwareAction(line.lineId, n, location, asksRest ? rq : 0);
+    const res = await reserveOrderHardwareAction(line.lineId, n, location);
     setSaving(false);
     if (!res.ok) return void toast.error(res.error);
-    toast.success(n > 0 ? ta("hw_saved") : ta("hw_requested"));
+    toast.success(ta("hw_saved"));
     onClose();
   }
 
@@ -154,7 +144,7 @@ function ReserveDialog({ line, locations, onClose }: { line: HardwareToReserve |
         {line && (
           <form className="flex flex-col gap-4" onSubmit={onSubmit}>
             <p className="text-sm text-muted-foreground">
-              {ta("hw_left", { n: qtyWithUnit(left, line.unit, lang) })} · {ta("hw_in_stock", { n: qtyWithUnit(line.stock, line.unit, lang) })}
+              {ta("hw_left", { n: qtyWithUnit(left, line.unit, lang) })} · {ta("hw_in_stock", { n: qtyWithUnit(Math.max(0, line.stock), line.unit, lang) })}
             </p>
             <Field label={ta("hw_f_qty")} required error={error("qty")}>
               <Input
@@ -166,7 +156,7 @@ function ReserveDialog({ line, locations, onClose }: { line: HardwareToReserve |
                 }}
               />
             </Field>
-            <Field label={ta("hw_f_location")} required={n > 0} error={error("location")} icon={ICON.location}>
+            <Field label={ta("hw_f_location")} required error={error("location")} icon={ICON.location}>
               <Input
                 list={listId}
                 value={location}
@@ -182,31 +172,11 @@ function ReserveDialog({ line, locations, onClose }: { line: HardwareToReserve |
                 <option key={l} value={l} />
               ))}
             </datalist>
-            {missing > 0 &&
-              (requestOpen ? (
-                <p className="text-sm text-muted-foreground">{ta("hw_rest_already")}</p>
-              ) : (
-                <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3">
-                  <ShowToggle
-                    className="text-sm text-foreground"
-                    checked={requestRest}
-                    onChange={setRequestRest}
-                    label={ta("hw_request_rest", { n: qtyWithUnit(missing, line.unit, lang) })}
-                  />
-                  {requestRest && (
-                    <Field label={ta("hw_f_request_qty")} hint={ta("hw_f_request_hint")} error={error("request")}>
-                      <Input
-                        inputMode="decimal"
-                        value={requestQty}
-                        onChange={(e) => {
-                          setRequestQty(e.target.value);
-                          clear("request");
-                        }}
-                      />
-                    </Field>
-                  )}
-                </div>
-              ))}
+            {missing > 0 && (
+              <p className="rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
+                {ta("hw_rest_auto", { n: qtyWithUnit(missing, line.unit, lang) })}
+              </p>
+            )}
             <DialogFooter className="gap-2">
               <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
                 {ta("cancel")}
