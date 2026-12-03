@@ -101,7 +101,9 @@ export function DesignBoard({
   const items = allItems.filter((i) => !taken.has(i.id));
   const designOrders = allOrders.filter((o) => DESIGN_ORDER_STATUSES.includes(o.status));
   // El admin ve siempre todo (sin «Mis ítems / Todos»; Carlos, 3 dic): el filtro es para las diseñadoras.
-  const { role } = useAuth();
+  const { role, modules } = useAuth();
+  // Quien aprueba (Breiner, admin) ve arriba las órdenes que esperan su revisión.
+  const approver = role === "admin" || modules.includes("diseno_aprobar");
   const hasMine = role !== "admin" && (myProjectIds.length > 0 || (!!myEmployeeId && items.some((i) => i.designerId === myEmployeeId)));
   const [scope, setScope] = React.useState<Scope>(hasMine ? "mine" : "all");
   const [column, setColumn] = React.useState<Column>("por_medir");
@@ -141,7 +143,10 @@ export function DesignBoard({
   const current = projects.some((p) => p.id === project) ? project : ALL;
   const shown = current === ALL ? inScope : inScope.filter((i) => i.projectId === current);
   const shownOrders = (current === ALL ? ordersInScope : ordersInScope.filter((o) => o.projectId === current)).sort(
-    (a, b) => Number(orderLate(b)) - Number(orderLate(a)) || a.statusSince.localeCompare(b.statusSince),
+    (a, b) =>
+      (approver ? Number(b.status === "en_revision") - Number(a.status === "en_revision") : 0) ||
+      Number(orderLate(b)) - Number(orderLate(a)) ||
+      a.statusSince.localeCompare(b.statusSince),
   );
   const grouped = current === ALL && projects.length > 1;
   // Los ítems de cada columna juntos en bloques (lo que se trabaja y avanza junto): lo atrasado arriba.
