@@ -12,6 +12,7 @@ import { ICON } from "@/lib/ui/concepts";
 import { projectPath } from "@/app/(app)/proyectos/paths";
 import { Factory } from "lucide-react";
 import Link from "next/link";
+import { useAuth } from "@/context/auth-context";
 import { Button } from "@/components/ui/button";
 import { t, strings } from "@/lib/i18n";
 import { DESIGN_STAGES, STAGE_LATE_DAYS, type BoardItem, type DesignerOption, type ItemStage } from "@/types/diseno";
@@ -99,7 +100,9 @@ export function DesignBoard({
   const taken = new Set(allOrders.flatMap((o) => o.itemIds));
   const items = allItems.filter((i) => !taken.has(i.id));
   const designOrders = allOrders.filter((o) => DESIGN_ORDER_STATUSES.includes(o.status));
-  const hasMine = myProjectIds.length > 0 || (!!myEmployeeId && items.some((i) => i.designerId === myEmployeeId));
+  // El admin ve siempre todo (sin «Mis ítems / Todos»; Carlos, 3 dic): el filtro es para las diseñadoras.
+  const { role } = useAuth();
+  const hasMine = role !== "admin" && (myProjectIds.length > 0 || (!!myEmployeeId && items.some((i) => i.designerId === myEmployeeId)));
   const [scope, setScope] = React.useState<Scope>(hasMine ? "mine" : "all");
   const [column, setColumn] = React.useState<Column>("por_medir");
   const [openId, setOpenId] = React.useState<string | null>(null);
@@ -121,10 +124,12 @@ export function DesignBoard({
   const mine = React.useMemo(() => new Set(myProjectIds), [myProjectIds]);
   // Mis ítems: los asignados a mí y, de mis proyectos, los que nadie tiene todavía (para que no se pierdan).
   const isMine = (i: BoardItem) => (myEmployeeId && i.designerId === myEmployeeId) || (!i.designerId && mine.has(i.projectId));
-  const inScope = scope === "mine" ? items.filter(isMine) : items;
+  // Sin «Mis ítems» (admin, o nada asignado) se ve todo, aunque el estado haya arrancado en «mine».
+  const onlyMine = hasMine && scope === "mine";
+  const inScope = onlyMine ? items.filter(isMine) : items;
   // Mis órdenes: las de mis proyectos o las que llevan ítems míos.
   const ordersInScope =
-    scope === "mine" ? designOrders.filter((o) => mine.has(o.projectId) || o.itemIds.some((id) => allItems.find((i) => i.id === id)?.designerId === myEmployeeId)) : designOrders;
+    onlyMine ? designOrders.filter((o) => mine.has(o.projectId) || o.itemIds.some((id) => allItems.find((i) => i.id === id)?.designerId === myEmployeeId)) : designOrders;
   const orderLate = (o: OrderSummary) => daysInStage({ stageSince: o.statusSince }) > ORDER_LATE_DAYS;
   const cards: Card[] = [
     ...toBlocks(inScope).map((b) => ({ projectId: b.projectId, projectName: b.items[0].projectName, stageSince: b.since, late: b.items.some((i) => isLate(i)) })),
@@ -361,7 +366,7 @@ export function DesignBoard({
       )}
       {shown.length === 0 && shownOrders.length === 0 ? (
         <EmptyState size="page" icon={Palette}>
-          {scope === "mine" ? td("board_empty_mine") : td("board_empty")}
+          {onlyMine ? td("board_empty_mine") : td("board_empty")}
         </EmptyState>
       ) : (
         <>
