@@ -7,11 +7,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, FileText, FolderOpen, Hammer, ListChecks, Package, Pencil, Plus, Truck, Upload, Wrench, X } from "lucide-react";
+import { Check, ChevronDown, FileText, FolderOpen, Hammer, ListChecks, MoreHorizontal, Package, Pencil, Plus, Truck, Upload, Wrench, X } from "lucide-react";
 import { DrivePicker } from "@/app/(app)/diseno/drive-picker";
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,7 @@ import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { formatCents } from "@/lib/planilla/payroll-period";
 import { laborAmountCents, laborTotals, orderMissing, supplierCounts } from "@/lib/produccion/missing";
 import { projectPath } from "@/app/(app)/proyectos/paths";
-import { FILE_ICON, driveFile } from "@/app/(app)/diseno/shared";
+import { driveFile } from "@/app/(app)/diseno/shared";
 import {
   EDITABLE_ORDER_STATUSES,
   REQUIRED_ORDER_FILES,
@@ -247,11 +248,16 @@ export function OrderView({
       {editable ? (
         <div
           ref={checklistRef}
-          className={`rounded-lg border p-3 text-sm ${missing.length ? (sendTried ? "border-destructive/50 bg-destructive/5" : "border-border bg-muted/40") : "border-primary/30 bg-primary/5"}`}
+          className={`flex flex-col gap-1.5 rounded-lg border px-3 py-2.5 text-sm ${missing.length ? (sendTried ? "border-destructive/50 bg-destructive/5" : "border-border bg-muted/40") : "border-primary/30 bg-primary/5"}`}
         >
-          {/* Lo que tiene y lo que falta, como lista de chequeo (igual que en la tarjeta). */}
-          <p className={`mb-2 font-medium ${missing.length && sendTried ? "text-destructive" : "text-foreground"}`}>{missing.length ? to("missing_title") : to("ready")}</p>
-          <OrderChecklist missing={new Set(missing)} to={to} size="md" flagged={sendTried} />
+          {/* Lo que tiene y lo que falta, como lista de chequeo en una franja (Carlos, 4 dic: cada check a la vista, sin
+              ocupar tanto). El título solo cambia cuando se intentó enviar con cosas pendientes. */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <p className={`font-medium ${missing.length && sendTried ? "text-destructive" : "text-foreground"}`}>
+              {missing.length && sendTried ? to("missing_title") : to("send_checks")}
+            </p>
+            <OrderChecklist missing={new Set(missing)} to={to} size="inline" flagged={sendTried} />
+          </div>
           {colorsPending > 0 && (
             <p className="mt-1 text-xs text-muted-foreground">
               {to("colors_pending", { n: colorsPending })} · {to("colors_pending_hint")}
@@ -287,31 +293,35 @@ export function OrderView({
                     <p className="truncate text-sm font-medium text-foreground">{i.name}</p>
                     <p className="truncate text-xs text-muted-foreground">{[i.area, i.kind].filter(Boolean).join(" · ")}</p>
                   </div>
-                  {/* Sus documentos con el mismo ícono que en Diseño (regla = medidas, sello = aprobada) y su color al lado. */}
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {i.files.map((f) => {
-                      const { icon: FIcon, className } = FILE_ICON[f.kind];
-                      return (
+                  {/* Dos filas con su nombre (Carlos, 4 dic): los documentos del ítem (enlaces, todos iguales) y, aparte, su
+                      color; antes iban juntos y parecían lo mismo. */}
+                  <dl className="grid grid-cols-1 gap-x-3 gap-y-1.5 text-xs sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:items-start">
+                    <dt className="text-muted-foreground sm:pt-1.5">{to("item_docs")}</dt>
+                    <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      {i.files.map((f) => (
                         <a
                           key={f.driveFileId}
                           href={driveFile(f.driveFileId)}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted/40"
+                          className="inline-flex items-center gap-1.5 py-1 text-sm text-primary hover:underline"
                         >
-                          <FIcon className={`size-3.5 ${className}`} />
+                          <FileText className="size-3.5 shrink-0 text-muted-foreground" />
                           {f.kind === "medidas" ? to("file_medidas") : to("file_aprobada")}
                         </a>
-                      );
-                    })}
-                    {i.files.length === 0 && <span className="text-xs text-muted-foreground">{to("no_item_files")}</span>}
-                    {i.needsPaint ? (
-                      // Los colores son del ítem (puede llevar varios): se eligen aquí o en su ficha, y la orden los toma.
-                      <ItemColors compact projectId={order.projectId} itemId={i.itemId} itemName={i.name} colors={i.itemColors} disabled={busy} onChanged={refresh} />
-                    ) : (
-                      <span className="text-xs text-muted-foreground">{to("no_paint")}</span>
-                    )}
-                  </div>
+                      ))}
+                      {i.files.length === 0 && <span className="py-1 text-muted-foreground">{to("no_item_files")}</span>}
+                    </dd>
+                    <dt className="text-muted-foreground sm:pt-1.5">{to("item_color")}</dt>
+                    <dd className="flex flex-wrap items-center gap-1.5">
+                      {i.needsPaint ? (
+                        // Los colores son del ítem (puede llevar varios): se eligen aquí o en su ficha, y la orden los toma.
+                        <ItemColors compact projectId={order.projectId} itemId={i.itemId} itemName={i.name} colors={i.itemColors} disabled={busy} onChanged={refresh} />
+                      ) : (
+                        <span className="py-1 text-muted-foreground">{to("no_paint")}</span>
+                      )}
+                    </dd>
+                  </dl>
                 </div>
                   {editable && (
                     <ConfirmButton
@@ -379,10 +389,7 @@ export function OrderView({
                   to={to}
                   header={
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <p className="flex items-baseline justify-between gap-3 text-sm">
-                        <span className="min-w-0 truncate font-medium text-foreground">{s.supplierName}</span>
-                        <span className="shrink-0 tabular-nums font-medium text-foreground">{formatCents(s.amountCents)}</span>
-                      </p>
+                      <p className="truncate text-sm font-medium text-foreground">{s.supplierName}</p>
                       <p className="truncate text-xs text-muted-foreground">
                         {s.supplies === "otro" && s.suppliesNote ? s.suppliesNote : to(`supply_${s.supplies}`)}
                         {!order.files.some((f) => f.supplierRowId === s.id) && <span className="text-destructive"> · {to("quote_missing")}</span>}
@@ -392,21 +399,10 @@ export function OrderView({
                   extra={
                     <>
                       {editable && (
-                        <>
-                          <Button size="icon" variant="ghost" className="size-8 shrink-0 text-muted-foreground" aria-label={to("edit_supplier")} onClick={() => setSupplierEdit(s)}>
-                            <Pencil className="size-3.5" />
-                          </Button>
-                          <ConfirmButton
-                            iconOnly
-                            icon={X}
-                            label={to("remove_line")}
-                            confirmLabel={to("confirm_remove")}
-                            disabled={busy}
-                            className="shrink-0 text-muted-foreground"
-                            onConfirm={() => void act(() => removeOrderSupplierAction(s.id))}
-                          />
-                        </>
+                        <SupplierMenu to={to} disabled={busy} onEdit={() => setSupplierEdit(s)} onRemove={() => void act(() => removeOrderSupplierAction(s.id))} />
                       )}
+                      {/* El monto al final, en su columna: queda alineado con «Total proveedores». */}
+                      <span className="w-24 shrink-0 text-right text-sm font-medium tabular-nums text-foreground">{formatCents(s.amountCents)}</span>
                     </>
                   }
                   footer={
@@ -426,25 +422,17 @@ export function OrderView({
                 />
               ))}
             </ul>
-            <p className="text-right text-sm text-muted-foreground">
+            <p className="pr-3 text-right text-sm text-muted-foreground">
               {to("suppliers_total")}: <span className="tabular-nums font-semibold text-foreground">{formatCents(order.suppliers.reduce((t, s) => t + s.amountCents, 0))}</span>
             </p>
           </div>
         )}
       </FormSection>
 
-      {/* Mano de obra */}
-      <FormSection
-        icon={Hammer}
-        title={to("sec_labor")}
-        // Próximamente (Carlos, 4 dic): la mano de obra y los contratos desde la orden todavía no se definen.
-        // No se agregan líneas ni es requisito para enviar; las que ya había se siguen viendo.
-        note={to("labor_soon")}
-        action={<StatusBadge status="order_borrador">{to("soon")}</StatusBadge>}
-      >
-        {order.labor.length === 0 ? (
-          <EmptyState>{to("labor_soon_empty")}</EmptyState>
-        ) : (
+      {/* Mano de obra: todavía no se define desde la orden (Carlos, 4 dic), así que no se muestra; solo las líneas que ya
+          tenía alguna orden siguen a la vista. */}
+      {order.labor.length > 0 && (
+      <FormSection icon={Hammer} title={to("sec_labor")}>
           <div className="flex flex-col gap-2">
             <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
               {order.labor.map((l) => (
@@ -481,8 +469,8 @@ export function OrderView({
               ))}
             </div>
           </div>
-        )}
       </FormSection>
+      )}
 
       {/* Herrajes */}
       <FormSection
@@ -673,8 +661,8 @@ function DocRow({
         {header ?? (
           <p className="min-w-0 flex-1 text-sm font-medium text-foreground">
             {to(`doc_${kind}`)}
-            {/* Espacio que no se corta: el asterisco nunca queda solo en otra línea. */}
-            {required && <span className="text-destructive">{"\u00a0*"}</span>}
+            {/* Espacio que no se corta: el asterisco nunca queda solo en otra línea. Solo mientras falta (Carlos, 4 dic). */}
+            {required && files.length === 0 && <span className="text-destructive">{"\u00a0*"}</span>}
           </p>
         )}
         {editable && (
@@ -690,14 +678,39 @@ function DocRow({
                 void upload(picked);
               }}
             />
-            <Button size="sm" variant="outline" className="h-8" disabled={uploading} onClick={() => setPicking(true)}>
-              <FolderOpen className="size-3.5" />
-              {to("drive")}
-            </Button>
-            <Button size="sm" variant="outline" className="h-8" disabled={uploading} onClick={() => ref.current?.click()}>
-              <Upload className="size-3.5" />
-              {uploading ? to("uploading") : to("upload")}
-            </Button>
+            {files.length === 0 ? (
+              // Vacío: las dos formas a la vista, porque es lo que hay que hacer.
+              <>
+                <Button size="sm" variant="outline" className="h-8" disabled={uploading} onClick={() => setPicking(true)}>
+                  <FolderOpen className="size-3.5" />
+                  {to("drive")}
+                </Button>
+                <Button size="sm" variant="outline" className="h-8" disabled={uploading} onClick={() => ref.current?.click()}>
+                  <Upload className="size-3.5" />
+                  {uploading ? to("uploading") : to("upload")}
+                </Button>
+              </>
+            ) : (
+              // Ya tiene archivo: un solo botón chico para agregar otro (Carlos, 4 dic).
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="ghost" className="h-8 text-muted-foreground" disabled={uploading}>
+                    <Plus className="size-3.5" />
+                    {uploading ? to("uploading") : to("add_file")}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => window.setTimeout(() => setPicking(true), 0)}>
+                    <FolderOpen className="size-3.5" />
+                    {to("drive")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => window.setTimeout(() => ref.current?.click(), 0)}>
+                    <Upload className="size-3.5" />
+                    {to("upload")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
             <DrivePicker projectId={order.projectId} open={picking} onPick={(f) => void link(f.id)} onClose={() => setPicking(false)} />
           </>
         )}
@@ -716,6 +729,43 @@ function DocRow({
       ))}
       {footer}
     </li>
+  );
+}
+
+/**
+ * «…» de un proveedor de la orden: cambiarlo o quitarlo. Quitar pide un segundo toque (como `ConfirmButton`): el
+ * primero deja el menú abierto con «Sí, quitar» en rojo.
+ */
+function SupplierMenu({ to, disabled, onEdit, onRemove }: { to: To; disabled: boolean; onEdit: () => void; onRemove: () => void }) {
+  const [armed, setArmed] = React.useState(false);
+  return (
+    <DropdownMenu onOpenChange={(o) => !o && setArmed(false)}>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon" variant="ghost" className="size-8 shrink-0 text-muted-foreground" disabled={disabled} aria-label={to("more_actions")} title={to("more_actions")}>
+          <MoreHorizontal className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => window.setTimeout(onEdit, 0)}>
+          <Pencil className="size-3.5" />
+          {to("edit_supplier")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          variant="destructive"
+          onSelect={(e) => {
+            if (!armed) {
+              e.preventDefault();
+              setArmed(true);
+              return;
+            }
+            onRemove();
+          }}
+        >
+          <X className="size-3.5" />
+          {armed ? to("confirm_remove") : to("remove_line")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
