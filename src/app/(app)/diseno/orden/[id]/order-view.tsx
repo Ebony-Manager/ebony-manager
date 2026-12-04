@@ -3,9 +3,11 @@
 import { TINTED_HEADER_CLASS, tintedHeader } from "@/components/shared/step-path";
 import * as React from "react";
 import { photoUrl, THUMB_WIDTH } from "@/lib/photo-url";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { FileText, FolderOpen, Hammer, ListChecks, Package, Pencil, Plus, Truck, Upload, Wrench, X } from "lucide-react";
+import { Check, ChevronDown, FileText, FolderOpen, Hammer, ListChecks, Package, Pencil, Plus, Truck, Upload, Wrench, X } from "lucide-react";
 import { DrivePicker } from "@/app/(app)/diseno/drive-picker";
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -1130,33 +1132,67 @@ function InventorySelect({
   placeholder: string;
 }) {
   const field = useField();
+  const { to } = useTo();
+  const [open, setOpen] = React.useState(false);
+  const current = items.find((i) => i.variantId === value);
+  // Con buscador (por nombre, medida o categoría) y la foto de cada uno: en texto se confunden (brazo mecánico vs. hidráulico).
   return (
-    <Select value={value || undefined} onValueChange={onChange}>
-      <SelectTrigger id={field?.id} aria-invalid={field?.invalid || undefined} className="h-auto min-h-9 w-full py-1.5">
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent>
-        {categories.map((c) => (
-          <SelectGroup key={c}>
-            {c && <SelectLabel>{c}</SelectLabel>}
-            {items
-              .filter((i) => (i.category ?? "") === c)
-              .map((i) => (
-                <SelectItem key={i.variantId} value={i.variantId}>
-                  {/* Con su foto: en texto se confunden (brazo mecánico vs. hidráulico). */}
-                  <span className="flex items-center gap-2.5">
-                    <ItemThumb path={i.photoPath} name={i.name} className="size-9" />
-                    <span>
-                      {i.name}
-                      {i.variant ? ` · ${i.variant}` : ""}
-                    </span>
-                  </span>
-                </SelectItem>
-              ))}
-          </SelectGroup>
-        ))}
-      </SelectContent>
-    </Select>
+    <Popover modal open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          id={field?.id}
+          type="button"
+          className={cn(
+            "flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-1.5 text-left text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30",
+            field?.invalid && "border-destructive",
+          )}
+        >
+          {current ? (
+            <span className="flex min-w-0 items-center gap-2.5">
+              <ItemThumb path={current.photoPath} name={current.name} className="size-8" />
+              <span className="truncate">
+                {current.name}
+                {current.variant ? ` · ${current.variant}` : ""}
+              </span>
+            </span>
+          ) : (
+            <span className="truncate text-muted-foreground">{placeholder}</span>
+          )}
+          <ChevronDown className="size-4 shrink-0 opacity-50" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-(--radix-popover-trigger-width) min-w-64 p-0" align="start">
+        <Command>
+          <CommandInput placeholder={to("search_inventory")} />
+          <CommandList className="max-h-80">
+            <CommandEmpty>{to("search_inventory_empty")}</CommandEmpty>
+            {categories.map((c) => (
+              <CommandGroup key={c} heading={c || undefined}>
+                {items
+                  .filter((i) => (i.category ?? "") === c)
+                  .map((i) => (
+                    <CommandItem
+                      key={i.variantId}
+                      value={`${i.name} ${i.variant ?? ""} ${c} ${i.variantId}`}
+                      onSelect={() => {
+                        onChange(i.variantId);
+                        setOpen(false);
+                      }}
+                    >
+                      <ItemThumb path={i.photoPath} name={i.name} className="size-10" />
+                      <span className="min-w-0 flex-1">
+                        {i.name}
+                        {i.variant ? <span className="text-muted-foreground"> · {i.variant}</span> : null}
+                      </span>
+                      <Check className={cn("size-3.5 shrink-0", value === i.variantId ? "opacity-100" : "opacity-0")} />
+                    </CommandItem>
+                  ))}
+              </CommandGroup>
+            ))}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }
 
