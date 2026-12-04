@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { syncOpportunityFolderName } from "@/lib/google/drive-names";
 import * as ventas from "@/services/ventas";
 import * as solicitudes from "@/services/sales-requests";
+import { ensureOpportunityFolderAction } from "../drive-actions";
 import { addProjectSubfolders, trashOpportunityFolder } from "@/services/drive-opportunity";
 import { syncProjectFormsAfter } from "@/services/project-forms";
 import { invoiceInAlegraAfterApproval } from "@/services/alegra-after";
@@ -93,7 +94,12 @@ export async function addOpportunityNoteAction(id: string, body: string) {
 
 /** Formalizada: ya es la oportunidad `opportunityId` (se crea con la ventana de siempre, ya llenada). */
 export async function formalizeSalesRequestAction(requestId: string, opportunityId: string) {
-  return run(() => solicitudes.markRequestFormalized(requestId, opportunityId));
+  return run(async () => {
+    await solicitudes.markRequestFormalized(requestId, opportunityId);
+    // Sus adjuntos (ya en Drive) pasan a la carpeta de la oportunidad, a INFORMACION DE CLIENTE.
+    const folder = await ensureOpportunityFolderAction(opportunityId);
+    return folder.ok ? await solicitudes.moveRequestFiles(requestId, folder.data.uploadTo) : 0;
+  });
 }
 
 export async function discardSalesRequestAction(requestId: string, reason: string) {

@@ -273,8 +273,12 @@ export function registerVentasTools(server: McpServer, user: McpUser) {
     },
     guard("correo_ventas_estado", ["cotizacion"], async () => {
       const { data } = await adminClient().from("integration_runs").select("last_ok_at").eq("key", "correo_ventas").maybeSingle();
+      const folder = await solicitudes.requestsFolderId().catch(() => null);
       return ok({
         ultima_revision: data?.last_ok_at ?? null,
+        carpeta_adjuntos_drive: folder
+          ? { id: folder, nombre: solicitudes.REQUESTS_FOLDER, enlace: `https://drive.google.com/drive/folders/${folder}`, uso: "Guarda aquí los adjuntos (planos, fotos) de cada pedido de cotización y pasa sus ids en archivos_drive." }
+          : null,
         si_no_hay_ultima_revision: "Revisa los correos de los últimos 2 días.",
         ids_gmail_ya_registrados: await solicitudes.getRecentRequestMessageIds(14),
       });
@@ -303,6 +307,11 @@ export function registerVentasTools(server: McpServer, user: McpUser) {
         apartamento: z.string().optional().describe("Solo número y letra: '19C'"),
         resumen: z.string().max(1500).describe("Resumen en 2 a 4 líneas de lo que pide, en español"),
         adjuntos: z.string().optional().describe("Qué adjuntos trae (planos, fotos, renders), en una línea"),
+        archivos_drive: z
+          .array(z.object({ id: z.string().min(5), nombre: z.string().min(1) }))
+          .max(30)
+          .optional()
+          .describe("Los adjuntos ya guardados en la carpeta de Drive «SOLICITUDES POR CORREO» (ver correo_ventas_estado): id y nombre de cada archivo"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
@@ -325,6 +334,7 @@ export function registerVentasTools(server: McpServer, user: McpUser) {
         apartamento?: string;
         resumen: string;
         adjuntos?: string;
+        archivos_drive?: { id: string; nombre: string }[];
       }) => {
         const t = (v?: string) => v?.trim() || null;
         const link = t(a.enlace_gmail) ?? `https://mail.google.com/mail/?authuser=ventas%40ebonypanama.com#all/${encodeURIComponent(a.gmail_thread_id?.trim() || a.gmail_message_id.trim())}`;
@@ -345,6 +355,7 @@ export function registerVentasTools(server: McpServer, user: McpUser) {
           unit: t(a.apartamento),
           summary: t(a.resumen),
           attachments: t(a.adjuntos),
+          files: (a.archivos_drive ?? []).map((f) => ({ id: f.id.trim(), name: f.nombre.trim() })),
         });
         // El aviso a Ventas (campanita, celular y correo) sale ya.
         if (res.created) await dispatchNotices();

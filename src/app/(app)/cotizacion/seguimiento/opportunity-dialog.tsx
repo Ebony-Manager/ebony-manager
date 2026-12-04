@@ -228,6 +228,7 @@ export function OpportunityDialog({
       if (prefill) {
         const done = await formalizeSalesRequestAction(prefill.requestId, res.data);
         if (!done.ok) toast.error(done.error);
+        else if (done.data > 0) toast.success(tv("req_files_moved", { n: done.data }));
       }
       // Con archivos: se crea su carpeta en Drive y se suben ahí.
       if (driveEnabled && pending.length) {

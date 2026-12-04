@@ -14,6 +14,7 @@ import { formatDateCompact } from "@/lib/planilla/format";
 import { useLang } from "@/context/language-context";
 import { discardSalesRequestAction } from "../ventas-actions";
 import { useTv } from "../ventas-common";
+import { DriveFileLink } from "@/components/shared/drive-file-link";
 
 const REASONS = ["reason_not_quote", "reason_duplicate", "reason_spam", "reason_other"] as const;
 
@@ -111,7 +112,7 @@ function RequestCard({ r, client, onFormalize }: { r: SalesRequest; client: Clie
             )}
           </span>
         )}
-        {r.attachments && (
+        {r.attachments && r.files.length === 0 && (
           <span className="flex items-center gap-1">
             <Paperclip className="size-3" />
             {r.attachments}
@@ -124,6 +125,17 @@ function RequestCard({ r, client, onFormalize }: { r: SalesRequest; client: Clie
           </span>
         )}
       </div>
+      {/* Los adjuntos ya en Drive: se ven aquí mismo; al formalizar pasan a la carpeta de la oportunidad. */}
+      {r.files.length > 0 && (
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
+          {r.files.map((f) => (
+            <DriveFileLink key={f.id} id={f.id} name={f.name} className="inline-flex max-w-full items-center gap-1.5 text-sm text-primary hover:underline">
+              <Paperclip className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="truncate">{f.name}</span>
+            </DriveFileLink>
+          ))}
+        </div>
+      )}
       {discarding ? (
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
           <Select value={reason || undefined} onValueChange={setReason}>

@@ -2,6 +2,8 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import type { SalesRequest } from "@/types/ventas";
+import type { Json } from "@/types/database";
+import { driveEnabled, driveRoot, ensureSubfolders, getParents, isInsideFolder, moveItem, trashItem } from "@/lib/google/drive";
 
 // Solicitudes de cotización que llegan por correo (ver supabase/migrations/20261204180000_solicitudes_cotizacion.sql).
 
@@ -22,9 +24,21 @@ type Row = {
   summary: string | null;
   attachments: string | null;
   matched_client_id: string | null;
+  files: Json;
   status: string;
   created_at: string;
 };
+
+const filesOf = (v: Json): { id: string; name: string }[] =>
+  Array.isArray(v) ? v.flatMap((f) => (f && typeof f === "object" && !Array.isArray(f) && typeof f.id === "string" ? [{ id: f.id, name: typeof f.name === "string" ? f.name : "archivo" }] : [])) : [];
+
+/** La carpeta de la unidad compartida donde la tarea programada guarda los adjuntos del correo. */
+export const REQUESTS_FOLDER = "SOLICITUDES POR CORREO";
+export async function requestsFolderId(): Promise<string | null> {
+  const root = driveRoot();
+  if (!root || !driveEnabled()) return null;
+  return (await ensureSubfolders(root, [REQUESTS_FOLDER])).get(REQUESTS_FOLDER) ?? null;
+}
 
 const toRequest = (r: Row): SalesRequest => ({
   id: r.id,
@@ -43,6 +57,7 @@ const toRequest = (r: Row): SalesRequest => ({
   summary: r.summary,
   attachments: r.attachments,
   matchedClientId: r.matched_client_id,
+  files: filesOf(r.files),
   status: r.status === "formalizada" || r.status === "descartada" ? r.status : "pendiente",
   createdAt: r.created_at,
 });
@@ -91,6 +106,8 @@ export interface NewSalesRequest {
   unit: string | null;
   summary: string | null;
   attachments: string | null;
+  /** Adjuntos ya guardados en Drive: solo se aceptan los que están dentro de la carpeta de solicitudes. */
+  files: { id: string; name: string }[];
 }
 
 /** Crea la solicitud; si ese correo ya estaba registrado, no hace nada. Devuelve si se creó. */
@@ -98,9 +115,13 @@ export async function createSalesRequest(r: NewSalesRequest): Promise<{ created:
   const supabase = await createClient();
   const { data: existing } = await supabase.from("sales_requests").select("id").eq("gmail_message_id", r.gmailMessageId).maybeSingle();
   if (existing) return { created: false, id: existing.id };
+  // Solo archivos que de verdad están en la carpeta de solicitudes (así no se mueve otro archivo de Drive al formalizar).
+  const folder = r.files.length ? await requestsFolderId() : null;
+  const files = folder ? (await Promise.all(r.files.map(async (f) => ((await isInsideFolder(f.id, folder).catch(() => false)) ? f : null)))).filter((f) => !!f) : [];
   const { data, error } = await supabase
     .from("sales_requests")
     .insert({
+      files,
       gmail_message_id: r.gmailMessageId,
       gmail_thread_id: r.gmailThreadId,
       gmail_link: r.gmailLink,
@@ -127,6 +148,28 @@ export async function createSalesRequest(r: NewSalesRequest): Promise<{ created:
   return { created: true, id: data.id };
 }
 
+/** Los adjuntos de una solicitud (para moverlos o borrarlos). */
+async function requestFiles(id: string): Promise<{ id: string; name: string }[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("sales_requests").select("files").eq("id", id).single();
+  if (error) throw new Error(error.message);
+  return filesOf(data.files);
+}
+
+/** Pasa los adjuntos de la solicitud a la carpeta de la oportunidad (INFORMACION DE CLIENTE). Devuelve cuántos movió. */
+export async function moveRequestFiles(id: string, toFolderId: string): Promise<number> {
+  let moved = 0;
+  for (const f of await requestFiles(id)) {
+    try {
+      await moveItem(f.id, await getParents(f.id), toFolderId);
+      moved++;
+    } catch (err) {
+      console.error("Solicitud: no se pudo mover el adjunto", f.id, err);
+    }
+  }
+  return moved;
+}
+
 /** Formalizada: quedó como oportunidad. */
 export async function markRequestFormalized(id: string, opportunityId: string): Promise<void> {
   const supabase = await createClient();
@@ -139,6 +182,8 @@ export async function markRequestFormalized(id: string, opportunityId: string): 
 }
 
 export async function discardSalesRequest(id: string, reason: string): Promise<void> {
+  // Sus adjuntos van a la papelera de Drive (quedan 30 días ahí).
+  for (const f of await requestFiles(id).catch(() => [])) await trashItem(f.id).catch(() => undefined);
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   const { error } = await supabase

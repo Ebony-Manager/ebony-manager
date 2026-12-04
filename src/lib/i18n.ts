@@ -2475,6 +2475,7 @@ export const strings = {
     reason_spam: { es: "Publicidad o spam", en: "Ads or spam" },
     reason_other: { es: "Otro motivo", en: "Other reason" },
     req_note_from_mail: { es: "Llegó por correo a ventas@", en: "Came by email to ventas@" },
+    req_files_moved: { es: "{n} adjuntos del correo pasaron a la carpeta de la oportunidad", en: "{n} email attachments moved to the opportunity folder" },
     tab_seguimiento: { es: "Seguimiento", en: "Pipeline" },
     tab_cotizaciones: { es: "Cotizaciones", en: "Quotes" },
     tab_clientes: { es: "Clientes", en: "Clients" },

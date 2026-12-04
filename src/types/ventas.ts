@@ -116,6 +116,8 @@ export interface SalesRequest {
   attachments: string | null;
   /** El cliente o la firma del Directorio con ese correo, si ya existe. */
   matchedClientId: string | null;
+  /** Los adjuntos del correo, ya guardados en Drive (carpeta «SOLICITUDES POR CORREO»). */
+  files: { id: string; name: string }[];
   status: "pendiente" | "formalizada" | "descartada";
   createdAt: string;
 }
