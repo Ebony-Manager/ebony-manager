@@ -4727,6 +4727,8 @@ export const strings = {
     labor_soon: { es: "Próximamente: la mano de obra y los contratos desde la orden todavía se están definiendo. Por ahora no se llena.", en: "Coming soon: labor and contracts from the order are still being defined. Don't fill it in for now." },
     labor_soon_empty: { es: "Por ahora no hace falta: la orden se envía sin mano de obra.", en: "Not needed for now: the order is sent without labor." },
     soon: { es: "Próximamente", en: "Coming soon" },
+    from_items: { es: "de los ítems (se suben en Diseño)", en: "from the items (uploaded in Design)" },
+    missing_in: { es: "Falta en: {names}", en: "Missing in: {names}" },
     search_inventory: { es: "Buscar herraje…", en: "Search hardware…" },
     search_inventory_empty: { es: "No hay ningún artículo con ese nombre.", en: "No item with that name." },
     sec_labor_note: { es: "La cantidad por tarifa; la app calcula el monto con las tarifas de contratistas.", en: "Quantity per rate; the app computes the amount from contractor rates." },

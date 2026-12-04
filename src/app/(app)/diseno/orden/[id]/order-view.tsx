@@ -293,25 +293,9 @@ export function OrderView({
                     <p className="truncate text-sm font-medium text-foreground">{i.name}</p>
                     <p className="truncate text-xs text-muted-foreground">{[i.area, i.kind].filter(Boolean).join(" · ")}</p>
                   </div>
-                  {/* Dos filas con su nombre (Carlos, 4 dic): los documentos del ítem (enlaces, todos iguales) y, aparte, su
-                      color; antes iban juntos y parecían lo mismo. */}
+                  {/* El ítem lleva solo su color. Sus documentos (medidas y presentación aprobada) suelen ser uno para varios
+                      ítems: van en «Documentos», una vez cada uno (Carlos, 4 dic). */}
                   <dl className="grid grid-cols-1 gap-x-3 gap-y-1.5 text-xs sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:items-start">
-                    <dt className="text-muted-foreground sm:pt-1.5">{to("item_docs")}</dt>
-                    <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      {i.files.map((f) => (
-                        <a
-                          key={f.driveFileId}
-                          href={driveFile(f.driveFileId)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 py-1 text-sm text-primary hover:underline"
-                        >
-                          <FileText className="size-3.5 shrink-0 text-muted-foreground" />
-                          {f.kind === "medidas" ? to("file_medidas") : to("file_aprobada")}
-                        </a>
-                      ))}
-                      {i.files.length === 0 && <span className="py-1 text-muted-foreground">{to("no_item_files")}</span>}
-                    </dd>
                     <dt className="text-muted-foreground sm:pt-1.5">{to("item_color")}</dt>
                     <dd className="flex flex-wrap items-center gap-1.5">
                       {i.needsPaint ? (
@@ -343,6 +327,9 @@ export function OrderView({
       {/* Documentos */}
       <FormSection icon={FileText} title={to("sec_docs")}>
         <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
+          {(["medidas", "aprobada"] as const).map((kind) => (
+            <ItemDocsRow key={kind} order={order} kind={kind} to={to} />
+          ))}
           {REQUIRED_ORDER_FILES.map((kind) => (
             <DocRow key={kind} order={order} kind={kind} editable={editable} to={to} />
           ))}
@@ -599,6 +586,41 @@ async function uploadOrderFiles(orderId: string, picked: File[], kind: OrderFile
 }
 
 /** Un tipo de documento: sus archivos (abrir / quitar) y el botón para subir. */
+/**
+ * La hoja de medidas o la presentación aprobada de los ítems, una vez cada archivo (casi siempre es uno solo para todos).
+ * Si un archivo es de solo algunos ítems, se dice de cuáles; si a un ítem le falta, también. Vienen de Diseño: aquí no se suben.
+ */
+function ItemDocsRow({ order, kind, to }: { order: ProductionOrder; kind: "medidas" | "aprobada"; to: To }) {
+  const files = new Map<string, { name: string; items: string[] }>();
+  for (const i of order.items)
+    for (const f of i.files.filter((x) => x.kind === kind)) {
+      const cur = files.get(f.driveFileId) ?? { name: f.name, items: [] };
+      if (!cur.items.includes(i.name)) cur.items.push(i.name);
+      files.set(f.driveFileId, cur);
+    }
+  const missing = order.items.filter((i) => !i.files.some((f) => f.kind === kind)).map((i) => i.name);
+  return (
+    <li className="flex flex-col gap-1.5 px-3 py-2.5">
+      <p className="text-sm font-medium text-foreground">
+        {kind === "medidas" ? to("file_medidas") : to("file_aprobada")}
+        <span className="font-normal text-muted-foreground"> · {to("from_items")}</span>
+      </p>
+      {[...files.entries()].map(([id, f]) => (
+        <a key={id} href={driveFile(id)} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 text-sm text-primary hover:underline">
+          <FileText className="size-4 shrink-0 text-muted-foreground" />
+          <span className="truncate">{f.name}</span>
+          {f.items.length < order.items.length && <span className="shrink-0 text-xs text-muted-foreground">({f.items.join(", ")})</span>}
+        </a>
+      ))}
+      {missing.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {files.size === 0 ? to("no_item_files") : to("missing_in", { names: missing.join(", ") })}
+        </p>
+      )}
+    </li>
+  );
+}
+
 function DocRow({
   order,
   kind,
