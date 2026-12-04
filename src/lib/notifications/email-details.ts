@@ -177,6 +177,10 @@ async function orderModel(db: Db, n: NoticeRow): Promise<Partial<EmailModel>> {
     .map((i) => ({ text: i.name, sub: [i.area, i.color_name].filter(Boolean).join(" · ") || null }));
   const project = await projectCard(db, o.project_id);
   const status = ORDER_STATUS[o.status] ?? ORDER_STATUS.en_revision;
+  // Ya se había devuelto para corregir: esta vez vuelve corregida (no es nueva).
+  const { count: sends } = await db.from("production_order_events").select("id", { count: "exact", head: true }).eq("order_id", id).eq("to_status", "en_revision");
+  const resent = (sends ?? 0) > 1;
+  const projectName = project?.cardTitle.text ?? "";
   const sender = await personOfUser(db, o.created_by, o.sent_at ? `Envió la orden el ${fmtDate(o.sent_at)}` : "Hizo la orden");
   const reviewer = o.reviewed_by ? await personOfUser(db, o.reviewed_by, "Revisó la orden") : null;
   const shown = rows.slice(0, 8);
@@ -184,9 +188,12 @@ async function orderModel(db: Db, n: NoticeRow): Promise<Partial<EmailModel>> {
   if (n.typeKey === "orden_por_revisar")
     return {
       icon: { name: "factory", tone: "warn" },
-      title: `Orden ${o.number} por revisar`,
+      title: resent ? "Orden de producción corregida" : "Nueva orden de producción",
+      subject: `${resent ? "Orden de producción corregida" : "Nueva orden de producción"} · ${projectName} · Orden ${o.number}`,
       status,
-      lead: "Una orden de producción está esperando tu revisión para pasar a compras y taller.",
+      lead: resent
+        ? `La orden ${o.number} vuelve corregida y espera tu revisión para pasar a compras y taller.`
+        : `La orden ${o.number} de este proyecto espera tu revisión para pasar a compras y taller.`,
       by: sender ? { ...sender, label: "Diseñadora" } : null,
       ...project,
       list: { title: `Ítems de la orden (${rows.length})`, icon: "boxes", rows: shown, more: rows.length - shown.length },
@@ -195,7 +202,9 @@ async function orderModel(db: Db, n: NoticeRow): Promise<Partial<EmailModel>> {
   const approved = o.status === "aprobada";
   return {
     icon: { name: "factory", tone: approved ? "ok" : "error" },
-    title: approved ? `Orden ${o.number} aprobada` : `Orden ${o.number}: corrección solicitada`,
+    title: approved ? "Orden de producción aprobada" : "Corrección solicitada",
+    emoji: approved ? "✅" : "⚠️",
+    subject: `${approved ? "Orden de producción aprobada" : "Corrección en orden de producción"} · ${projectName} · Orden ${o.number}`,
     status,
     lead: approved ? "La orden quedó aprobada. Ahora pon la fecha de entrega de cada proveedor." : "La orden volvió a borrador para corregir lo que se pidió. Cuando esté lista, envíala de nuevo.",
     by: null,

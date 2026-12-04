@@ -9,6 +9,7 @@ import { dispatchNotices } from "@/lib/notifications/dispatch";
 import { fetchPanamaHolidays, yearsToSync } from "@/lib/holidays/feriados-io";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { errText, recordRun } from "@/lib/integrations/record";
+import { noticesFrom } from "@/lib/email/send";
 
 /**
  * Resumen diario del Almacén por correo (Resend).
@@ -127,7 +128,7 @@ export async function GET(request: Request) {
   if (summary.recipients.length === 0) return Response.json({ ok: true, enviado: false, motivo: "sin destinatarios" });
 
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.RESEND_FROM?.trim();
+  const from = noticesFrom();
   if (!apiKey || !from) return new Response("Faltan RESEND_API_KEY o RESEND_FROM en Vercel.", { status: 500 });
 
   const res = await fetch("https://api.resend.com/emails", {

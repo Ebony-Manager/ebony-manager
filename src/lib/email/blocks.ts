@@ -60,6 +60,10 @@ export interface EmailModel {
   /** Módulo (línea chica arriba del título). */
   kicker: string;
   title: string;
+  /** El asunto (sin el emoji): si falta, el título y el proyecto. */
+  subject?: string;
+  /** El emoji del asunto, si no es el de su tipo (ej. la orden aprobada ✅ o devuelta ⚠️). */
+  emoji?: string;
   /** Ícono grande del aviso, en su cuadrito de color. */
   icon: { name: string; tone: Tone };
   /** La cápsula de estado (como en la app). */

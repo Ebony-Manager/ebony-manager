@@ -4,9 +4,22 @@ import "server-only";
  * Manda un correo con Resend (el mismo servicio del resumen diario de Almacén). Variables en Vercel:
  * RESEND_API_KEY y RESEND_FROM. Nunca rompe lo que lo llama: devuelve si se mandó y, si no, por qué.
  */
+/**
+ * Quién manda los correos: «Ebony Manager <notificaciones@dominio>», con el dominio verificado en Resend (el de
+ * RESEND_FROM). Antes salían de inventario@ (el primer correo que tuvo la app); Carlos, 4 dic. Con
+ * RESEND_FROM_NOTICES en Vercel se puede poner otro.
+ */
+export function noticesFrom(): string | null {
+  const custom = process.env.RESEND_FROM_NOTICES?.trim();
+  if (custom) return custom;
+  const base = process.env.RESEND_FROM?.trim();
+  const domain = base?.match(/@([^>\s]+)/)?.[1];
+  return domain ? `Ebony Manager <notificaciones@${domain}>` : (base ?? null);
+}
+
 export async function sendEmail(msg: { to: string[]; subject: string; html: string; text: string }): Promise<{ ok: boolean; error?: string }> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.RESEND_FROM?.trim();
+  const from = noticesFrom();
   if (!apiKey || !from) return { ok: false, error: "Faltan RESEND_API_KEY o RESEND_FROM en Vercel." };
   const to = msg.to.filter(Boolean);
   if (to.length === 0) return { ok: false, error: "Sin destinatario." };

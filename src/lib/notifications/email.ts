@@ -4,6 +4,7 @@ import { renderEmail } from "@/lib/email/blocks";
 import { sendEmail } from "@/lib/email/send";
 import { noticeModel, type NoticeRow } from "./email-details";
 import { adminClient } from "./push";
+import { notificationTitle } from "./presentation";
 
 /**
  * Los avisos que también salen por correo (`notification_types.email`; ver
@@ -21,7 +22,9 @@ export async function noticeEmail(n: NoticeRow, site = EMAIL_SITE): Promise<{ su
   const m = await noticeModel(adminClient(), site, n);
   const html = renderEmail(site, m);
   const project = m.cardTitle?.text;
-  const subject = project && !m.title.includes(project) ? `${m.title} · ${project}` : m.title;
+  // Con el emoji de su tipo al inicio (el mismo del buzón y el celular): a simple vista se sabe de qué trata.
+  const base = m.subject ?? (project && !m.title.includes(project) ? `${m.title} · ${project}` : m.title);
+  const subject = m.emoji ? `${m.emoji} ${base}` : notificationTitle(n.typeKey, base);
   const text = [m.title, m.status?.label, "", m.lead, m.note?.text, project, ...(m.facts ?? []).map((f) => `${f.label}: ${f.value}`), "", m.button.href]
     .filter((l) => l !== null && l !== undefined)
     .join("\n");
