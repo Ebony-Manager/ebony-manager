@@ -37,6 +37,7 @@ const BUTTON: Record<string, string> = {
   orden_por_revisar: "Revisar la orden",
   orden_revisada: "Ver la orden",
   proyecto_aprobado: "Ver el proyecto",
+  solicitud_cotizacion: "Revisar la solicitud",
   proyecto_asignado: "Ir a Diseño",
   warehouse_out_stock: "Ver en Almacén",
   taller_not_started: "Abrir la solicitud",
@@ -49,6 +50,7 @@ const WHY: Record<string, string> = {
   orden_por_revisar: "Te llega porque apruebas las órdenes de producción.",
   orden_revisada: "Te llega por una orden de producción que enviaste o que revisas.",
   proyecto_aprobado: "Te llega porque das seguimiento a los proyectos aprobados.",
+  solicitud_cotizacion: "Te llega porque atiendes las cotizaciones.",
   proyecto_asignado: "Te llega porque te asignaron como diseñadora del proyecto.",
   warehouse_out_stock: "Te llega porque tienes el módulo de Almacén.",
   taller_not_started: "Te llega porque tienes asignada esta solicitud de muestras.",
@@ -140,6 +142,8 @@ export async function noticeModel(db: Db, site: string, n: NoticeRow): Promise<E
       case "taller_not_started":
       case "taller_in_progress":
         return { ...base, ...(await samplesModel(db, n)) };
+      case "solicitud_cotizacion":
+        return { ...base, icon: { name: "send", tone: "info" }, status: { label: "Por revisar", tone: "warn", icon: "clock" }, lead: n.body, by: null };
       case "holiday_pending":
         return { ...base, icon: { name: "calendar-days", tone: "warn" }, status: { label: "Por confirmar", tone: "warn", icon: "clock" }, by: null };
       case "integracion_falla": {

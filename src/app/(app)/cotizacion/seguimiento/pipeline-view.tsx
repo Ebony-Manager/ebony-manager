@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import Link from "next/link";
 import { CalendarClock, Columns3, List, CheckCircle2, FileText, FolderOpen, Inbox, Percent, Plus, Send } from "lucide-react";
 
-import { STAGES, type Client, type LostReason, type Opportunity, type SalesPerson, type Stage } from "@/types/ventas";
+import { STAGES, type Client, type LostReason, type Opportunity, type SalesPerson, type SalesRequest, type Stage } from "@/types/ventas";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -26,7 +26,8 @@ import { cn } from "@/lib/utils";
 import { setOpportunityStageAction } from "../ventas-actions";
 import { CotizacionTabs, STAGE_ICON_CLASS, STAGE_META, StageBadge, useTv } from "../ventas-common";
 import type { DesignerCandidate } from "@/types/designers";
-import { OpportunityDialog, type SalesProject } from "./opportunity-dialog";
+import { OpportunityDialog, type OpportunityPrefill, type SalesProject } from "./opportunity-dialog";
+import { RequestsInbox } from "./requests-inbox";
 import { ApproveDialog, LostDialog } from "./stage-dialogs";
 
 type View = "board" | "list";
@@ -62,9 +63,15 @@ export function PipelineView({
   projects,
   designerCandidates,
   openId,
+  requests = [],
+  openRequests = false,
   driveEnabled,
   currentUserId,
 }: {
+  /** Solicitudes de cotización que llegaron por correo, por revisar. */
+  requests?: SalesRequest[];
+  /** Abrir la bandeja al entrar (desde el aviso). */
+  openRequests?: boolean;
   opportunities: Opportunity[];
   clients: Client[];
   people: SalesPerson[];
@@ -82,6 +89,9 @@ export function PipelineView({
   const [mobileStage, setMobileStage] = React.useState<Stage>("por_cotizar");
   const [editing, setEditing] = React.useState<Opportunity | "new" | null>(() => opportunities.find((o) => o.id === openId) ?? null);
   const [losing, setLosing] = React.useState<Opportunity | null>(null);
+  const [inboxOpen, setInboxOpen] = React.useState(openRequests && requests.length > 0);
+  // «Formalizar» una solicitud: la oportunidad nueva ya llenada con lo que trae el correo.
+  const [prefill, setPrefill] = React.useState<OpportunityPrefill | null>(null);
   const [approving, setApproving] = React.useState<Opportunity | null>(null);
   // Arrastrar entre columnas (computadora): la que se arrastra, la columna encima y lo movido mientras llega del servidor.
   const dragRef = React.useRef<Opportunity | null>(null);
@@ -173,6 +183,20 @@ export function PipelineView({
         }
       />
       <CotizacionTabs value="seguimiento" />
+
+      {requests.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setInboxOpen(true)}
+          className="flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-primary/10"
+        >
+          <span className="flex items-center gap-2 font-medium text-foreground">
+            <Inbox className="size-4 text-primary" />
+            {requests.length === 1 ? tv("req_banner_one") : tv("req_banner", { n: requests.length })}
+          </span>
+          <span className="shrink-0 font-medium text-primary">{tv("req_review")} →</span>
+        </button>
+      )}
 
       <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <KpiCard icon={Inbox} label={tv("kpi_received")} value={stats.received} sublabel={tv("kpi_period")} />
@@ -286,10 +310,46 @@ export function PipelineView({
         people={people}
         driveEnabled={driveEnabled}
         currentUserId={people.some((p) => p.id === currentUserId) ? currentUserId : null}
-        onClose={() => setEditing(null)}
+        prefill={editing === "new" ? prefill : null}
+        onClose={() => {
+          setEditing(null);
+          setPrefill(null);
+        }}
         onApprove={(o) => {
           setEditing(null);
           setApproving(o);
+        }}
+      />
+      <RequestsInbox
+        open={inboxOpen}
+        requests={requests}
+        clients={clientById}
+        onClose={() => setInboxOpen(false)}
+        onFormalize={(r) => {
+          const matched = r.matchedClientId ? clientById.get(r.matchedClientId) : undefined;
+          const notes = [
+            `${tv("req_note_from_mail")}${r.receivedAt ? ` · ${r.receivedAt.slice(0, 10)}` : ""}`,
+            r.summary,
+            [r.fromName, r.fromEmail, r.phone].filter(Boolean).join(" · "),
+            r.firm,
+            r.attachments ? `📎 ${r.attachments}` : null,
+            r.gmailLink,
+          ]
+            .filter(Boolean)
+            .join("\n");
+          setPrefill({
+            requestId: r.id,
+            form: {
+              location: r.location ?? "",
+              building: r.building ?? "",
+              unit: r.unit ?? "",
+              notes,
+              ...(r.receivedAt ? { receivedOn: r.receivedAt.slice(0, 10) } : {}),
+              ...(matched ? (matched.kind === "arquitecto" ? { designerId: matched.id } : { clientId: matched.id }) : {}),
+            },
+          });
+          setInboxOpen(false);
+          setEditing("new");
         }}
       />
       <LostDialog

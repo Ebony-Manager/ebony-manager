@@ -32,6 +32,7 @@ const NOTIFICATION_EMOJIS: Record<string, string> = {
   sales_weekly_follow_up: "📊",
   holiday_pending: "📅",
   proyecto_aprobado: "🎉",
+  solicitud_cotizacion: "📩",
   proyecto_asignado: "📐",
   taller_in_progress: "🎨",
   integracion_falla: "🔌",

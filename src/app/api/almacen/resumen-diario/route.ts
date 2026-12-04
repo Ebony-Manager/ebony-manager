@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { buildSummaryEmail, type DailySummary } from "@/lib/almacen/daily-summary";
 import type { Database } from "@/types/database";
-import { ensureOverduePurchaseNotices } from "@/lib/notifications/push";
+import { adminClient, ensureOverduePurchaseNotices } from "@/lib/notifications/push";
 import { dispatchNotices } from "@/lib/notifications/dispatch";
 import { fetchPanamaHolidays, yearsToSync } from "@/lib/holidays/feriados-io";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
@@ -96,6 +96,19 @@ export async function GET(request: Request) {
         return out.join(" · ");
       });
     }
+    // Vigilante del correo de ventas: la tarea programada de Claude anota cada revisión («correo_ventas»). Si deja de
+    // correr (más de un día hábil sin revisar), se marca la falla y llega el aviso «Falla de una conexión» al admin.
+    await step("vigilante_correo", async () => {
+      const { data } = await adminClient().from("integration_runs").select("last_ok_at").eq("key", "correo_ventas").maybeSingle();
+      if (!data?.last_ok_at) return "todavía sin configurar";
+      const dow = new Date(`${todayInPanama()}T12:00:00Z`).getUTCDay();
+      if (dow === 0) return "domingo";
+      const hours = (Date.now() - Date.parse(data.last_ok_at)) / 3_600_000;
+      // Lunes: la última del sábado son ~38 h; los demás días, más de un día.
+      if (hours <= (dow === 1 ? 62 : 26)) return `al día (hace ${Math.round(hours)} h)`;
+      await recordRun(anon, secret!, "correo_ventas", false, `La revisión programada del correo de ventas no corre desde hace ${Math.round(hours)} horas.`);
+      return `atrasada (${Math.round(hours)} h)`;
+    });
     await step("push", async () => {
       const r = await dispatchNotices();
       return `${r.push} push · ${r.email} correos`;

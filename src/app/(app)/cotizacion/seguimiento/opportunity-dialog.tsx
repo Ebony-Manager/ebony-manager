@@ -25,6 +25,7 @@ import { projectPath } from "../../proyectos/paths";
 import {
   addOpportunityNoteAction,
   createOpportunityAction,
+  formalizeSalesRequestAction,
   deleteOpportunityAction,
   getOpportunityNotesAction,
   updateOpportunityAction,
@@ -48,6 +49,12 @@ export interface SalesProject {
   clientId: string | null;
 }
 
+/** Nueva oportunidad a partir de una solicitud que llegó por correo: los datos que trae y la solicitud a marcar. */
+export interface OpportunityPrefill {
+  requestId: string;
+  form: Partial<Form>;
+}
+
 interface Form {
   title: string;
   designerId: string | null;
@@ -68,7 +75,14 @@ interface Form {
 }
 
 /** Nueva: el responsable por defecto es quien la crea (se puede cambiar). */
-function formOf(o: Opportunity | null, currentUserId: string | null): Form {
+function formOf(o: Opportunity | null, currentUserId: string | null, prefill?: Partial<Form>): Form {
+  return {
+    ...emptyOrExisting(o, currentUserId),
+    ...(o ? {} : (prefill ?? {})),
+  };
+}
+
+function emptyOrExisting(o: Opportunity | null, currentUserId: string | null): Form {
   return {
     title: o?.title ?? "",
     designerId: o?.designerId ?? null,
@@ -104,7 +118,10 @@ export function OpportunityDialog({
   onApprove,
   driveEnabled,
   currentUserId,
+  prefill = null,
 }: {
+  /** Nueva desde una solicitud por correo: viene llenada y, al guardar, la solicitud queda formalizada. */
+  prefill?: OpportunityPrefill | null;
   opportunity: Opportunity | "new" | null;
   clients: Client[];
   people: SalesPerson[];
@@ -116,7 +133,7 @@ export function OpportunityDialog({
   const { tv, lang } = useTv();
   const open = opportunity !== null;
   const existing = opportunity && opportunity !== "new" ? opportunity : null;
-  const [form, setForm] = React.useState<Form>(() => formOf(existing, currentUserId));
+  const [form, setForm] = React.useState<Form>(() => formOf(existing, currentUserId, prefill?.form));
   const [created, setCreated] = React.useState<Client[]>([]);
   const [saving, setSaving] = React.useState(false);
   const { error, validate, clear, reset } = useFormErrors<"who" | "lostReason">();
@@ -131,15 +148,15 @@ export function OpportunityDialog({
   /* eslint-disable react-hooks/set-state-in-effect -- formulario nuevo al abrir. */
   React.useEffect(() => {
     if (!open) return;
-    setForm(formOf(existing, currentUserId));
-    initial.current = JSON.stringify(formOf(existing, currentUserId));
+    setForm(formOf(existing, currentUserId, prefill?.form));
+    initial.current = JSON.stringify(formOf(existing, currentUserId, prefill?.form));
     titleTouched.current = !!existing?.title.trim();
     reset();
     setSaving(false);
     setPending([]);
     setUploadingNew(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir o cambiar de ficha.
-  }, [open, existing?.id]);
+  }, [open, existing?.id, prefill?.requestId]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const allClients = React.useMemo(() => [...clients, ...created.filter((c) => !clients.some((x) => x.id === c.id))], [clients, created]);
@@ -206,6 +223,11 @@ export function OpportunityDialog({
       if (!res.ok) {
         setSaving(false);
         return void toast.error(res.error);
+      }
+      // Venía de una solicitud por correo: queda formalizada (sale de la bandeja).
+      if (prefill) {
+        const done = await formalizeSalesRequestAction(prefill.requestId, res.data);
+        if (!done.ok) toast.error(done.error);
       }
       // Con archivos: se crea su carpeta en Drive y se suben ahí.
       if (driveEnabled && pending.length) {

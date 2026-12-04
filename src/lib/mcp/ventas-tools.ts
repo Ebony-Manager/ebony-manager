@@ -9,6 +9,11 @@ import { validUntil } from "@/lib/cotizador/owner";
 import { quoteTotals, round2, sectionTotals } from "@/lib/cotizador/pricing";
 import * as cotizador from "@/services/cotizador";
 import * as ventas from "@/services/ventas";
+import * as solicitudes from "@/services/sales-requests";
+import { recordRun } from "@/lib/integrations/record";
+import { createClient } from "@/lib/supabase/server";
+import { adminClient } from "@/lib/notifications/push";
+import { dispatchNotices } from "@/lib/notifications/dispatch";
 import { OPEN_STAGES, STAGES, type Stage } from "@/types/ventas";
 import { QUOTE_STATUSES } from "@/types/cotizador";
 import type { McpUser } from "./auth";
@@ -250,6 +255,120 @@ export function registerVentasTools(server: McpServer, user: McpUser) {
       if (args.codigo_confirmacion !== code) return fail(CODE_MISMATCH);
       await ventas.addOpportunityNote(o.id, body);
       return ok({ estado: "ANOTADA", oportunidad: o.title, nota: body });
+    })
+  );
+
+  // ── Correo de ventas → solicitudes de cotización ──
+  // Los usa la tarea programada de Claude (cuenta de la empresa) que lee ventas@ unas veces al día: sin persona
+  // delante, por eso crear una solicitud es un solo paso (solo la deja «por revisar»; Ventas decide).
+
+  server.registerTool(
+    "correo_ventas_estado",
+    {
+      title: "Estado de la revisión del correo de ventas",
+      description:
+        "Para la revisión programada del correo ventas@: cuándo fue la última revisión (revisa los correos que llegaron desde entonces) y los ids de Gmail ya registrados como solicitud en los últimos 14 días (no se vuelven a registrar).",
+      inputSchema: {},
+      annotations: READ_ONLY,
+    },
+    guard("correo_ventas_estado", ["cotizacion"], async () => {
+      const { data } = await adminClient().from("integration_runs").select("last_ok_at").eq("key", "correo_ventas").maybeSingle();
+      return ok({
+        ultima_revision: data?.last_ok_at ?? null,
+        si_no_hay_ultima_revision: "Revisa los correos de los últimos 2 días.",
+        ids_gmail_ya_registrados: await solicitudes.getRecentRequestMessageIds(14),
+      });
+    })
+  );
+
+  server.registerTool(
+    "crear_solicitud_cotizacion",
+    {
+      title: "Crear una solicitud de cotización (desde el correo de ventas)",
+      description:
+        "Registra en la bandeja de Ventas → Seguimiento un correo de ventas@ que ES un pedido de cotización (alguien que quiere que Ebony le cotice muebles o trabajos de ebanistería). NO usar para facturas, proveedores, publicidad, bancos, notificaciones automáticas ni respuestas dentro de una conversación ya en curso. Un solo paso: queda «por revisar» y Ventas la formaliza o la descarta. Si ese correo ya estaba registrado, no hace nada.",
+      inputSchema: {
+        gmail_message_id: z.string().min(1).describe("El id del mensaje en Gmail (para no repetirlo)"),
+        gmail_thread_id: z.string().optional(),
+        enlace_gmail: z.string().optional().describe("Enlace para abrir el correo en Gmail, si lo tienes"),
+        recibido: z.string().optional().describe("Fecha y hora en que llegó (ISO)"),
+        nombre: z.string().optional().describe("Nombre de quien escribe"),
+        correo: z.string().optional().describe("Su correo"),
+        telefono: z.string().optional(),
+        tipo: z.enum(["cliente", "diseñadora", "otro"]).describe("cliente final, diseñadora/arquitecta (o su estudio), u otro"),
+        estudio: z.string().optional().describe("El estudio de diseño o arquitectura, si escribe una diseñadora"),
+        que_quiere: z.string().optional().describe("Qué quiere cotizar, corto: 'Closet y mueble de TV'"),
+        zona: z.string().optional().describe("Barrio o zona (Costa del Este, Paitilla…)"),
+        edificio: z.string().optional().describe("Edificio o casa"),
+        apartamento: z.string().optional().describe("Solo número y letra: '19C'"),
+        resumen: z.string().max(1500).describe("Resumen en 2 a 4 líneas de lo que pide, en español"),
+        adjuntos: z.string().optional().describe("Qué adjuntos trae (planos, fotos, renders), en una línea"),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    guard(
+      "crear_solicitud_cotizacion",
+      ["cotizacion"],
+      async (a: {
+        gmail_message_id: string;
+        gmail_thread_id?: string;
+        enlace_gmail?: string;
+        recibido?: string;
+        nombre?: string;
+        correo?: string;
+        telefono?: string;
+        tipo: "cliente" | "diseñadora" | "otro";
+        estudio?: string;
+        que_quiere?: string;
+        zona?: string;
+        edificio?: string;
+        apartamento?: string;
+        resumen: string;
+        adjuntos?: string;
+      }) => {
+        const t = (v?: string) => v?.trim() || null;
+        const link = t(a.enlace_gmail) ?? `https://mail.google.com/mail/u/0/#all/${encodeURIComponent(a.gmail_thread_id?.trim() || a.gmail_message_id.trim())}`;
+        const received = t(a.recibido);
+        const res = await solicitudes.createSalesRequest({
+          gmailMessageId: a.gmail_message_id.trim(),
+          gmailThreadId: t(a.gmail_thread_id),
+          gmailLink: link,
+          receivedAt: received && !Number.isNaN(Date.parse(received)) ? new Date(received).toISOString() : null,
+          fromName: t(a.nombre),
+          fromEmail: t(a.correo),
+          phone: t(a.telefono),
+          senderKind: a.tipo,
+          firm: t(a.estudio),
+          what: t(a.que_quiere),
+          location: t(a.zona),
+          building: t(a.edificio),
+          unit: t(a.apartamento),
+          summary: t(a.resumen),
+          attachments: t(a.adjuntos),
+        });
+        // El aviso a Ventas (campanita, celular y correo) sale ya.
+        if (res.created) await dispatchNotices();
+        return ok(res.created ? { estado: "REGISTRADA", por_revisar_en: "Ventas → Seguimiento → Solicitudes" } : { estado: "YA ESTABA REGISTRADA" });
+      },
+    )
+  );
+
+  server.registerTool(
+    "registrar_revision_correo",
+    {
+      title: "Registrar que se revisó el correo de ventas",
+      description:
+        "Al terminar CADA revisión del correo ventas@ (aunque no haya nada nuevo): anota cuántos correos se revisaron y cuántas solicitudes se crearon. Si pasan días sin esta marca, la app avisa al administrador que la revisión dejó de correr.",
+      inputSchema: {
+        correos_revisados: z.number().int().min(0),
+        solicitudes_creadas: z.number().int().min(0),
+        nota: z.string().max(300).optional(),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    guard("registrar_revision_correo", ["cotizacion"], async (a: { correos_revisados: number; solicitudes_creadas: number; nota?: string }) => {
+      await recordRun(await createClient(), null, "correo_ventas", true, `${a.correos_revisados} correos, ${a.solicitudes_creadas} solicitudes${a.nota?.trim() ? ` · ${a.nota.trim()}` : ""}`);
+      return ok({ estado: "ANOTADA" });
     })
   );
 }

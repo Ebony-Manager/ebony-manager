@@ -6,6 +6,7 @@ import { requireModule } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { syncOpportunityFolderName } from "@/lib/google/drive-names";
 import * as ventas from "@/services/ventas";
+import * as solicitudes from "@/services/sales-requests";
 import { addProjectSubfolders, trashOpportunityFolder } from "@/services/drive-opportunity";
 import { syncProjectFormsAfter } from "@/services/project-forms";
 import { invoiceInAlegraAfterApproval } from "@/services/alegra-after";
@@ -86,4 +87,16 @@ export async function getOpportunityNotesAction(id: string): Promise<VentasResul
 
 export async function addOpportunityNoteAction(id: string, body: string) {
   return run(() => ventas.addOpportunityNote(id, body));
+}
+
+// ── Solicitudes de cotización que llegan por correo ──
+
+/** Formalizada: ya es la oportunidad `opportunityId` (se crea con la ventana de siempre, ya llenada). */
+export async function formalizeSalesRequestAction(requestId: string, opportunityId: string) {
+  return run(() => solicitudes.markRequestFormalized(requestId, opportunityId));
+}
+
+export async function discardSalesRequestAction(requestId: string, reason: string) {
+  if (!reason.trim()) return { ok: false as const, error: "Escoge el motivo." };
+  return run(() => solicitudes.discardSalesRequest(requestId, reason.trim()));
 }

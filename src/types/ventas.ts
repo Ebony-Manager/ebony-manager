@@ -94,3 +94,28 @@ export interface SalesPerson {
   id: string;
   name: string;
 }
+
+/** Una solicitud de cotización que llegó por correo a ventas@ (la crea la tarea programada de Claude). */
+export interface SalesRequest {
+  id: string;
+  gmailMessageId: string;
+  gmailLink: string | null;
+  receivedAt: string | null;
+  fromName: string | null;
+  fromEmail: string | null;
+  phone: string | null;
+  senderKind: "cliente" | "diseñadora" | "otro";
+  /** El estudio de diseño o arquitectura, si escribe una diseñadora. */
+  firm: string | null;
+  /** Qué quiere cotizar (closet, cocina…). */
+  what: string | null;
+  location: string | null;
+  building: string | null;
+  unit: string | null;
+  summary: string | null;
+  attachments: string | null;
+  /** El cliente o la firma del Directorio con ese correo, si ya existe. */
+  matchedClientId: string | null;
+  status: "pendiente" | "formalizada" | "descartada";
+  createdAt: string;
+}

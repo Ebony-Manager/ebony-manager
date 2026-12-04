@@ -16,6 +16,7 @@ export const NOTICE_RECIPIENTS: Record<string, { es: string; en: string }> = {
   purchasing_overdue: { es: "Administradores y quienes tienen Compras", en: "Admins and Purchasing users" },
   purchasing_received: { es: "Administradores y quienes tienen Compras", en: "Admins and Purchasing users" },
   attendance_adjustment: { es: "Administradores y quienes tienen Asistencia", en: "Admins and Attendance users" },
+  solicitud_cotizacion: { es: "Administradores y quienes tienen Cotización (Karina)", en: "Admins and Quotes users (Karina)" },
   sales_weekly_follow_up: { es: "Administradores y quienes tienen Cotización", en: "Admins and Quotes users" },
   orden_por_revisar: { es: "Administradores y quien aprueba órdenes (Breiner)", en: "Admins and order approvers (Breiner)" },
   orden_revisada: { es: "La diseñadora que la envió, administradores y quien aprueba órdenes", en: "The designer who sent it, admins and order approvers" },

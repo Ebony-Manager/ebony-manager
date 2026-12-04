@@ -1,6 +1,7 @@
 import { requireModule } from "@/lib/auth/dal";
 import { getClients, getOpportunities, getSalesPeople, getSalesProjects } from "@/services/ventas";
 import { getDesignerCandidates } from "@/services/project-designers";
+import { getPendingSalesRequests } from "@/services/sales-requests";
 import { driveEnabled } from "@/lib/google/drive";
 import { PipelineView } from "./pipeline-view";
 
@@ -8,15 +9,16 @@ import { PipelineView } from "./pipeline-view";
 // "Prospectos" de ClickUp). Todos los que tienen Cotización ven todo.
 export const dynamic = "force-dynamic";
 
-export default async function SeguimientoPage({ searchParams }: { searchParams: Promise<{ abrir?: string }> }) {
+export default async function SeguimientoPage({ searchParams }: { searchParams: Promise<{ abrir?: string; solicitudes?: string }> }) {
   const profile = await requireModule("cotizacion");
-  const [{ abrir }, opportunities, clients, people, projects, designerCandidates] = await Promise.all([
+  const [{ abrir, solicitudes }, opportunities, clients, people, projects, designerCandidates, requests] = await Promise.all([
     searchParams,
     getOpportunities(),
     getClients(),
     getSalesPeople(),
     getSalesProjects(),
     getDesignerCandidates().catch(() => []),
+    getPendingSalesRequests().catch(() => []),
   ]);
-  return <PipelineView opportunities={opportunities} clients={clients} people={people} projects={projects} designerCandidates={designerCandidates} openId={abrir ?? null} driveEnabled={driveEnabled()} currentUserId={profile.id} />;
+  return <PipelineView opportunities={opportunities} clients={clients} people={people} projects={projects} designerCandidates={designerCandidates} openId={abrir ?? null} requests={requests} openRequests={solicitudes === "1"} driveEnabled={driveEnabled()} currentUserId={profile.id} />;
 }

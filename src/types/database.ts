@@ -2643,6 +2643,12 @@ export type Database = {
         }
         Relationships: []
       }
+      sales_requests: {
+        Row: { id: string; gmail_message_id: string; gmail_thread_id: string | null; gmail_link: string | null; received_at: string | null; from_name: string | null; from_email: string | null; phone: string | null; sender_kind: string; firm: string | null; what: string | null; location: string | null; building: string | null; unit: string | null; summary: string | null; attachments: string | null; matched_client_id: string | null; status: string; discard_reason: string | null; opportunity_id: string | null; created_by: string | null; created_at: string; handled_by: string | null; handled_at: string | null }
+        Insert: { id?: string; gmail_message_id: string; gmail_thread_id?: string | null; gmail_link?: string | null; received_at?: string | null; from_name?: string | null; from_email?: string | null; phone?: string | null; sender_kind?: string; firm?: string | null; what?: string | null; location?: string | null; building?: string | null; unit?: string | null; summary?: string | null; attachments?: string | null; matched_client_id?: string | null; status?: string; discard_reason?: string | null; opportunity_id?: string | null; created_by?: string | null; created_at?: string; handled_by?: string | null; handled_at?: string | null }
+        Update: { id?: string; gmail_message_id?: string; gmail_thread_id?: string | null; gmail_link?: string | null; received_at?: string | null; from_name?: string | null; from_email?: string | null; phone?: string | null; sender_kind?: string; firm?: string | null; what?: string | null; location?: string | null; building?: string | null; unit?: string | null; summary?: string | null; attachments?: string | null; matched_client_id?: string | null; status?: string; discard_reason?: string | null; opportunity_id?: string | null; created_by?: string | null; created_at?: string; handled_by?: string | null; handled_at?: string | null }
+        Relationships: []
+      }
       sales_opportunities: {
         Row: {
           designer_employee_ids: string[]
