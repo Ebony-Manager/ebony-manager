@@ -34,7 +34,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       freeItems={freeItems}
       supplierOptions={supplierOptions}
       canApprove={hasModule(profile, "diseno_aprobar")}
-      canWithdraw={!hasModule(profile, "diseno_aprobar") || order.createdBy === profile.id}
+      canWithdraw={profile.role === "admin" || !hasModule(profile, "diseno_aprobar") || order.createdBy === profile.id}
     />
   );
 }
