@@ -356,7 +356,7 @@ export async function getHardwareVariantOptions(): Promise<HardwareVariantOption
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("hardware_variant_options");
   if (error) throw new Error(error.message);
-  return (data ?? []).map((r) => ({ variantId: r.variant_id, itemId: r.item_id, name: r.name, variant: r.variant, unit: r.unit, category: r.category, stock: num(r.stock) }));
+  return (data ?? []).map((r) => ({ variantId: r.variant_id, itemId: r.item_id, name: r.name, variant: r.variant, unit: r.unit, category: r.category, stock: num(r.stock), photoPath: r.photo_path }));
 }
 
 export async function getColorOptions(projectId: string): Promise<ColorOption[]> {

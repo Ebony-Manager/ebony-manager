@@ -4010,7 +4010,7 @@ export type Database = {
       }
       hardware_variant_options: {
         Args: Record<string, never>
-        Returns: { variant_id: string; item_id: string; name: string; variant: string | null; unit: string | null; category: string | null; stock: number }[]
+        Returns: { variant_id: string; item_id: string; name: string; variant: string | null; unit: string | null; category: string | null; stock: number; photo_path: string | null }[]
       }
       hardware_to_reserve: {
         Args: Record<string, never>

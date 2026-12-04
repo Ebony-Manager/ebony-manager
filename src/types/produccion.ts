@@ -191,6 +191,8 @@ export interface HardwareVariantOption {
   unit: string | null;
   category: string | null;
   stock: number;
+  /** Foto del artículo (bucket inventory-photos): para escoger sin confundir uno con otro. */
+  photoPath: string | null;
 }
 
 export interface ColorOption {

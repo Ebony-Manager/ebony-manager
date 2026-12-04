@@ -2,9 +2,10 @@
 
 import { TINTED_HEADER_CLASS, tintedHeader } from "@/components/shared/step-path";
 import * as React from "react";
+import { photoUrl, THUMB_WIDTH } from "@/lib/photo-url";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { FileText, FolderOpen, Hammer, ListChecks, Pencil, Plus, Truck, Upload, Wrench, X } from "lucide-react";
+import { FileText, FolderOpen, Hammer, ListChecks, Package, Pencil, Plus, Truck, Upload, Wrench, X } from "lucide-react";
 import { DrivePicker } from "@/app/(app)/diseno/drive-picker";
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -959,7 +960,8 @@ function HardwareDialog({
   const { requestClose, dialog } = useDiscardGuard(() => !!itemId || !!description.trim() || !!supplierId || !!qty || !!notes.trim(), onClose);
   const quantity = Number(qty.replace(",", "."));
   const categories = [...new Set(items.map((i) => i.category ?? ""))];
-  const unit = source === "inventario" ? items.find((i) => i.variantId === itemId)?.unit : null;
+  const picked = source === "inventario" ? items.find((i) => i.variantId === itemId) : undefined;
+  const unit = picked?.unit ?? null;
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -1023,6 +1025,15 @@ function HardwareDialog({
                 categories={categories}
                 placeholder={to("f_inventory_item")}
               />
+              {picked && (
+                <span className="mt-2 flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-2">
+                  <ItemThumb path={picked.photoPath} name={picked.name} className="size-24" />
+                  <span className="text-sm">
+                    <span className="block font-medium text-foreground">{picked.name}</span>
+                    {picked.variant && <span className="block text-muted-foreground">{picked.variant}</span>}
+                  </span>
+                </span>
+              )}
             </Field>
           ) : (
             <>
@@ -1121,7 +1132,7 @@ function InventorySelect({
   const field = useField();
   return (
     <Select value={value || undefined} onValueChange={onChange}>
-      <SelectTrigger id={field?.id} aria-invalid={field?.invalid || undefined} className="w-full">
+      <SelectTrigger id={field?.id} aria-invalid={field?.invalid || undefined} className="h-auto min-h-9 w-full py-1.5">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -1132,8 +1143,14 @@ function InventorySelect({
               .filter((i) => (i.category ?? "") === c)
               .map((i) => (
                 <SelectItem key={i.variantId} value={i.variantId}>
-                  {i.name}
-                  {i.variant ? ` · ${i.variant}` : ""}
+                  {/* Con su foto: en texto se confunden (brazo mecánico vs. hidráulico). */}
+                  <span className="flex items-center gap-2.5">
+                    <ItemThumb path={i.photoPath} name={i.name} className="size-9" />
+                    <span>
+                      {i.name}
+                      {i.variant ? ` · ${i.variant}` : ""}
+                    </span>
+                  </span>
                 </SelectItem>
               ))}
           </SelectGroup>
@@ -1141,6 +1158,13 @@ function InventorySelect({
       </SelectContent>
     </Select>
   );
+}
+
+/** La foto de un artículo del inventario (o un cuadrito con el ícono si no tiene). */
+function ItemThumb({ path, name, className }: { path: string | null; name: string; className: string }) {
+  if (!path) return <span className={`flex shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground ${className}`}><Package className="size-4" /></span>;
+  // eslint-disable-next-line @next/next/no-img-element -- dirección propia /api/foto; next/image no aplica.
+  return <img src={photoUrl("inventory-photos", path, THUMB_WIDTH)} alt={name} className={`shrink-0 rounded-md border border-border bg-white object-contain ${className}`} />;
 }
 
 /** Un material que se aparta para la orden. */
