@@ -23,7 +23,7 @@ interface Credentials {
 }
 
 /** El JSON de la llave; si al copiarlo se quedó fuera la "}" final, se completa. */
-function parseKeyJson(raw: string): { client_email?: string; private_key?: string; type?: string } {
+function parseKeyJson(raw: string): { client_email?: string; private_key?: string; type?: string; client_id?: string } {
   const text = raw.trim();
   try {
     return JSON.parse(text);
@@ -33,7 +33,8 @@ function parseKeyJson(raw: string): { client_email?: string; private_key?: strin
   }
 }
 
-function credentials(): Credentials | null {
+/** La llave de la cuenta de servicio (también la usa lib/google/gmail.ts). */
+export function credentials(): Credentials | null {
   const raw = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
   if (!raw) return null;
   try {
@@ -89,6 +90,37 @@ export function driveEnabled(): boolean {
 }
 
 const b64url = (s: string | Buffer) => Buffer.from(s).toString("base64url");
+
+/** El «ID de cliente» de la cuenta de servicio (no es secreto): lo pide la consola de Workspace para la delegación. */
+export function serviceAccountClientId(): string | null {
+  const raw = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+  if (!raw) return null;
+  try {
+    return parseKeyJson(raw).client_id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Firma el JWT de la cuenta de servicio y lo cambia por un token de Google (`sub`: actuar en nombre de ese usuario). */
+export async function serviceAccountToken(scope: string, sub?: string): Promise<string> {
+  const creds = credentials();
+  if (!creds) throw new Error("Falta la llave de Google (GOOGLE_SERVICE_ACCOUNT_JSON en Vercel).");
+  const now = Math.floor(Date.now() / 1000);
+  const claims: Record<string, string | number> = { iss: creds.clientEmail, scope, aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 };
+  if (sub) claims.sub = sub;
+  const unsigned = `${b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${b64url(JSON.stringify(claims))}`;
+  const signature = createSign("RSA-SHA256").update(unsigned).sign(creds.privateKey).toString("base64url");
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${unsigned}.${signature}` }),
+    cache: "no-store",
+  });
+  const json = (await res.json()) as { access_token?: string; error_description?: string; error?: string };
+  if (!res.ok || !json.access_token) throw new Error(`Google no dio acceso: ${json.error_description ?? json.error ?? res.status}`);
+  return json.access_token;
+}
 
 let cachedToken: { value: string; expiresAt: number } | null = null;
 
@@ -274,6 +306,15 @@ export async function startUpload(parentId: string, name: string, mimeType: stri
   const location = res.headers.get("location");
   if (!location) throw new Error("Drive no devolvió la dirección de subida.");
   return location;
+}
+
+/** Sube un archivo de cualquier tamaño desde el servidor (sesión «resumable»). Devuelve su id. */
+export async function uploadLarge(name: string, mimeType: string, data: ArrayBuffer, parentId: string): Promise<string> {
+  if (data.byteLength <= 4 * 1024 * 1024) return uploadBytes(name, mimeType, data, parentId);
+  const session = await startUpload(parentId, name, mimeType, data.byteLength, null);
+  const res = await fetch(session, { method: "PUT", headers: { "Content-Type": mimeType || "application/octet-stream" }, body: data, cache: "no-store" });
+  if (!res.ok) throw new Error(`Drive no aceptó el archivo (${res.status}).`);
+  return ((await res.json()) as { id: string }).id;
 }
 
 /** Carpetas (no borradas) con ese nombre exacto en las unidades que ve la cuenta, con su carpeta madre. */

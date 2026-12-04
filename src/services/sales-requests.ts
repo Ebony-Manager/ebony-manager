@@ -3,7 +3,9 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { SalesRequest } from "@/types/ventas";
 import type { Json } from "@/types/database";
-import { driveEnabled, driveRoot, ensureSubfolders, getParents, isInsideFolder, moveItem, trashItem } from "@/lib/google/drive";
+import { driveEnabled, driveRoot, ensureSubfolders, getParents, isInsideFolder, moveItem, trashItem, uploadLarge } from "@/lib/google/drive";
+import { messageAttachments } from "@/lib/google/gmail";
+import { recordRun } from "@/lib/integrations/record";
 
 // Solicitudes de cotización que llegan por correo (ver supabase/migrations/20261204180000_solicitudes_cotizacion.sql).
 
@@ -145,7 +147,62 @@ export async function createSalesRequest(r: NewSalesRequest): Promise<{ created:
     if (error.code === "23505") return { created: false, id: null };
     throw new Error(error.message);
   }
+  // Sin adjuntos pasados por la tarea: la app los trae directo de Gmail (planos, PDF, fotos) y los guarda en Drive.
+  if (files.length === 0) await copyMailAttachments(data.id, r).catch(() => undefined);
   return { created: true, id: data.id };
+}
+
+/** Para una solicitud que llegó sin adjuntos (ej. antes de autorizar Gmail): traerlos ahora. Devuelve cuántos trajo. */
+export async function fetchRequestAttachments(id: string): Promise<number> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("sales_requests").select("*").eq("id", id).single();
+  if (error) throw new Error(error.message);
+  if (filesOf(data.files).length) return filesOf(data.files).length;
+  await copyMailAttachments(id, {
+    gmailMessageId: data.gmail_message_id,
+    gmailThreadId: data.gmail_thread_id,
+    gmailLink: data.gmail_link,
+    receivedAt: data.received_at,
+    fromName: data.from_name,
+    fromEmail: data.from_email,
+    phone: null,
+    senderKind: "cliente",
+    firm: null,
+    what: null,
+    location: null,
+    building: null,
+    unit: null,
+    summary: null,
+    attachments: null,
+    files: [],
+  }, true);
+  const { data: after } = await supabase.from("sales_requests").select("files").eq("id", id).single();
+  return after ? filesOf(after.files).length : 0;
+}
+
+/** Trae los adjuntos del correo desde Gmail a la carpeta de solicitudes y los anota en la solicitud. */
+async function copyMailAttachments(id: string, r: NewSalesRequest, raise = false): Promise<void> {
+  const supabase = await createClient();
+  let folder: string | null = null;
+  try {
+    folder = await requestsFolderId();
+    if (!folder) return;
+    const attachments = await messageAttachments(r.gmailMessageId);
+    if (attachments.length === 0) return;
+    const day = (r.receivedAt ?? new Date().toISOString()).slice(0, 10);
+    const who = (r.fromName || r.fromEmail || "").replace(/[\\/:*?"<>|]/g, " ").trim();
+    const saved: { id: string; name: string }[] = [];
+    for (const a of attachments) {
+      const name = [day, who, a.name].filter(Boolean).join(" · ");
+      saved.push({ id: await uploadLarge(name, a.mimeType, a.data, folder), name });
+    }
+    await supabase.from("sales_requests").update({ files: saved }).eq("id", id);
+    await recordRun(supabase, null, "gmail", true, `${saved.length} adjuntos de ${r.fromEmail ?? r.gmailMessageId}`);
+  } catch (err) {
+    // Sin la delegación en Google Workspace (o Gmail caído): la solicitud queda igual, con el enlace al correo.
+    await recordRun(supabase, null, "gmail", false, err instanceof Error ? err.message : "Error");
+    if (raise) throw err;
+  }
 }
 
 /** Los adjuntos de una solicitud (para moverlos o borrarlos). */

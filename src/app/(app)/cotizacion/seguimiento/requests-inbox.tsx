@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EmptyState } from "@/components/shared/page-header";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { useLang } from "@/context/language-context";
-import { discardSalesRequestAction } from "../ventas-actions";
+import { discardSalesRequestAction, fetchRequestAttachmentsAction } from "../ventas-actions";
 import { useTv } from "../ventas-common";
 import { DriveFileLink } from "@/components/shared/drive-file-link";
 
@@ -71,6 +71,15 @@ function RequestCard({ r, client, onFormalize }: { r: SalesRequest; client: Clie
   const where = [r.location, r.building, r.unit].filter(Boolean).join(" · ");
   const kind = r.senderKind === "diseñadora" ? tv("req_kind_designer") : r.senderKind === "otro" ? tv("req_kind_other") : tv("req_kind_client");
 
+  async function fetchFiles() {
+    setBusy(true);
+    const res = await fetchRequestAttachmentsAction(r.id);
+    setBusy(false);
+    if (!res.ok) return void toast.error(res.error, { duration: 8000 });
+    if (res.data > 0) toast.success(tv("req_files_fetched", { n: res.data }));
+    else toast(tv("req_files_none"));
+  }
+
   async function discard() {
     if (!reason) return void toast.error(tv("req_pick_reason"));
     setBusy(true);
@@ -113,9 +122,12 @@ function RequestCard({ r, client, onFormalize }: { r: SalesRequest; client: Clie
           </span>
         )}
         {r.attachments && r.files.length === 0 && (
-          <span className="flex items-center gap-1">
+          <span className="flex flex-wrap items-center gap-1">
             <Paperclip className="size-3" />
             {r.attachments}
+            <button type="button" className="ml-1 font-medium text-primary hover:underline disabled:opacity-50" disabled={busy} onClick={() => void fetchFiles()}>
+              {tv("req_fetch_files")}
+            </button>
           </span>
         )}
         {client && (

@@ -106,3 +106,8 @@ export async function discardSalesRequestAction(requestId: string, reason: strin
   if (!reason.trim()) return { ok: false as const, error: "Escoge el motivo." };
   return run(() => solicitudes.discardSalesRequest(requestId, reason.trim()));
 }
+
+/** Traer los adjuntos del correo de una solicitud que llegó sin ellos. */
+export async function fetchRequestAttachmentsAction(requestId: string) {
+  return run(() => solicitudes.fetchRequestAttachments(requestId));
+}
