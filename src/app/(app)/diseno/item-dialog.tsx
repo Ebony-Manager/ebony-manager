@@ -24,7 +24,7 @@ import { ICON } from "@/lib/ui/concepts";
 import type { DesignerOption, ItemEvent, ItemFile, ProjectItem } from "@/types/diseno";
 import { ItemColors } from "./item-colors";
 import { advanceItemAction, assignItemsAction, deleteItemAction, getItemEventsAction, removeItemFileAction, updateItemAction } from "./actions";
-import { DesignerSelect, FEATURE_ICON, FILE_ICON, daysInStage, daysLabel, driveFile, isLate, stageLabel, useTd } from "./shared";
+import { DesignerSelect, FEATURE_ICON, FILE_ICON, daysInStage, daysLabel, isLate, stageLabel, useTd } from "./shared";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { STAGE_LATE_DAYS } from "@/types/diseno";
@@ -38,6 +38,7 @@ import { uploadItemFiles } from "./shared";
 import type { OrderSummary } from "@/types/produccion";
 import { NewOrderDialog } from "./orden/shared";
 import { orderPath } from "./orden/paths";
+import { DriveFileLink } from "@/components/shared/drive-file-link";
 
 /**
  * La ficha de un ítem: su etapa y desde cuándo, el paso siguiente en grande, sus archivos (hoja de medidas, fotos,
@@ -339,10 +340,10 @@ export function ItemDialog({
                     const { icon: KindIcon, className } = FILE_ICON[f.kind];
                     return <KindIcon className={`size-4 shrink-0 ${className}`} />;
                   })()}
-                  <a href={driveFile(f.driveFileId)} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate hover:underline">
+                  <DriveFileLink id={f.driveFileId} name={f.name} className="min-w-0 flex-1 truncate hover:underline">
                     <span className="text-xs text-muted-foreground">{fileLabel(f)} · </span>
                     {f.name}
-                  </a>
+                  </DriveFileLink>
                   {(() => {
                     // La hoja de medidas o la aprobada de un paso ya dado solo se cambia; en una orden en revisión, nada.
                     const action = fileAction(item, f, myOrder?.status ?? null);

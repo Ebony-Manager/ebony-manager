@@ -6,7 +6,7 @@ import { AlertTriangle, CheckCircle2, ExternalLink, FileText, FolderOpen, Image 
 
 import type { Project } from "@/types/contractors";
 import type { ProjectDelivery } from "@/types/deliveries";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ProfileCard } from "@/components/shared/profile-card";
 import { EmptyState } from "@/components/shared/page-header";
@@ -16,6 +16,7 @@ import { t, strings } from "@/lib/i18n";
 import { updateProjectAction } from "../../contratistas/actions";
 import { assignDeliveryAction, getActaUrlAction } from "../delivery-actions";
 import type { DeliveryKind } from "@/lib/deliveries/acta-form";
+import { DriveFileLink } from "@/components/shared/drive-file-link";
 
 const folderUrl = (id: string) => `https://drive.google.com/drive/folders/${id}`;
 
@@ -169,12 +170,11 @@ function DeliveryCard({ delivery: d, readOnly = false }: { delivery: ProjectDeli
         </div>
         <div className="flex flex-wrap gap-2">
           {d.pdfFileId && (
-            <Button size="sm" variant="outline" asChild>
-              <a href={`/api/drive/file/${d.pdfFileId}`} target="_blank" rel="noreferrer">
-                <FileText className="size-3.5" />
-                {tt("acta_pdf")}
-              </a>
-            </Button>
+            // Se abre en la ventana de la app (con «cerrar»): en la app del celular la pestaña nueva no tenía cómo volver.
+            <DriveFileLink id={d.pdfFileId} name="acta.pdf" mimeType="application/pdf" className={buttonVariants({ size: "sm", variant: "outline" })}>
+              <FileText className="size-3.5" />
+              {tt("acta_pdf")}
+            </DriveFileLink>
           )}
           {!readOnly && d.driveFolderId && (
             <Button size="sm" variant="ghost" asChild>

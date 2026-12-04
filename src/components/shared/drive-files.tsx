@@ -326,7 +326,8 @@ function FolderBrowser({ rootId, className }: { rootId: string; className?: stri
   );
 }
 
-function PreviewDialog({ item, onClose }: { item: DriveItem | null; onClose: () => void }) {
+/** La ventana para ver un archivo dentro de la app (con su botón de cerrar): PDF, imagen o video; lo demás, descargar o abrir en Drive. */
+export function PreviewDialog({ item, onClose }: { item: DriveItem | null; onClose: () => void }) {
   const { td } = useTd();
   const kind = !item
     ? null

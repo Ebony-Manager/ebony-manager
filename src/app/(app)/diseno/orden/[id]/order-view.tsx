@@ -33,7 +33,6 @@ import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { formatCents } from "@/lib/planilla/payroll-period";
 import { laborAmountCents, laborTotals, orderMissing, supplierCounts } from "@/lib/produccion/missing";
 import { projectPath } from "@/app/(app)/proyectos/paths";
-import { driveFile } from "@/app/(app)/diseno/shared";
 import {
   EDITABLE_ORDER_STATUSES,
   REQUIRED_ORDER_FILES,
@@ -75,6 +74,7 @@ import {
 import { ReserveSection } from "../reserve-section";
 import { t, strings } from "@/lib/i18n";
 import { OrderChecklist, OrderStatusBadge, OrderSteps, itemsLabel, useTo, type To } from "../shared";
+import { DriveFileLink } from "@/components/shared/drive-file-link";
 
 /** Lo que la ventana de la orden hace después de cada cambio: volver a leer la orden (en la página, nada: la recarga sola). */
 export const OrderRefresh = React.createContext<() => void>(() => undefined);
@@ -663,11 +663,11 @@ function ItemDocsRow({ order, kind, to }: { order: ProductionOrder; kind: "medid
         <span className="font-normal text-muted-foreground"> · {to("from_items")}</span>
       </p>
       {[...files.entries()].map(([id, f]) => (
-        <a key={id} href={driveFile(id)} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 text-sm text-primary hover:underline">
+        <DriveFileLink key={id} id={id} name={f.name} className="flex min-w-0 items-center gap-2 text-sm text-primary hover:underline">
           <FileText className="size-4 shrink-0 text-muted-foreground" />
           <span className="truncate">{f.name}</span>
           {f.items.length < order.items.length && <span className="shrink-0 text-xs text-muted-foreground">({f.items.join(", ")})</span>}
-        </a>
+        </DriveFileLink>
       ))}
       {missing.length > 0 && (
         <p className="text-xs text-muted-foreground">
@@ -798,9 +798,9 @@ function DocRow({
       {files.map((f) => (
         <div key={f.id} className="flex items-center gap-2 text-sm">
           <FileText className="size-4 shrink-0 text-muted-foreground" />
-          <a href={driveFile(f.driveFileId)} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-primary hover:underline">
+          <DriveFileLink id={f.driveFileId} name={f.name} className="min-w-0 flex-1 truncate text-primary hover:underline">
             {f.name}
-          </a>
+          </DriveFileLink>
           {editable && (
             <ConfirmButton iconOnly icon={X} label={to("remove_file")} confirmLabel={to("confirm_remove")} className="shrink-0 text-muted-foreground" onConfirm={() => void removeFile(f.id)} />
           )}

@@ -15,7 +15,8 @@ import { SUPPLIER_CODE_EXAMPLE, normalizeSupplierCode } from "@/lib/colores/code
 import { averageColorFromFile } from "@/lib/colores/palette";
 import { ColorSwatch } from "@/components/shared/color-swatch";
 import { deleteSampleAction, removeWorkOrderFileAction, setSampleCodeAction, setSampleHexAction, setSampleStatusAction } from "./actions";
-import { driveFile, driveThumb, uploadWorkOrderFiles, type Tt } from "./shared";
+import { driveThumb, uploadWorkOrderFiles, type Tt } from "./shared";
+import { DriveFileLink } from "@/components/shared/drive-file-link";
 
 /** Cuántas muestras de la solicitud están listas. */
 export const samplesDone = (order: WorkOrder) => order.samples.filter((s) => s.status === "listo").length;
@@ -303,10 +304,10 @@ function Thumbs({ files, removeLabel, confirmLabel, busy, onRemove }: { files: W
     <div className="flex flex-wrap gap-2">
       {files.map((f) => (
         <div key={f.id} className="relative">
-          <a href={driveFile(f.driveFileId)} target="_blank" rel="noreferrer" title={f.name}>
+          <DriveFileLink id={f.driveFileId} name={f.name} title={f.name} mimeType="image/jpeg" className="block">
             {/* eslint-disable-next-line @next/next/no-img-element -- la foto pasa por la app (Drive privado) */}
             <img src={driveThumb(f.driveFileId)} alt={f.name} loading="lazy" className="size-20 rounded-md border border-border bg-muted object-cover" />
-          </a>
+          </DriveFileLink>
           {onRemove && (
             <ConfirmButton
               iconOnly
