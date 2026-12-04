@@ -4340,8 +4340,8 @@ export const strings = {
     emails_title: { es: "Resúmenes por correo", en: "Email digests" },
     catalog_title: { es: "Avisos de la app", en: "App alerts" },
     catalog_hint: {
-      es: "Todos los avisos que existen, a quién le llegan y por dónde. El buzón siempre está. «Celular» es lo que trae por defecto (el equipo siempre lo recibe; cada admin lo cambia en Mi perfil). «Correo» lo prende o apaga para todos; cada persona puede apagar los suyos en Mi perfil.",
-      en: "Every alert there is, who gets it and through which channel. The inbox is always on. “Phone” is the default (the team always gets it; each admin changes it in My profile). “Email” turns it on or off for everyone; each person can turn theirs off in My profile.",
+      es: "Todos los avisos que existen, a quién le llegan y por dónde. El buzón siempre está. «Celular» es lo que trae por defecto (el equipo siempre lo recibe; cada admin lo cambia en Mi perfil). «Correo» es obligatorio: lo prendes o apagas aquí para todos y nadie lo puede apagar por su cuenta.",
+      en: "Every alert there is, who gets it and through which channel. The inbox is always on. “Phone” is the default (the team always gets it; each admin changes it in My profile). “Email” is mandatory: you turn it on or off here for everyone, and nobody can turn it off on their own.",
     },
     ch_inbox: { es: "Buzón", en: "Inbox" },
     ch_push: { es: "Celular", en: "Phone" },

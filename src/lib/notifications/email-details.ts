@@ -125,7 +125,7 @@ export async function noticeModel(db: Db, site: string, n: NoticeRow): Promise<E
     lead: n.body,
     by: n.actorName ? { name: n.actorName, label: "Por" } : null,
     button: { href: url, label: BUTTON[n.typeKey] ?? "Abrir en Ebony Manager" },
-    footnote: `${WHY[n.typeKey] ?? ""} Puedes apagar estos correos en Mi perfil → Notificaciones.`.trim(),
+    footnote: WHY[n.typeKey] ?? "Te llega por tu trabajo en Ebony Manager.",
   };
   try {
     switch (n.typeKey) {

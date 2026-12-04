@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Bell, BellRing, Eye, Inbox, Mail, Send } from "lucide-react";
+import { BellRing, Eye, Inbox, Mail, Send } from "lucide-react";
 
 import type { AppUser } from "@/types/usuarios";
 import type { NotificationSetting, NotificationType } from "@/services/notifications";
@@ -36,14 +36,16 @@ export function NotificacionesClient({ settings, users, types }: { settings: Not
 
       <SectionHeader title={tn("catalog_title")} />
       <p className="-mt-2 max-w-2xl text-sm text-muted-foreground">{tn("catalog_hint")}</p>
-      <TypeCatalog types={types} tn={tn} />
-
-      <SectionHeader title={tn("emails_title")} />
-      {settings
-        .filter((s) => CATALOG[s.key])
-        .map((s) => (
-          <NotificationCard key={s.key} setting={s} users={users} tn={tn} />
-        ))}
+      <TypeCatalog
+        types={types}
+        tn={tn}
+        // Los resúmenes por correo (el diario del Almacén) son un aviso más de su módulo: van en su grupo.
+        extra={{
+          almacen: settings
+            .filter((s) => CATALOG[s.key])
+            .map((s) => <NotificationCard key={s.key} setting={s} users={users} tn={tn} />),
+        }}
+      />
     </div>
   );
 }
@@ -99,18 +101,16 @@ function NotificationCard({
   }
 
   return (
-    <section className="flex max-w-2xl flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
+    <div className="flex flex-col gap-4 px-3.5 py-3">
       <div className="flex items-start justify-between gap-4">
-        <div className="flex gap-3">
-          <Bell className="mt-0.5 size-5 shrink-0 text-walnut" />
-          <div>
-            <h2 className="font-semibold">{tn(meta.title)}</h2>
-            <p className="text-sm text-muted-foreground">{tn(meta.desc)}</p>
-          </div>
+        <div className="min-w-0">
+          <p className="text-sm font-medium">📦 {tn(meta.title)}</p>
+          <p className="text-xs text-muted-foreground">{tn(meta.desc)}</p>
         </div>
-        <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm font-medium">
-          <input type="checkbox" className="size-4" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
-          {enabled ? tn("on") : tn("off")}
+        <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+          <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+          <Mail className={`size-3.5 ${enabled ? "text-primary" : "text-muted-foreground/40"}`} />
+          {tn("ch_email")}
         </label>
       </div>
 
@@ -177,16 +177,25 @@ function NotificationCard({
           {saving ? tn("saving") : tn("save")}
         </Button>
       </div>
-    </section>
+    </div>
   );
 }
 
 /** El catálogo: cada aviso con a quién le llega y por dónde (buzón, celular, correo), y su correo para verlo o probarlo. */
-function TypeCatalog({ types, tn }: { types: NotificationType[]; tn: (k: keyof typeof strings.notificaciones) => string }) {
+function TypeCatalog({
+  types,
+  tn,
+  extra = {},
+}: {
+  types: NotificationType[];
+  tn: (k: keyof typeof strings.notificaciones) => string;
+  /** Filas que no son un tipo de aviso (el resumen diario del Almacén), al final de su módulo. */
+  extra?: Record<string, React.ReactNode[]>;
+}) {
   const { lang } = useLang();
   const [state, setState] = React.useState(() => Object.fromEntries(types.map((ty) => [ty.key, { email: ty.email, push: ty.defaultPush }])));
   const [busy, setBusy] = React.useState<string | null>(null);
-  const modules = [...new Set(types.map((ty) => ty.module))];
+  const modules = [...new Set([...types.map((ty) => ty.module), ...Object.keys(extra)])];
 
   async function toggle(key: string, patch: { email?: boolean; push?: boolean }) {
     const before = state[key];
@@ -268,6 +277,7 @@ function TypeCatalog({ types, tn }: { types: NotificationType[]; tn: (k: keyof t
                   </div>
                 );
               })}
+            {extra[module]}
           </div>
         </section>
       ))}

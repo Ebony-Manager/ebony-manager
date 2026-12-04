@@ -11,7 +11,7 @@ import { adminClient } from "./push";
  * destinatario, con el lenguaje visual de la app (lib/email/blocks.ts) y los
  * datos de verdad del aviso (lib/notifications/email-details.ts). Cada
  * destinatario queda marcado (`email_sent_at`) aunque su tipo no lleve correo.
- * La persona puede apagar el correo de un tipo en Mi perfil → Notificaciones.
+ * Los correos son obligatorios: solo el admin prende o apaga el correo de un tipo (Settings → Notificaciones).
  */
 
 export const EMAIL_SITE = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://admin.ebonypanama.com").replace(/\/$/, "");
@@ -42,15 +42,13 @@ export async function dispatchPendingEmail(): Promise<number> {
 
   const noticeIds = [...new Set(recipients.map((r) => r.notification_id))];
   const userIds = [...new Set(recipients.map((r) => r.user_id))];
-  const [{ data: notices }, { data: types }, { data: prefs }, { data: people }] = await Promise.all([
+  const [{ data: notices }, { data: types }, { data: people }] = await Promise.all([
     db.from("app_notifications").select("id,type_key,module,title,body,href,actor_id,actor_name,dedupe_key").in("id", noticeIds),
     db.from("notification_types").select("key,email,active"),
-    db.from("user_notification_preferences").select("user_id,type_key,email_enabled").in("user_id", userIds),
     db.from("profiles").select("id,email").in("id", userIds),
   ]);
   const noticeById = new Map((notices ?? []).map((n) => [n.id, n]));
   const withEmail = new Set((types ?? []).filter((t) => t.email && t.active).map((t) => t.key));
-  const off = new Set((prefs ?? []).filter((p) => p.email_enabled === false).map((p) => `${p.user_id}:${p.type_key}`));
   const emailOf = new Map((people ?? []).map((p) => [p.id, p.email]));
 
   // El mismo correo para todos los destinatarios de un aviso: se arma una vez.
@@ -68,7 +66,7 @@ export async function dispatchPendingEmail(): Promise<number> {
       .is("email_sent_at", null)
       .select("user_id");
     if (!claimed?.length) continue;
-    if (!n?.type_key || !withEmail.has(n.type_key) || !to || off.has(`${r.user_id}:${n.type_key}`)) continue;
+    if (!n?.type_key || !withEmail.has(n.type_key) || !to) continue;
     if (!built.has(n.id))
       built.set(n.id, noticeEmail({ typeKey: n.type_key, module: n.module, title: n.title, body: n.body, href: n.href, actorId: n.actor_id, actorName: n.actor_name, dedupeKey: n.dedupe_key }));
     const mail = await built.get(n.id)!;
