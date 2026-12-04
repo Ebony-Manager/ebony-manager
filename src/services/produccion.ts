@@ -105,6 +105,7 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
     noHardware: o.no_hardware,
     notes: o.notes,
     sentAt: o.sent_at,
+    createdBy: o.created_by,
     createdAt: o.created_at,
     items: orderItems,
     files: (files.data ?? []).map(

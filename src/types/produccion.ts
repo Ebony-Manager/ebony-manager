@@ -134,6 +134,8 @@ export interface ProductionOrder {
   noHardware: boolean;
   notes: string | null;
   sentAt: string | null;
+  /** Quién hizo la orden (la diseñadora): solo ella la vuelve a editar mientras está en revisión. */
+  createdBy: string | null;
   createdAt: string;
   items: OrderItem[];
   files: OrderFile[];

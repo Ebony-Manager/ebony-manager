@@ -3,11 +3,13 @@
 import { TINTED_HEADER_CLASS, tintedHeader } from "@/components/shared/step-path";
 import * as React from "react";
 import { photoUrl, THUMB_WIDTH } from "@/lib/photo-url";
+import { useConfirm } from "@/components/shared/confirm-dialog";
+import { formatDateCompact } from "@/lib/planilla/format";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, FileText, FolderOpen, Hammer, ListChecks, MoreHorizontal, Package, Pencil, Plus, Truck, Upload, Wrench, X } from "lucide-react";
+import { Check, ChevronDown, CircleCheck, FileText, FolderOpen, Hammer, ListChecks, MoreHorizontal, Package, Pencil, Plus, TriangleAlert, Truck, Upload, Wrench, X } from "lucide-react";
 import { DrivePicker } from "@/app/(app)/diseno/drive-picker";
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -84,6 +86,7 @@ export function OrderView({
   freeItems,
   supplierOptions = [],
   canApprove = false,
+  canWithdraw = true,
   variant = "page",
   onDeleted,
 }: {
@@ -97,6 +100,8 @@ export function OrderView({
   supplierOptions?: SupplierOption[];
   /** Tiene el permiso de aprobar órdenes (Breiner, admin). */
   canApprove?: boolean;
+  /** Puede «Volver a editar» mientras está en revisión (la diseñadora; quien aprueba no ve ese botón). */
+  canWithdraw?: boolean;
   /** «dialog»: dentro de la ventana flotante del tablero (sin «volver»). */
   variant?: "page" | "dialog";
   onDeleted?: () => void;
@@ -112,6 +117,11 @@ export function OrderView({
   const [supplierPreset, setSupplierPreset] = React.useState<{ supplierId: string; supplies: SupplyKind } | null>(null);
   const [returnNote, setReturnNote] = React.useState("");
   const [returnError, setReturnError] = React.useState<string | null>(null);
+  // «Pedir corrección» abre la caja de lo que hay que corregir (antes estaba siempre abierta).
+  const [fixing, setFixing] = React.useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
+  const reviewing = order.status === "en_revision" && canApprove;
+  const sentOn = order.sentAt ? formatDateCompact(lang, order.sentAt.slice(0, 10)) : null;
   // «Enviar a revisión» siempre se puede tocar: si falta algo, la lista «Lo que falta» se marca en rojo (y se lleva a la vista).
   const [sendTried, setSendTried] = React.useState(false);
   const checklistRef = React.useRef<HTMLDivElement>(null);
@@ -147,9 +157,20 @@ export function OrderView({
 
   const headerAction = 
           order.status === "en_revision" ? (
-            <Button variant="outline" disabled={busy} onClick={() => void act(() => withdrawOrderAction(order.id), to("withdrawn"))}>
-              {to("withdraw")}
-            </Button>
+            canWithdraw ? (
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() =>
+                  void confirm({ title: to("withdraw_q"), message: to("withdraw_msg"), confirmLabel: to("withdraw_yes") }).then(
+                    (ok) => ok && act(() => withdrawOrderAction(order.id), to("withdrawn")),
+                  )
+                }
+              >
+                <Pencil className="size-3.5" />
+                {to("withdraw")}
+              </Button>
+            ) : null
           ) : editable ? (
             <Button
               disabled={busy}
@@ -208,38 +229,14 @@ export function OrderView({
         </div>
       )}
 
-      {order.status === "en_revision" && canApprove && (
-        <div className="flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
-          <div>
-            <p className="text-sm font-medium text-foreground">{to("review_title")}</p>
-            <p className="text-xs text-muted-foreground">{to("review_hint")}</p>
-          </div>
-          <Field label={to("review_note")} error={returnError ?? undefined}>
-            <Textarea
-              rows={2}
-              value={returnNote}
-              onChange={(e) => {
-                setReturnNote(e.target.value);
-                setReturnError(null);
-              }}
-              placeholder={to("return_note_ph")}
-            />
-          </Field>
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() => {
-                if (!returnNote.trim()) return void setReturnError(to("err_return_note"));
-                void act(() => reviewOrderAction(order.id, false, returnNote), to("returned")).then((ok) => ok && setReturnNote(""));
-              }}
-            >
-              {to("return_fix")}
-            </Button>
-            <Button disabled={busy} onClick={() => void act(() => reviewOrderAction(order.id, true, ""), to("approved"))}>
-              {to("approve")}
-            </Button>
-          </div>
+      {/* En revisión: arriba solo el aviso; los botones de quien revisa van abajo, fijos (se revisa la orden completa antes). */}
+      {order.status === "en_revision" && (
+        <div className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2.5 text-sm">
+          <p className="font-medium text-foreground">
+            {reviewing ? to("review_waiting") : to("review_waiting_other")}
+            {sentOn && <span className="font-normal text-muted-foreground"> · {to("sent_on", { d: sentOn })}</span>}
+          </p>
+          <p className="text-xs text-muted-foreground">{reviewing ? to("review_hint") : canWithdraw ? to("in_review_note") : to("in_review_note_other")}</p>
         </div>
       )}
 
@@ -264,9 +261,7 @@ export function OrderView({
             </p>
           )}
         </div>
-      ) : (
-        order.status === "en_revision" && <p className="text-sm text-muted-foreground">{to("in_review_note")}</p>
-      )}
+      ) : null}
 
       {/* Ítems y color */}
       <FormSection
@@ -536,6 +531,68 @@ export function OrderView({
 
       <AddItemsDialog open={dialog === "items"} orderId={order.id} freeItems={freeItems} onClose={() => setDialog(null)} />
       <LaborDialog open={dialog === "labor"} order={order} rates={rates} onClose={() => setDialog(null)} />
+      {/* La barra de quien revisa (Breiner, admin): fija abajo mientras baja revisando. «Pedir corrección» abre la caja. */}
+      {reviewing && (
+        <div className="sticky bottom-0 z-10 -mx-1 flex flex-col gap-2 rounded-lg border border-border bg-card/95 p-3 shadow-lg backdrop-blur">
+          {fixing && (
+            <Field label={to("review_note")} required error={returnError ?? undefined}>
+              <Textarea
+                rows={2}
+                autoFocus
+                value={returnNote}
+                onChange={(e) => {
+                  setReturnNote(e.target.value);
+                  setReturnError(null);
+                }}
+                placeholder={to("return_note_ph")}
+              />
+            </Field>
+          )}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {fixing ? (
+              <>
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    setFixing(false);
+                    setReturnError(null);
+                  }}
+                >
+                  {to("cancel")}
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={busy}
+                  onClick={() => {
+                    if (!returnNote.trim()) return void setReturnError(to("err_return_note"));
+                    void act(() => reviewOrderAction(order.id, false, returnNote), to("returned")).then((ok) => {
+                      if (ok) {
+                        setReturnNote("");
+                        setFixing(false);
+                      }
+                    });
+                  }}
+                >
+                  {to("send_fix")}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="outline" disabled={busy} onClick={() => setFixing(true)}>
+                  <TriangleAlert className="size-3.5" />
+                  {to("return_fix")}
+                </Button>
+                <Button className="bg-success text-white hover:bg-success/90" disabled={busy} onClick={() => void act(() => reviewOrderAction(order.id, true, ""), to("approved"))}>
+                  <CircleCheck className="size-3.5" />
+                  {to("approve")}
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      {confirmDialog}
       <HardwareDialog open={dialog === "hardware"} orderId={order.id} items={hardwareItems} suppliers={supplierOptions} onClose={() => setDialog(null)} />
       <MaterialDialog open={dialog === "materials"} orderId={order.id} onClose={() => setDialog(null)} />
       <SupplierDialog

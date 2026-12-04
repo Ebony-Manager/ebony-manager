@@ -389,6 +389,8 @@ export type OrderBundle = {
   freeItems: Awaited<ReturnType<typeof diseno.getProjectItems>>;
   supplierOptions: Awaited<ReturnType<typeof produccion.getSupplierOptions>>;
   canApprove: boolean;
+  /** Puede «Volver a editar» una orden en revisión: la diseñadora (quien no aprueba, o quien la hizo). */
+  canWithdraw: boolean;
 };
 
 /** Todo lo que la ventana de la orden necesita: la orden, las tarifas, el inventario, los colores y los ítems libres. */
@@ -414,6 +416,7 @@ export async function getOrderBundleAction(orderId: string): Promise<Result<Orde
       freeItems: items.filter((i) => i.stage === "aprobado" && !taken.has(i.id)),
       supplierOptions,
       canApprove: hasModule(profile, "diseno_aprobar"),
+      canWithdraw: !hasModule(profile, "diseno_aprobar") || order.createdBy === profile.id,
     };
   });
 }
