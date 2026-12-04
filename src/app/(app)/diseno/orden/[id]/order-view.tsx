@@ -64,6 +64,7 @@ import {
   removeOrderFileAction,
   removeOrderItemAction,
   removeOrderLineAction,
+  setOrderNoHardwareAction,
   sendOrderAction,
   startOrderUploadAction,
   withdrawOrderAction,
@@ -117,7 +118,7 @@ export function OrderView({
   const editable = EDITABLE_ORDER_STATUSES.includes(order.status);
   // Después de aprobada: cómo va cada herraje (apartado por Almacén o su compra).
   const hardwareLive = order.status === "aprobada" || order.status === "pedida" || order.status === "en_taller";
-  const missing = orderMissing({ itemCount: order.items.length, fileKinds: order.files.map((f) => f.kind), laborCount: order.labor.length, ...supplierCounts(order) });
+  const missing = orderMissing({ itemCount: order.items.length, fileKinds: order.files.map((f) => f.kind), laborCount: order.labor.length, hardwareOk: order.noHardware || order.hardware.length > 0, ...supplierCounts(order) });
   const colorsPending = order.items.filter((i) => i.needsPaint && !i.color?.trim()).length;
 
   async function act(fn: () => Promise<{ ok: true } | { ok: false; error: string }>, okMsg?: string) {
@@ -498,7 +499,24 @@ export function OrderView({
         }
       >
         {order.hardware.length === 0 ? (
-          <EmptyState>{to("no_hardware")}</EmptyState>
+          // Herrajes es requisito para enviar: si el proyecto no lleva, se marca «No aplica» (que no se escape montarlos).
+          editable ? (
+            <div className="flex flex-col gap-2">
+              {!order.noHardware && <EmptyState>{to("no_hardware")}</EmptyState>}
+              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4"
+                  checked={order.noHardware}
+                  disabled={busy}
+                  onChange={(e) => void act(() => setOrderNoHardwareAction(order.id, e.target.checked))}
+                />
+                {to("hw_not_applicable")}
+              </label>
+            </div>
+          ) : (
+            <EmptyState>{order.noHardware ? to("hw_not_applicable_done") : to("no_hardware")}</EmptyState>
+          )
         ) : (
           <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
             {order.hardware.map((h) => (

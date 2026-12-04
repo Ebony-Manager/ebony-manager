@@ -130,6 +130,8 @@ export interface ProductionOrder {
   status: OrderStatus;
   statusSince: string;
   reviewNote: string | null;
+  /** «No aplica»: el proyecto no lleva herrajes (requisito para enviar si no hay ninguno). */
+  noHardware: boolean;
   notes: string | null;
   sentAt: string | null;
   createdAt: string;
@@ -165,6 +167,8 @@ export interface OrderSummary {
   /** Proveedores y cuántos todavía sin su cotización (para saber qué falta). */
   supplierCount: number;
   suppliersWithoutQuote: number;
+  /** Tiene herrajes o se marcó «No aplica». */
+  hardwareOk: boolean;
   /** Proveedores con fecha de entrega (ya aprobada). */
   suppliersWithDate: number;
   /** Los ítems con su color, para verlos en la tarjeta. */

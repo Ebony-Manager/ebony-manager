@@ -102,6 +102,7 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
     status: o.status as OrderStatus,
     statusSince: o.status_since,
     reviewNote: o.review_note,
+    noHardware: o.no_hardware,
     notes: o.notes,
     sentAt: o.sent_at,
     createdAt: o.created_at,
@@ -172,7 +173,7 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
   const supabase = await createClient();
   let q = supabase
     .from("production_orders")
-    .select("id, project_id, number, status, status_since, projects!inner(name, status), production_order_items(item_id, color, project_items(name, sort_order, needs_paint, project_item_colors(name, hex, sort_order))), production_order_files(kind, supplier_row_id), production_order_labor(id), production_order_suppliers(id, delivery_date)")
+    .select("id, project_id, number, status, status_since, no_hardware, production_order_hardware(id), projects!inner(name, status), production_order_items(item_id, color, project_items(name, sort_order, needs_paint, project_item_colors(name, hex, sort_order))), production_order_files(kind, supplier_row_id), production_order_labor(id), production_order_suppliers(id, delivery_date)")
     .order("status_since");
   if (filter.projectId) q = q.eq("project_id", filter.projectId);
   else q = q.eq("projects.status", "ACTIVE");
@@ -186,6 +187,8 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
     number: number;
     status: string;
     status_since: string;
+    no_hardware: boolean;
+    production_order_hardware: { id: string }[];
     projects: { name: string };
     production_order_items: {
       item_id: string;
@@ -206,6 +209,7 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
     itemIds: r.production_order_items.map((i) => i.item_id),
     fileKinds: r.production_order_files.map((f) => f.kind as OrderFileKind),
     laborCount: r.production_order_labor.length,
+    hardwareOk: r.no_hardware || r.production_order_hardware.length > 0,
     suppliersWithDate: r.production_order_suppliers.filter((s) => s.delivery_date).length,
     items: r.production_order_items
       .filter((i) => i.project_items)
@@ -239,6 +243,13 @@ export async function addOrderItems(orderId: string, itemIds: string[]): Promise
 export async function removeOrderItem(orderId: string, itemId: string): Promise<void> {
   const supabase = await createClient();
   const { error } = await supabase.from("production_order_items").delete().eq("order_id", orderId).eq("item_id", itemId);
+  if (error) throw new Error(error.message);
+}
+
+/** «No aplica»: el proyecto no lleva herrajes. */
+export async function setOrderNoHardware(id: string, value: boolean): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("production_orders").update({ no_hardware: value }).eq("id", id);
   if (error) throw new Error(error.message);
 }
 

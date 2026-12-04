@@ -3740,9 +3740,9 @@ export type Database = {
         Relationships: []
       }
       production_orders: {
-        Row: { id: string; project_id: string; number: number; status: string; status_since: string; review_note: string | null; notes: string | null; sent_at: string | null; created_by: string | null; created_at: string; updated_at: string; reviewed_by: string | null; reviewed_at: string | null }
-        Insert: { id?: string; project_id: string; number?: number; status?: string; status_since?: string; review_note?: string | null; notes?: string | null; sent_at?: string | null; created_by?: string | null; created_at?: string; updated_at?: string; reviewed_by?: string | null; reviewed_at?: string | null }
-        Update: { id?: string; project_id?: string; number?: number; status?: string; status_since?: string; review_note?: string | null; notes?: string | null; sent_at?: string | null; created_by?: string | null; created_at?: string; updated_at?: string; reviewed_by?: string | null; reviewed_at?: string | null }
+        Row: { id: string; project_id: string; number: number; status: string; status_since: string; review_note: string | null; notes: string | null; sent_at: string | null; created_by: string | null; created_at: string; updated_at: string; reviewed_by: string | null; reviewed_at: string | null; no_hardware: boolean }
+        Insert: { id?: string; project_id: string; number?: number; status?: string; status_since?: string; review_note?: string | null; notes?: string | null; sent_at?: string | null; created_by?: string | null; created_at?: string; updated_at?: string; reviewed_by?: string | null; reviewed_at?: string | null; no_hardware?: boolean }
+        Update: { id?: string; project_id?: string; number?: number; status?: string; status_since?: string; review_note?: string | null; notes?: string | null; sent_at?: string | null; created_by?: string | null; created_at?: string; updated_at?: string; reviewed_by?: string | null; reviewed_at?: string | null; no_hardware?: boolean }
         Relationships: [{ foreignKeyName: "production_orders_project_id_fkey"; columns: ["project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] }]
       }
       production_order_items: {

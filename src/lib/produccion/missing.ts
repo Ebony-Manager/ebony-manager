@@ -1,7 +1,7 @@
 import { REQUIRED_ORDER_FILES, type OrderFileKind } from "@/types/produccion";
 
 /** Lo que bloquea enviar la orden a revisión. */
-export type MissingKey = "items" | OrderFileKind | "proveedores" | "mano_obra";
+export type MissingKey = "items" | OrderFileKind | "proveedores" | "herrajes" | "mano_obra";
 
 /**
  * Lo que le falta a una orden para enviarse: al menos un ítem, los 3 documentos, al menos un proveedor (todos con su
@@ -13,12 +13,16 @@ export function orderMissing(o: {
   laborCount: number;
   supplierCount: number;
   suppliersWithoutQuote: number;
+  /** Tiene herrajes o se marcó «No aplica» (proyecto sin herrajes). */
+  hardwareOk: boolean;
 }): MissingKey[] {
   const out: MissingKey[] = [];
   if (o.itemCount === 0) out.push("items");
   const have = new Set(o.fileKinds);
   for (const k of REQUIRED_ORDER_FILES) if (!have.has(k)) out.push(k);
   if (o.supplierCount === 0 || o.suppliersWithoutQuote > 0) out.push("proveedores");
+  // Herrajes: que no se escape (Carlos, 4 dic). Sin herrajes, se marca «No aplica».
+  if (!o.hardwareOk) out.push("herrajes");
   // La mano de obra (y los contratos) está en «Próximamente»: por ahora no es requisito.
   return out;
 }

@@ -102,12 +102,23 @@ export async function removeOrderItemAction(orderId: string, itemId: string): Pr
   });
 }
 
+/** «No aplica» en herrajes: el proyecto no lleva (así no se escapa montarlos). */
+export async function setOrderNoHardwareAction(orderId: string, value: boolean): Promise<Result> {
+  await access();
+  return run(async () => {
+    const o = await editable(orderId);
+    await produccion.setOrderNoHardware(orderId, value);
+    revalidate(o);
+    return null;
+  });
+}
+
 /** Enviar a revisión: solo si no falta nada obligatorio. */
 export async function sendOrderAction(orderId: string): Promise<Result> {
   await access();
   return run(async () => {
     const o = await editable(orderId);
-    const missing = orderMissing({ itemCount: o.items.length, fileKinds: o.files.map((f) => f.kind), laborCount: o.labor.length, ...supplierCounts(o) });
+    const missing = orderMissing({ itemCount: o.items.length, fileKinds: o.files.map((f) => f.kind), laborCount: o.labor.length, hardwareOk: o.noHardware || o.hardware.length > 0, ...supplierCounts(o) });
     if (missing.length) throw new Error("A la orden todavía le falta algo: revisa la lista de arriba.");
     await produccion.setOrderStatus(orderId, "en_revision");
     revalidate(o);
