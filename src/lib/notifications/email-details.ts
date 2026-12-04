@@ -189,6 +189,8 @@ async function orderModel(db: Db, n: NoticeRow): Promise<Partial<EmailModel>> {
     return {
       icon: { name: "factory", tone: "warn" },
       title: resent ? "Orden de producción corregida" : "Nueva orden de producción",
+      // La que vuelve corregida se distingue de la nueva desde el asunto.
+      emoji: resent ? "🔄" : undefined,
       subject: `${resent ? "Orden de producción corregida" : "Nueva orden de producción"} · ${projectName} · Orden ${o.number}`,
       status,
       lead: resent

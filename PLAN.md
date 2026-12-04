@@ -100,3 +100,7 @@ Requiere que exista la planilla buena de la Fase 2.
   proveedor, atrasados, herrajes por apartar), herramientas vencidas (cuando
   se pongan al día y se ajusten los días de vencimiento), resumen semanal de
   Ventas y de Diseño.
+- **Código único de la orden de producción** (dic 2026): un consecutivo para toda
+  la empresa, tipo `OP-0001` (como `COT-2668` en cotizaciones), además del
+  «Orden 1, 2…» por proyecto. Para cuando las órdenes circulen por Compras,
+  Almacén y Taller. Carlos: «por ahora no, para más adelante».
