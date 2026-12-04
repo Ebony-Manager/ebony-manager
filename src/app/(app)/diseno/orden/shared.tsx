@@ -43,7 +43,7 @@ export function OrderStatusBadge({ status, to }: { status: OrderStatus; to: To }
 }
 
 /** Lo que se revisa para enviar la orden, en el orden en que se llena. */
-const CHECKS: MissingKey[] = ["items", "hoja_ruta", "despiece", "optimizacion", "proveedores", "mano_obra"];
+const CHECKS: MissingKey[] = ["items", "hoja_ruta", "despiece", "optimizacion", "proveedores"];
 
 /** Lo que tiene y lo que falta para enviar la orden, como lista de chequeo (tarjeta y ventana de la orden). */
 export function OrderChecklist({

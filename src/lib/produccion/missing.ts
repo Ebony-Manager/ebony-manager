@@ -19,7 +19,7 @@ export function orderMissing(o: {
   const have = new Set(o.fileKinds);
   for (const k of REQUIRED_ORDER_FILES) if (!have.has(k)) out.push(k);
   if (o.supplierCount === 0 || o.suppliersWithoutQuote > 0) out.push("proveedores");
-  if (o.laborCount === 0) out.push("mano_obra");
+  // La mano de obra (y los contratos) está en «Próximamente»: por ahora no es requisito.
   return out;
 }
 

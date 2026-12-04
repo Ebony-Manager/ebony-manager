@@ -4,7 +4,7 @@ import { laborAmountCents, laborTotals, orderMissing, supplierCounts } from "./m
 describe("orderMissing", () => {
   const ok = { supplierCount: 1, suppliersWithoutQuote: 0 };
   it("pide ítems, los 3 documentos, proveedores y la mano de obra", () => {
-    expect(orderMissing({ itemCount: 0, fileKinds: [], laborCount: 0, supplierCount: 0, suppliersWithoutQuote: 0 })).toEqual(["items", "hoja_ruta", "despiece", "optimizacion", "proveedores", "mano_obra"]);
+    expect(orderMissing({ itemCount: 0, fileKinds: [], laborCount: 0, supplierCount: 0, suppliersWithoutQuote: 0 })).toEqual(["items", "hoja_ruta", "despiece", "optimizacion", "proveedores"]);
   });
   it("con todo no falta nada", () => {
     expect(orderMissing({ itemCount: 2, fileKinds: ["hoja_ruta", "despiece", "optimizacion"], laborCount: 3, ...ok })).toEqual([]);

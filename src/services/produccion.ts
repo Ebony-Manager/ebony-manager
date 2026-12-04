@@ -140,6 +140,7 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
           inventoryItemId: h.inventory_item_id,
           variantId: h.variant_id,
           reservedQty: num(h.reserved_qty),
+          supplierId: h.supplier_id,
           locations: st?.locations ?? null,
           requestStatus: (st?.request_status as HardwareLine["requestStatus"]) ?? null,
           storedQty: num(st?.stored_qty),
@@ -304,7 +305,7 @@ export async function addLaborLine(orderId: string, line: Omit<LaborLine, "id">)
   if (error) throw new Error(error.message);
 }
 
-export type NewHardwareLine = Pick<HardwareLine, "source" | "inventoryItemId" | "variantId" | "description" | "quantity" | "unit" | "notes">;
+export type NewHardwareLine = Pick<HardwareLine, "source" | "inventoryItemId" | "variantId" | "supplierId" | "description" | "quantity" | "unit" | "notes">;
 
 export async function addHardwareLine(orderId: string, line: NewHardwareLine): Promise<void> {
   const supabase = await createClient();
@@ -313,6 +314,7 @@ export async function addHardwareLine(orderId: string, line: NewHardwareLine): P
     source: line.source,
     inventory_item_id: line.inventoryItemId,
     variant_id: line.variantId,
+    supplier_id: line.supplierId,
     description: line.description,
     quantity: line.quantity,
     unit: line.unit,

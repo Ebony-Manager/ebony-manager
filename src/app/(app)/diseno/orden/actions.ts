@@ -248,9 +248,10 @@ export async function addHardwareLineAction(orderId: string, input: produccion.N
     if (input.source === "inventario") {
       const v = (await produccion.getHardwareVariantOptions()).find((h) => h.variantId === input.variantId);
       if (!v) throw new Error("Escoge el artículo del inventario.");
-      line = { ...line, inventoryItemId: v.itemId, variantId: v.variantId, description: [v.name, v.variant].filter(Boolean).join(" · "), unit: v.unit };
+      line = { ...line, inventoryItemId: v.itemId, variantId: v.variantId, supplierId: null, description: [v.name, v.variant].filter(Boolean).join(" · "), unit: v.unit };
     } else {
       if (!line.description) throw new Error("Escribe qué herraje hay que comprar.");
+      if (!line.supplierId) throw new Error("Escoge el proveedor de la compra especial.");
       line = { ...line, inventoryItemId: null, variantId: null };
     }
     await produccion.addHardwareLine(orderId, line);

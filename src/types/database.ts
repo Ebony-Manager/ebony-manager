@@ -3803,9 +3803,9 @@ export type Database = {
         Relationships: [{ foreignKeyName: "production_order_labor_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "production_orders"; referencedColumns: ["id"] }]
       }
       production_order_hardware: {
-        Row: { id: string; order_id: string; source: string; inventory_item_id: string | null; description: string; quantity: number; unit: string | null; notes: string | null; created_at: string; variant_id: string | null; reserved_qty: number; request_id: string | null }
-        Insert: { id?: string; order_id: string; source: string; inventory_item_id?: string | null; description: string; quantity: number; unit?: string | null; notes?: string | null; created_at?: string; variant_id?: string | null; reserved_qty?: number; request_id?: string | null }
-        Update: { id?: string; order_id?: string; source?: string; inventory_item_id?: string | null; description?: string; quantity?: number; unit?: string | null; notes?: string | null; created_at?: string; variant_id?: string | null; reserved_qty?: number; request_id?: string | null }
+        Row: { id: string; order_id: string; source: string; inventory_item_id: string | null; description: string; quantity: number; unit: string | null; notes: string | null; created_at: string; variant_id: string | null; reserved_qty: number; request_id: string | null; supplier_id: string | null }
+        Insert: { id?: string; order_id: string; source: string; inventory_item_id?: string | null; description: string; quantity: number; unit?: string | null; notes?: string | null; created_at?: string; variant_id?: string | null; reserved_qty?: number; request_id?: string | null; supplier_id?: string | null }
+        Update: { id?: string; order_id?: string; source?: string; inventory_item_id?: string | null; description?: string; quantity?: number; unit?: string | null; notes?: string | null; created_at?: string; variant_id?: string | null; reserved_qty?: number; request_id?: string | null; supplier_id?: string | null }
         Relationships: [{ foreignKeyName: "production_order_hardware_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "production_orders"; referencedColumns: ["id"] }]
       }
       production_order_materials: {

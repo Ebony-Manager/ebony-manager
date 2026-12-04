@@ -100,6 +100,8 @@ export interface HardwareLine {
   variantId: string | null;
   /** Cuánto apartó Almacén (del inventario). */
   reservedQty: number;
+  /** Compra especial: a quién se le compra (la solicitud de compra nace con él). */
+  supplierId: string | null;
   /** Dónde quedó apartado (gaveta…), si ya se apartó o llegó. */
   locations: string | null;
   /** La solicitud de compra que la cubre (lo especial, o lo que faltó en el inventario). */

@@ -433,18 +433,13 @@ export function OrderView({
       <FormSection
         icon={Hammer}
         title={to("sec_labor")}
-        note={to("sec_labor_note")}
-        action={
-          editable ? (
-            <Button size="sm" variant="outline" onClick={() => setDialog("labor")}>
-              <Plus className="size-3.5" />
-              {to("add_line")}
-            </Button>
-          ) : undefined
-        }
+        // Próximamente (Carlos, 4 dic): la mano de obra y los contratos desde la orden todavía no se definen.
+        // No se agregan líneas ni es requisito para enviar; las que ya había se siguen viendo.
+        note={to("labor_soon")}
+        action={<StatusBadge status="order_borrador">{to("soon")}</StatusBadge>}
       >
         {order.labor.length === 0 ? (
-          <EmptyState>{to("no_labor")}</EmptyState>
+          <EmptyState>{to("labor_soon_empty")}</EmptyState>
         ) : (
           <div className="flex flex-col gap-2">
             <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
@@ -509,6 +504,7 @@ export function OrderView({
                   <p className="truncate font-medium text-foreground">{h.description}</p>
                   <p className="truncate text-xs text-muted-foreground">
                     {h.source === "inventario" ? to("src_inventario") : to("src_especial")}
+                    {h.supplierId ? ` · ${supplierOptions.find((s) => s.id === h.supplierId)?.name ?? ""}` : ""}
                     {h.notes ? ` · ${h.notes}` : ""}
                   </p>
                   {hardwareLive && <HardwareStatus line={h} to={to} />}
@@ -544,7 +540,7 @@ export function OrderView({
 
       <AddItemsDialog open={dialog === "items"} orderId={order.id} freeItems={freeItems} onClose={() => setDialog(null)} />
       <LaborDialog open={dialog === "labor"} order={order} rates={rates} onClose={() => setDialog(null)} />
-      <HardwareDialog open={dialog === "hardware"} orderId={order.id} items={hardwareItems} onClose={() => setDialog(null)} />
+      <HardwareDialog open={dialog === "hardware"} orderId={order.id} items={hardwareItems} suppliers={supplierOptions} onClose={() => setDialog(null)} />
       <MaterialDialog open={dialog === "materials"} orderId={order.id} onClose={() => setDialog(null)} />
       <SupplierDialog
         open={supplierEdit !== null || supplierPreset !== null}
@@ -917,16 +913,35 @@ function ItemSelect({ value, onChange, order, to }: { value: string; onChange: (
 }
 
 /** Un herraje: del inventario (lo prepara Almacén) o de compra especial. */
-function HardwareDialog({ open, orderId, items, onClose }: { open: boolean; orderId: string; items: HardwareVariantOption[]; onClose: () => void }) {
+function HardwareDialog({
+  open,
+  orderId,
+  items,
+  suppliers,
+  onClose,
+}: {
+  open: boolean;
+  orderId: string;
+  items: HardwareVariantOption[];
+  suppliers: SupplierOption[];
+  onClose: () => void;
+}) {
   const refresh = React.useContext(OrderRefresh);
   const { to } = useTo();
   const [source, setSource] = React.useState<"inventario" | "especial">("inventario");
   const [itemId, setItemId] = React.useState("");
   const [description, setDescription] = React.useState("");
+  const [supplierId, setSupplierId] = React.useState("");
   const [qty, setQty] = React.useState("");
   const [notes, setNotes] = React.useState("");
   const [saving, setSaving] = React.useState(false);
-  const { error, validate, clear, reset } = useFormErrors<"item" | "description" | "qty">();
+  const { error, validate, clear, reset } = useFormErrors<"item" | "description" | "supplier" | "qty">();
+  // Los de herrajes (del Directorio o ya usados para herrajes) primero; después el resto.
+  const supplierList = React.useMemo(() => {
+    const habitual = habitualSuppliers(suppliers, "herrajes");
+    const ids = new Set(habitual.map((o) => o.id));
+    return [...habitual, ...suppliers.filter((o) => !ids.has(o.id))];
+  }, [suppliers]);
 
   /* eslint-disable react-hooks/set-state-in-effect -- limpia al abrir. */
   React.useEffect(() => {
@@ -934,13 +949,14 @@ function HardwareDialog({ open, orderId, items, onClose }: { open: boolean; orde
     setSource("inventario");
     setItemId("");
     setDescription("");
+    setSupplierId("");
     setQty("");
     setNotes("");
     reset();
   }, [open, reset]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  const { requestClose, dialog } = useDiscardGuard(() => !!itemId || !!description.trim() || !!qty || !!notes.trim(), onClose);
+  const { requestClose, dialog } = useDiscardGuard(() => !!itemId || !!description.trim() || !!supplierId || !!qty || !!notes.trim(), onClose);
   const quantity = Number(qty.replace(",", "."));
   const categories = [...new Set(items.map((i) => i.category ?? ""))];
   const unit = source === "inventario" ? items.find((i) => i.variantId === itemId)?.unit : null;
@@ -951,6 +967,7 @@ function HardwareDialog({ open, orderId, items, onClose }: { open: boolean; orde
       !validate([
         ["item", source === "inventario" && !itemId, to("err_inventory_item")],
         ["description", source === "especial" && !description.trim(), to("err_description")],
+        ["supplier", source === "especial" && !supplierId, to("err_supplier")],
         ["qty", !(quantity > 0), to("err_quantity")],
       ])
     )
@@ -960,6 +977,7 @@ function HardwareDialog({ open, orderId, items, onClose }: { open: boolean; orde
       source,
       inventoryItemId: null,
       variantId: source === "inventario" ? itemId : null,
+      supplierId: source === "especial" ? supplierId : null,
       description,
       quantity,
       unit: unit ?? null,
@@ -986,6 +1004,7 @@ function HardwareDialog({ open, orderId, items, onClose }: { open: boolean; orde
               setSource(v);
               clear("item");
               clear("description");
+              clear("supplier");
             }}
             options={[
               { value: "inventario" as const, label: to("src_inventario") },
@@ -1006,16 +1025,30 @@ function HardwareDialog({ open, orderId, items, onClose }: { open: boolean; orde
               />
             </Field>
           ) : (
-            <Field label={to("f_description")} required error={error("description")}>
-              <Input
-                value={description}
-                onChange={(e) => {
-                  setDescription(e.target.value);
-                  clear("description");
-                }}
-                placeholder={to("f_description_ph")}
-              />
-            </Field>
+            <>
+              <Field label={to("f_description")} required error={error("description")}>
+                <Input
+                  value={description}
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    clear("description");
+                  }}
+                  placeholder={to("f_description_ph")}
+                />
+              </Field>
+              {/* La solicitud de compra que nace al aprobar la orden llega a Compras con este proveedor. */}
+              <Field label={to("f_supplier")} required error={error("supplier")}>
+                <SupplierSelect
+                  value={supplierId}
+                  onChange={(v) => {
+                    setSupplierId(v);
+                    clear("supplier");
+                  }}
+                  options={supplierList}
+                  placeholder={to("f_supplier_ph")}
+                />
+              </Field>
+            </>
           )}
           <Field label={unit ? `${to("f_quantity")} (${unit})` : to("f_quantity")} required error={error("qty")}>
             <Input
