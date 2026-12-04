@@ -327,7 +327,7 @@ export function registerVentasTools(server: McpServer, user: McpUser) {
         adjuntos?: string;
       }) => {
         const t = (v?: string) => v?.trim() || null;
-        const link = t(a.enlace_gmail) ?? `https://mail.google.com/mail/u/0/#all/${encodeURIComponent(a.gmail_thread_id?.trim() || a.gmail_message_id.trim())}`;
+        const link = t(a.enlace_gmail) ?? `https://mail.google.com/mail/?authuser=ventas%40ebonypanama.com#all/${encodeURIComponent(a.gmail_thread_id?.trim() || a.gmail_message_id.trim())}`;
         const received = t(a.recibido);
         const res = await solicitudes.createSalesRequest({
           gmailMessageId: a.gmail_message_id.trim(),
