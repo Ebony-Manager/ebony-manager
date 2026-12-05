@@ -183,7 +183,9 @@ export function UserFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && void requestClose()}>
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+      {/* Al editar no se enfoca ningún campo (en el teléfono saltaba el teclado con el nombre seleccionado); al invitar,
+          el correo sí (es lo primero que se escribe). */}
+      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto" onOpenAutoFocus={(e) => !isInvite && e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{isInvite ? tt("dlg_invite_title") : `${tt("dlg_edit_title")} ${user.fullName || user.email}`}</DialogTitle>
           <DialogDescription>{isInvite ? tt("dlg_invite_desc") : user.email}</DialogDescription>

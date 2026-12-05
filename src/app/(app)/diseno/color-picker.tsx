@@ -130,7 +130,8 @@ export function ColorPicker({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && void requestClose()}>
-      <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
+      {/* Sin enfocar «Dónde va» al abrir: en el teléfono saltaba el teclado antes de escoger el color. */}
+      <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{td("color_title")}</DialogTitle>
           <DialogDescription>{current ? `${title} · ${td("color_now")}: ${colorLabel(current)}` : title}</DialogDescription>
@@ -306,7 +307,7 @@ export function ColorPicker({
                           {c.code && <span className="block font-mono text-xs text-muted-foreground">{c.code}</span>}
                         </span>
                         <span className="shrink-0 text-xs text-muted-foreground">
-                          {c.fromSamples && c.projects <= 1 ? td("color_from_sample") : td("color_used_in", { n: c.projects })}
+                          {c.fromSamples && c.projects <= 1 ? td("color_from_sample") : c.projects === 1 ? td("color_used_in_1") : td("color_used_in", { n: c.projects })}
                         </span>
                       </button>
                     </li>

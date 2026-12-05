@@ -85,7 +85,8 @@ export function ItemColors({
             className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/40"
           >
             <ColorSwatch hex={c.hex} className="size-3.5" />
-            <span className="truncate">
+            {/* El nombre completo, en varias líneas si hace falta (en el teléfono se cortaba a la mitad). */}
+            <span className="min-w-0 text-left">
               {c.location && <span className="font-normal text-muted-foreground">{c.location}: </span>}
               {colorLabel(c)}
             </span>

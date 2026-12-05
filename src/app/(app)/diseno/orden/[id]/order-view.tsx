@@ -75,6 +75,7 @@ import { ReserveSection } from "../reserve-section";
 import { t, strings } from "@/lib/i18n";
 import { OrderChecklist, OrderStatusBadge, OrderSteps, itemsLabel, useTo, type To } from "../shared";
 import { DriveFileLink } from "@/components/shared/drive-file-link";
+import { unitLabel } from "@/lib/almacen/inventory";
 
 /** Lo que la ventana de la orden hace después de cada cambio: volver a leer la orden (en la página, nada: la recarga sola). */
 export const OrderRefresh = React.createContext<() => void>(() => undefined);
@@ -290,17 +291,14 @@ export function OrderView({
                   </div>
                   {/* El ítem lleva solo su color. Sus documentos (medidas y presentación aprobada) suelen ser uno para varios
                       ítems: van en «Documentos», una vez cada uno (Carlos, 4 dic). */}
-                  <dl className="grid grid-cols-1 gap-x-3 gap-y-1.5 text-xs sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:items-start">
-                    <dt className="text-muted-foreground sm:pt-1.5">{to("item_color")}</dt>
-                    <dd className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
                       {i.needsPaint ? (
                         // Los colores son del ítem (puede llevar varios): se eligen aquí o en su ficha, y la orden los toma.
                         <ItemColors compact projectId={order.projectId} itemId={i.itemId} itemName={i.name} colors={i.itemColors} disabled={busy} onChanged={refresh} />
                       ) : (
                         <span className="py-1 text-muted-foreground">{to("no_paint")}</span>
                       )}
-                    </dd>
-                  </dl>
+                  </div>
                 </div>
                   {editable && (
                     <ConfirmButton
@@ -501,7 +499,8 @@ export function OrderView({
                   {hardwareLive && <HardwareStatus line={h} to={to} />}
                 </div>
                 <span className="shrink-0 tabular-nums text-foreground">
-                  {h.quantity} {h.unit ?? ""}
+                  {/* «8 unidades», «1 rollo»: igual que en Almacén → Apartados. */}
+                  {h.quantity} {unitLabel(h.unit, h.quantity, lang)}
                 </span>
                 {editable && (
                   <ConfirmButton
