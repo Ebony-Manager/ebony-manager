@@ -4,6 +4,8 @@ import { syncProjectOptions } from "@/lib/deliveries/acta-server";
 
 import { requireAdmin } from "@/lib/auth/dal";
 import { driveDiagnosis } from "@/lib/google/drive";
+import { calendarCheck, getCalendarSettings, syncCalendar } from "@/lib/google/calendar";
+import { gmailCheck } from "@/lib/google/gmail";
 import { syncAllDriveNames } from "@/lib/google/drive-names";
 import { errText, recordRun } from "@/lib/integrations/record";
 import { createClient } from "@/lib/supabase/server";
@@ -195,4 +197,26 @@ export async function saveAlegraConfigAction(
   }
   revalidatePath("/settings/conexiones");
   return { ok: true };
+}
+
+/** Google Calendar: ¿puede escribir en la cuenta? Y pone el calendario al día (entregas y cumpleaños). */
+export async function testCalendarAction(): Promise<TestResult> {
+  await requireAdmin();
+  const s = await getCalendarSettings();
+  if (!s.owner) return { ok: false, message: "Falta configurar la cuenta del calendario." };
+  const check = await calendarCheck(s.owner);
+  if (!check.ok) return { ok: false, message: check.detail };
+  try {
+    const r = await syncCalendar();
+    return { ok: true, message: r ? `Funciona. Al día: ${r.created} nuevos, ${r.updated} cambiados, ${r.deleted} borrados.` : check.detail };
+  } catch (err) {
+    return { ok: false, message: errText(err) };
+  }
+}
+
+/** Gmail de ventas@ (leer los adjuntos de las solicitudes): ¿la delegación sigue activa? */
+export async function testGmailAction(): Promise<TestResult> {
+  await requireAdmin();
+  const check = await gmailCheck();
+  return { ok: check.ok, message: check.ok ? `Funciona. ${check.detail}` : check.detail };
 }

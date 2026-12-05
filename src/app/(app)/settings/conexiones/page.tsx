@@ -11,6 +11,8 @@ async function siteOrigin() {
 }
 import { alegraConfigured } from "@/lib/alegra/api";
 import { getAlegraConfig } from "@/services/alegra";
+import { getCalendarSettings } from "@/lib/google/calendar";
+import { adminClient } from "@/lib/notifications/push";
 import { ConexionesClient, type ConnectionsData } from "./conexiones-client";
 
 // Settings → Conexiones: los servicios externos de los que depende la app,
@@ -21,12 +23,15 @@ export const dynamic = "force-dynamic";
 export default async function ConexionesPage() {
   await requireAdmin();
   const supabase = await createClient();
-  const [runs, jotform, pending, alegraConfig] = await Promise.all([
+  const [runs, jotform, pending, alegraConfig, calendar, calEvents] = await Promise.all([
     supabase.from("integration_runs").select("key, last_ok_at, last_detail, last_error_at, last_error"),
     supabase.rpc("jotform_last_activity"),
     supabase.from("holidays").select("date", { count: "exact", head: true }).eq("status", "pendiente"),
     getAlegraConfig(),
+    getCalendarSettings().catch(() => null),
+    adminClient().from("calendar_events").select("kind"),
   ]);
+  const nCal = (k: string[]) => (calEvents.data ?? []).filter((e) => k.includes(e.kind)).length;
   const has = (k: string) => !!process.env[k]?.trim();
   const data: ConnectionsData = {
     runs: Object.fromEntries((runs.data ?? []).map((r) => [r.key, r])),
@@ -40,6 +45,7 @@ export default async function ConexionesPage() {
       alegra: alegraConfigured(),
     },
     alegraConfig,
+    calendar: { owner: calendar?.owner ?? null, deliveries: nCal(["entrega"]), birthdays: nCal(["cumple_empleado", "cumple_contratista"]) },
     mcpUrl: `${await siteOrigin()}/api/mcp`,
     missingTable: !!runs.error,
   };

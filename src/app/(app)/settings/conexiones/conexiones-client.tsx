@@ -36,6 +36,8 @@ import {
   testAlegraAction,
   testDriveAction,
   syncDriveNamesAction,
+  testCalendarAction,
+  testGmailAction,
   testJotformAction,
 } from "./actions";
 
@@ -59,6 +61,8 @@ export interface ConnectionsData {
     cron: boolean;
     alegra: boolean;
   };
+  /** Google Calendar: la cuenta (ventas@) y cuántos eventos lleva la app (entregas y cumpleaños). */
+  calendar: { owner: string | null; deliveries: number; birthdays: number };
   /** Producto/servicio e impuesto de Alegra elegidos (null = falta elegir). */
   alegraConfig: AlegraConfig | null;
   /** Dirección del MCP de la app (para conectar Claude u otra IA). */
@@ -123,6 +127,7 @@ export function ConexionesClient({ data }: { data: ConnectionsData }) {
     { key: "cron:herramientas_vencidas", label: "step_herramientas" },
     { key: "cron:seguimiento_ventas", label: "step_ventas" },
     { key: "cron:feriados", label: "step_feriados" },
+    { key: "cron:calendario", label: "step_calendario" },
     { key: "cron:push", label: "step_push" },
   ];
   const cronLast = r["cron"]?.last_ok_at;
@@ -264,6 +269,41 @@ export function ConexionesClient({ data }: { data: ConnectionsData }) {
         >
           <Fact label={tc("last_ok")} value={ago(r["drive"]?.last_ok_at)} />
           {failing(r["drive"]) && <ErrorLine run={r["drive"]!} when={when} />}
+        </Card>
+
+        {/* Google Calendar de Ebony (ventas@): entregas de proveedores y cumpleaños. Se pone al día al poner una
+            fecha de entrega y en el cron de las 7 a. m. */}
+        <Card
+          logo={<GoogleLogo />}
+          title="Google Calendar"
+          desc={tc("calendar_desc")}
+          envVars={["GOOGLE_SERVICE_ACCOUNT_JSON"]}
+          configured={!!data.calendar.owner}
+          health={!data.calendar.owner ? "missing" : failing(r["cron:calendario"]) ? "error" : r["cron:calendario"]?.last_ok_at || data.calendar.birthdays > 0 ? "ok" : "unknown"}
+          tc={tc}
+          test={testCalendarAction}
+        >
+          <Fact label={tc("calendar_account")} value={data.calendar.owner ?? "—"} />
+          <Fact label={tc("calendar_events")} value={`${data.calendar.deliveries} ${tc("calendar_deliveries")} · ${data.calendar.birthdays} ${tc("calendar_birthdays")}`} />
+          <Fact label={tc("last_sync")} value={ago(r["cron:calendario"]?.last_ok_at)} />
+          {failing(r["cron:calendario"]) && <ErrorLine run={r["cron:calendario"]!} when={when} />}
+        </Card>
+
+        {/* Gmail de ventas@ (solo lectura): la app trae los adjuntos de las solicitudes de cotización. */}
+        <Card
+          logo={<GoogleLogo />}
+          title="Gmail · ventas@"
+          desc={tc("gmail_desc")}
+          envVars={["GOOGLE_SERVICE_ACCOUNT_JSON"]}
+          configured
+          health={failing(r["gmail"]) ? "error" : r["gmail"]?.last_ok_at ? "ok" : "unknown"}
+          tc={tc}
+          test={testGmailAction}
+        >
+          <Fact label={tc("last_ok")} value={ago(r["gmail"]?.last_ok_at)} />
+          <Fact label={tc("gmail_review")} value={ago(r["correo_ventas"]?.last_ok_at)} />
+          {failing(r["gmail"]) && <ErrorLine run={r["gmail"]!} when={when} />}
+          {failing(r["correo_ventas"]) && <ErrorLine run={r["correo_ventas"]!} when={when} />}
         </Card>
 
         <Card

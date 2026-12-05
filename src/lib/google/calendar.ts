@@ -55,7 +55,10 @@ async function gcal(owner: string, path: string, init: RequestInit = {}): Promis
   return res;
 }
 
-/** Guarda la cuenta y crea los dos calendarios si faltan (con su color). */
+/**
+ * Guarda la cuenta y crea los dos calendarios si faltan (con su color). Ya se hizo con ventas@ebonypanama.com
+ * (5 dic); se usa de nuevo solo si el calendario se pasa a otra cuenta.
+ */
 export async function setupCalendars(owner: string): Promise<CalendarSettings> {
   const current = await getCalendarSettings();
   const sameOwner = current.owner?.toLowerCase() === owner.toLowerCase();
@@ -209,50 +212,4 @@ export async function calendarCheck(owner: string): Promise<{ ok: boolean; detai
   } catch (err) {
     return { ok: false, detail: err instanceof Error ? err.message : "Error" };
   }
-}
-
-export interface OldBirthday {
-  calendarId: string;
-  calendarName: string;
-  id: string;
-  summary: string;
-  date: string | null;
-}
-
-/**
- * Los cumpleaños que creó Jotform en los calendarios de la cuenta (menos los dos de la app): eventos con
- * «cumpleaños» o «birthday» en el título, para verlos y borrarlos desde Settings → Calendario.
- */
-export async function findOldBirthdays(s: CalendarSettings): Promise<OldBirthday[]> {
-  if (!s.owner) return [];
-  const list = (await (await gcal(s.owner, "/users/me/calendarList?maxResults=250")).json()) as { items?: { id: string; summary?: string; accessRole?: string }[] };
-  const calendars = (list.items ?? []).filter((c) => c.id !== s.deliveries && c.id !== s.birthdays && (c.accessRole === "owner" || c.accessRole === "writer"));
-  const out: OldBirthday[] = [];
-  for (const cal of calendars) {
-    for (const q of ["cumpleaños", "cumpleanos", "birthday"]) {
-      let pageToken: string | undefined;
-      do {
-        const params = new URLSearchParams({ q, maxResults: "250", singleEvents: "false", showDeleted: "false" });
-        if (pageToken) params.set("pageToken", pageToken);
-        const res = await gcal(s.owner, `/calendars/${encodeURIComponent(cal.id)}/events?${params}`);
-        const json = (await res.json()) as { items?: { id: string; summary?: string; eventType?: string; start?: { date?: string; dateTime?: string } }[]; nextPageToken?: string };
-        for (const e of json.items ?? []) {
-          // Los cumpleaños de los contactos de Google (eventType «birthday») no se tocan.
-          if (e.eventType === "birthday" || !/cumplea|birthday/i.test(e.summary ?? "") || out.some((x) => x.id === e.id && x.calendarId === cal.id)) continue;
-          out.push({ calendarId: cal.id, calendarName: cal.summary ?? cal.id, id: e.id, summary: e.summary ?? "", date: e.start?.date ?? e.start?.dateTime?.slice(0, 10) ?? null });
-        }
-        pageToken = json.nextPageToken;
-      } while (pageToken);
-    }
-  }
-  return out.sort((a, b) => (a.summary > b.summary ? 1 : -1));
-}
-
-export async function deleteOldBirthdays(owner: string, events: { calendarId: string; id: string }[]): Promise<number> {
-  let n = 0;
-  for (const e of events) {
-    await gcal(owner, `/calendars/${encodeURIComponent(e.calendarId)}/events/${encodeURIComponent(e.id)}`, { method: "DELETE" });
-    n++;
-  }
-  return n;
 }
