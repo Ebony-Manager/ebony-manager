@@ -15,6 +15,8 @@ import { useLang } from "@/context/language-context";
 import { discardSalesRequestAction, fetchRequestAttachmentsAction } from "../ventas-actions";
 import { useTv } from "../ventas-common";
 import { DriveFileLink } from "@/components/shared/drive-file-link";
+import { ICON } from "@/lib/ui/concepts";
+import { cn } from "@/lib/utils";
 
 const REASONS = ["reason_not_quote", "reason_duplicate", "reason_spam", "reason_other"] as const;
 
@@ -80,8 +82,10 @@ function RequestCard({ r, client, onFormalize }: { r: SalesRequest; client: Clie
     else toast(tv("req_files_none"));
   }
 
+  // Sin motivo: el selector se marca en rojo con su mensaje (como los demás formularios), no solo un aviso.
+  const [missingReason, setMissingReason] = React.useState(false);
   async function discard() {
-    if (!reason) return void toast.error(tv("req_pick_reason"));
+    if (!reason) return void setMissingReason(true);
     setBusy(true);
     const res = await discardSalesRequestAction(r.id, tv(reason as (typeof REASONS)[number]));
     setBusy(false);
@@ -100,11 +104,21 @@ function RequestCard({ r, client, onFormalize }: { r: SalesRequest; client: Clie
             {r.receivedAt ? ` · ${formatDateCompact(lang, r.receivedAt.slice(0, 10))}` : ""}
           </p>
         </div>
-        {r.what && <Badge variant="secondary">{r.what}</Badge>}
+        {/* Lo que pide puede ser largo: en varias líneas (en el teléfono se salía de la tarjeta). */}
+        {r.what && (
+          <Badge variant="secondary" className="max-w-full justify-start rounded-lg text-left whitespace-normal">
+            {r.what}
+          </Badge>
+        )}
       </div>
       {r.summary && <p className="whitespace-pre-line text-sm text-foreground">{r.summary}</p>}
       <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-        {where && <span>📍 {where}</span>}
+        {where && (
+          <span className="flex items-center gap-1">
+            <ICON.location className="size-3 shrink-0" />
+            {where}
+          </span>
+        )}
         {(r.fromEmail || r.phone) && (
           <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
             {r.fromEmail && (
@@ -149,9 +163,16 @@ function RequestCard({ r, client, onFormalize }: { r: SalesRequest; client: Clie
         </div>
       )}
       {discarding ? (
-        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
-          <Select value={reason || undefined} onValueChange={setReason}>
-            <SelectTrigger className="h-8 w-auto min-w-48 text-xs">
+        <div className="flex flex-wrap items-start gap-2 border-t border-border pt-2">
+          <div className="flex min-w-48 flex-1 flex-col gap-1">
+          <Select
+            value={reason || undefined}
+            onValueChange={(v) => {
+              setReason(v);
+              setMissingReason(false);
+            }}
+          >
+            <SelectTrigger className={cn("h-8 w-full text-xs", missingReason && "border-destructive")} aria-invalid={missingReason}>
               <SelectValue placeholder={tv("req_reason_ph")} />
             </SelectTrigger>
             <SelectContent>
@@ -162,12 +183,24 @@ function RequestCard({ r, client, onFormalize }: { r: SalesRequest; client: Clie
               ))}
             </SelectContent>
           </Select>
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setDiscarding(false)}>
-            {tv("req_cancel")}
-          </Button>
-          <Button size="sm" variant="destructive" disabled={busy} onClick={() => void discard()}>
-            {tv("req_discard_yes")}
-          </Button>
+          {missingReason && <p className="text-xs text-destructive">{tv("req_pick_reason")}</p>}
+          </div>
+          <div className="ml-auto flex gap-2">
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                setDiscarding(false);
+                setMissingReason(false);
+              }}
+            >
+              {tv("req_cancel")}
+            </Button>
+            <Button size="sm" variant="destructive" disabled={busy} onClick={() => void discard()}>
+              {tv("req_discard_yes")}
+            </Button>
+          </div>
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
