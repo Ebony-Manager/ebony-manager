@@ -10,6 +10,7 @@ import { fetchPanamaHolidays, yearsToSync } from "@/lib/holidays/feriados-io";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { errText, recordRun } from "@/lib/integrations/record";
 import { noticesFrom } from "@/lib/email/send";
+import { syncCalendar } from "@/lib/google/calendar";
 
 /**
  * Resumen diario del Almacén por correo (Resend).
@@ -109,6 +110,11 @@ export async function GET(request: Request) {
       if (hours <= (dow === 1 ? 62 : 26)) return `al día (hace ${Math.round(hours)} h)`;
       await recordRun(anon, secret!, "correo_ventas", false, `La revisión programada del correo de ventas no corre desde hace ${Math.round(hours)} horas.`);
       return `atrasada (${Math.round(hours)} h)`;
+    });
+    // Google Calendar: entregas de proveedores y cumpleaños al día (lo que cambió desde cualquier pantalla).
+    await step("calendario", async () => {
+      const r = await syncCalendar();
+      return r ? `${r.created} nuevos, ${r.updated} cambiados, ${r.deleted} borrados` : "sin configurar";
     });
     await step("push", async () => {
       const r = await dispatchNotices();

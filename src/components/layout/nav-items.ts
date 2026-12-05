@@ -1,4 +1,4 @@
-import { Archive, BarChart2, Bell, BookUser, Boxes, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardList, Contact, Factory, FileText, Folder, Handshake, Layers, PackageMinus, Palette, PlugZap, Settings, ShoppingCart, UserCog, Users, Wallet, Warehouse, Wrench, type LucideIcon } from "lucide-react";
+import { Archive, BarChart2, Bell, BookUser, Boxes, CalendarCheck, CalendarDays, CalendarRange, ClipboardCheck, ClipboardList, Contact, Factory, FileText, Folder, Handshake, Layers, PackageMinus, Palette, PlugZap, Settings, ShoppingCart, UserCog, Users, Wallet, Warehouse, Wrench, type LucideIcon } from "lucide-react";
 import { t, strings } from "@/lib/i18n";
 import { hasAnyModule, hasModule, hasModules, type AccessSubject, type AppModule } from "@/lib/auth/modules";
 
@@ -120,6 +120,7 @@ export const SETTINGS_PANEL: NavPanel = {
     { href: "/settings/formularios", icon: ClipboardList, label: strings.nav.formularios, adminOnly: true },
     { href: "/settings/cotizaciones", icon: FileText, label: strings.nav.cotizaciones_settings, adminOnly: true },
     { href: "/settings/feriados", icon: CalendarDays, label: strings.nav.feriados, adminOnly: true },
+    { href: "/settings/calendario", icon: CalendarRange, label: strings.nav.calendario, adminOnly: true },
     { href: "/settings/conexiones", icon: PlugZap, label: strings.nav.conexiones, adminOnly: true },
   ],
 };

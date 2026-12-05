@@ -92,6 +92,7 @@ export const strings = {
     diseno: { es: "Diseño", en: "Design" },
     cotizaciones_settings: { es: "Cotizaciones", en: "Quotes" },
     feriados: { es: "Feriados", en: "Holidays" },
+    calendario: { es: "Calendario", en: "Calendar" },
     conexiones: { es: "Conexiones", en: "Connections" },
     my_notifications: { es: "Mis notificaciones", en: "My notifications" },
     // Panel "Almacén": inventario, salidas, compras (cualquiera pide) y proveedores.
@@ -4341,6 +4342,36 @@ export const strings = {
     added: { es: "Día agregado", en: "Day added" },
   },
 
+  calendario: {
+    title: { es: "Calendario de Google", en: "Google Calendar" },
+    subtitle: {
+      es: "La app escribe en el calendario de Ebony las entregas de los proveedores (de cada orden aprobada) y los cumpleaños del equipo activo. Se pone al día al poner una fecha de entrega y todos los días a las 7 a. m.",
+      en: "The app writes supplier deliveries (from each approved order) and the active team's birthdays to Ebony's calendar. It updates when a delivery date is set and every day at 7 a.m.",
+    },
+    account_title: { es: "Cuenta de Google", en: "Google account" },
+    account_note: {
+      es: "La cuenta de Ebony dueña de los calendarios. La app crea ahí «Entregas de proveedores» y «Cumpleaños Ebony».",
+      en: "The Ebony account that owns the calendars. The app creates “Supplier deliveries” and “Ebony birthdays” there.",
+    },
+    account: { es: "Correo de la cuenta", en: "Account email" },
+    setup: { es: "Crear los calendarios y llenarlos", en: "Create and fill the calendars" },
+    save: { es: "Guardar y sincronizar", en: "Save and sync" },
+    sync_now: { es: "Sincronizar ahora", en: "Sync now" },
+    synced: { es: "Calendario al día: {c} nuevos, {u} cambiados, {d} borrados", en: "Calendar up to date: {c} new, {u} changed, {d} removed" },
+    not_ready: { es: "Falta configurar la cuenta", en: "The account isn't set up yet" },
+    cal_deliveries: { es: "Entregas de proveedores", en: "Supplier deliveries" },
+    cal_birthdays: { es: "Cumpleaños Ebony", en: "Ebony birthdays" },
+    n_events: { es: "{n} eventos", en: "{n} events" },
+    old_title: { es: "Cumpleaños viejos (de Jotform)", en: "Old birthdays (from Jotform)" },
+    old_note: {
+      es: "Los cumpleaños que creaba Jotform en los otros calendarios de la cuenta. Búscalos, revisa la lista y bórralos: ahora los lleva la app en «Cumpleaños Ebony». Apaga también la integración en Jotform.",
+      en: "Birthdays Jotform used to create in the account's other calendars. Find them, review the list and delete them: the app now keeps them in “Ebony birthdays”. Also turn off the Jotform integration.",
+    },
+    old_find: { es: "Buscar cumpleaños viejos", en: "Find old birthdays" },
+    old_none: { es: "No hay cumpleaños viejos en los otros calendarios.", en: "No old birthdays in the other calendars." },
+    old_delete: { es: "Borrar estos {n}", en: "Delete these {n}" },
+    old_deleted: { es: "{n} cumpleaños viejos borrados", en: "{n} old birthdays deleted" },
+  },
   notificaciones: {
     notices_title: { es: "Avisos", en: "Alerts" },
     notices_hint: {

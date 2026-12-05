@@ -25,6 +25,7 @@ import { projectPath } from "@/app/(app)/proyectos/paths";
 import { orderPath } from "./paths";
 import { checkProjectDriveFile } from "../drive-check";
 import { dispatchNotices } from "@/lib/notifications/dispatch";
+import { syncCalendar } from "@/lib/google/calendar";
 
 // Orden de producción · armarla y enviarla a revisión. Permiso Diseño, Proyectos o Contratistas (la RLS lo repite).
 
@@ -357,6 +358,9 @@ export async function setSupplierDeliveryAction(rowId: string, date: string | nu
     if (!o) throw new Error("La orden ya no existe.");
     if (o.status !== "aprobada" && o.status !== "pedida") throw new Error("La fecha de entrega se pone cuando la orden está aprobada.");
     await produccion.updateOrderSupplier(rowId, { deliveryDate: date });
+    // La entrega va (o se mueve, o se quita) en el calendario de Google «Entregas de proveedores». Si Google falla,
+    // la fecha queda guardada igual y el cron de las 7 a. m. lo vuelve a intentar.
+    await syncCalendar("entregas").catch((err) => console.error("Calendario: entregas", err));
     revalidate(o);
     return null;
   });
