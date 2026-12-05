@@ -132,3 +132,34 @@ export function AlegraLogo({ className }: LogoProps) {
     <img src="data:image/png;base64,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" alt="" aria-hidden="true" className={cn(base, "rounded-full", className)} />
   );
 }
+
+/** Google Calendar (el cuadro de colores con el «31»). */
+export function GoogleCalendarLogo({ className }: LogoProps) {
+  return (
+    <svg viewBox="0 0 200 200" aria-hidden="true" className={cn(base, className)}>
+      <path fill="#fff" d="M152.632 47.368H47.368v105.264h105.264z" />
+      <path fill="#ea4335" d="M152.632 200L200 152.632h-47.368z" />
+      <path fill="#fbbc04" d="M200 47.368h-47.368v105.264H200z" />
+      <path fill="#34a853" d="M152.632 152.632H47.368V200h105.264z" />
+      <path fill="#188038" d="M0 152.632v31.579A15.79 15.79 0 0 0 15.789 200h31.579v-47.368z" />
+      <path fill="#1967d2" d="M200 47.368V15.789A15.79 15.79 0 0 0 184.211 0h-31.579v47.368z" />
+      <path fill="#4285f4" d="M152.632 0H15.789A15.79 15.79 0 0 0 0 15.789v136.843h47.368V47.368h105.264z" />
+      <text x="100" y="128" textAnchor="middle" fontSize="64" fontWeight="700" fontFamily="Arial, Helvetica, sans-serif" fill="#4285f4">
+        31
+      </text>
+    </svg>
+  );
+}
+
+/** Gmail (la «M» de colores). */
+export function GmailLogo({ className }: LogoProps) {
+  return (
+    <svg viewBox="0 0 256 193" aria-hidden="true" className={cn(base, className)}>
+      <path fill="#4285f4" d="M58.182 192.05V93.14L27.507 65.077L0 49.504v125.091c0 9.658 7.825 17.455 17.455 17.455z" />
+      <path fill="#34a853" d="M197.818 192.05h40.727c9.659 0 17.455-7.826 17.455-17.455V49.505l-31.156 17.837l-27.026 25.798z" />
+      <path fill="#ea4335" d="m58.182 93.14l-4.174-38.647l4.174-36.989L128 69.868l69.818-52.364l4.669 34.992l-4.669 40.644L128 145.504z" />
+      <path fill="#fbbc04" d="M197.818 17.504V93.14L256 49.504V26.231c0-21.585-24.64-33.89-41.89-20.945z" />
+      <path fill="#c5221f" d="m0 49.504l26.759 20.07L58.182 93.14V17.504L41.89 5.286C24.61-7.66 0 4.646 0 26.23z" />
+    </svg>
+  );
+}

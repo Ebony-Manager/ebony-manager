@@ -11,6 +11,8 @@ import { EbonyMark } from "@/components/brand/ebony-logo";
 import {
   FeriadosLogo,
   GoogleDriveLogo,
+  GoogleCalendarLogo,
+  GmailLogo,
   GoogleLogo,
   JotformLogo,
   VercelLogo,
@@ -274,7 +276,7 @@ export function ConexionesClient({ data }: { data: ConnectionsData }) {
         {/* Google Calendar de Ebony (ventas@): entregas de proveedores y cumpleaños. Se pone al día al poner una
             fecha de entrega y en el cron de las 7 a. m. */}
         <Card
-          logo={<GoogleLogo />}
+          logo={<GoogleCalendarLogo />}
           title="Google Calendar"
           desc={tc("calendar_desc")}
           envVars={["GOOGLE_SERVICE_ACCOUNT_JSON"]}
@@ -291,7 +293,7 @@ export function ConexionesClient({ data }: { data: ConnectionsData }) {
 
         {/* Gmail de ventas@ (solo lectura): la app trae los adjuntos de las solicitudes de cotización. */}
         <Card
-          logo={<GoogleLogo />}
+          logo={<GmailLogo />}
           title="Gmail · ventas@"
           desc={tc("gmail_desc")}
           envVars={["GOOGLE_SERVICE_ACCOUNT_JSON"]}
