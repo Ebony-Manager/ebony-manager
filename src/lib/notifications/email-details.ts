@@ -167,7 +167,7 @@ export async function noticeModel(db: Db, site: string, n: NoticeRow): Promise<E
 async function orderModel(db: Db, n: NoticeRow): Promise<Partial<EmailModel>> {
   const id = idFrom(n.href, /\/diseno\/orden\/([0-9a-f-]{36})/);
   if (!id) return {};
-  const { data: o } = await db.from("production_orders").select("number,status,review_note,project_id,created_by,reviewed_by,sent_at").eq("id", id).maybeSingle();
+  const { data: o } = await db.from("production_orders").select("number,code,status,review_note,project_id,created_by,reviewed_by,sent_at").eq("id", id).maybeSingle();
   if (!o) return {};
   const { data: lines } = await db.from("production_order_items").select("item_id,sort_order").eq("order_id", id).order("sort_order");
   const itemIds = (lines ?? []).map((l) => l.item_id);
@@ -191,7 +191,7 @@ async function orderModel(db: Db, n: NoticeRow): Promise<Partial<EmailModel>> {
       title: resent ? "Orden de producción corregida" : "Nueva orden de producción",
       // La que vuelve corregida se distingue de la nueva desde el asunto.
       emoji: resent ? "🔄" : undefined,
-      subject: `${resent ? "Orden de producción corregida" : "Nueva orden de producción"} · ${projectName} · Orden ${o.number}`,
+      subject: `${resent ? "Orden de producción corregida" : "Nueva orden de producción"} · ${projectName} · Orden ${o.number} · ${o.code}`,
       status,
       lead: resent
         ? `La orden ${o.number} vuelve corregida y espera tu revisión para pasar a compras y taller.`
@@ -206,7 +206,7 @@ async function orderModel(db: Db, n: NoticeRow): Promise<Partial<EmailModel>> {
     icon: { name: "factory", tone: approved ? "ok" : "error" },
     title: approved ? "Orden de producción aprobada" : "Corrección solicitada",
     emoji: approved ? "✅" : "⚠️",
-    subject: `${approved ? "Orden de producción aprobada" : "Corrección en orden de producción"} · ${projectName} · Orden ${o.number}`,
+    subject: `${approved ? "Orden de producción aprobada" : "Corrección en orden de producción"} · ${projectName} · Orden ${o.number} · ${o.code}`,
     status,
     lead: approved ? "La orden quedó aprobada. Ahora pon la fecha de entrega de cada proveedor." : "La orden volvió a borrador para corregir lo que se pidió. Cuando esté lista, envíala de nuevo.",
     by: null,

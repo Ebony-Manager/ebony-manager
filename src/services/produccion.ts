@@ -102,6 +102,7 @@ export async function getOrder(id: string): Promise<ProductionOrder | null> {
     status: o.status as OrderStatus,
     statusSince: o.status_since,
     reviewNote: o.review_note,
+    code: o.code,
     noHardware: o.no_hardware,
     notes: o.notes,
     sentAt: o.sent_at,
@@ -174,7 +175,7 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
   const supabase = await createClient();
   let q = supabase
     .from("production_orders")
-    .select("id, project_id, number, status, status_since, no_hardware, production_order_hardware(id), projects!inner(name, status), production_order_items(item_id, color, project_items(name, sort_order, needs_paint, project_item_colors(name, hex, sort_order))), production_order_files(kind, supplier_row_id), production_order_labor(id), production_order_suppliers(id, delivery_date)")
+    .select("id, project_id, number, code, status, status_since, no_hardware, production_order_hardware(id), projects!inner(name, status), production_order_items(item_id, color, project_items(name, sort_order, needs_paint, project_item_colors(name, hex, sort_order))), production_order_files(kind, supplier_row_id), production_order_labor(id), production_order_suppliers(id, delivery_date)")
     .order("status_since");
   if (filter.projectId) q = q.eq("project_id", filter.projectId);
   else q = q.eq("projects.status", "ACTIVE");
@@ -186,6 +187,7 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
     id: string;
     project_id: string;
     number: number;
+    code: string;
     status: string;
     status_since: string;
     no_hardware: boolean;
@@ -205,6 +207,7 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
     projectId: r.project_id,
     projectName: r.projects.name,
     number: r.number,
+    code: r.code,
     status: r.status as OrderStatus,
     statusSince: r.status_since,
     itemIds: r.production_order_items.map((i) => i.item_id),

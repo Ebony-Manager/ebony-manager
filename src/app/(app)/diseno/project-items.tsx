@@ -113,7 +113,10 @@ export function ProjectItems({
                 <li key={o.id}>
                   <button type="button" onClick={() => setOrderId(o.id)} className="flex w-full flex-col gap-2 px-3 py-2.5 text-left hover:bg-muted/40">
                     <span className="flex items-center justify-between gap-3">
-                      <span className="text-sm font-medium text-foreground">{to("title", { n: o.number })}</span>
+                      <span className="text-sm font-medium text-foreground">
+                        {to("title", { n: o.number })}
+                        <span className="ml-1.5 font-mono text-xs font-normal text-muted-foreground">{o.code}</span>
+                      </span>
                       <OrderStatusBadge status={o.status} to={to} />
                     </span>
                     <OrderCardBody order={o} to={to} />

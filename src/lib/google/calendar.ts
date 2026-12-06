@@ -98,7 +98,7 @@ async function desiredEvents(s: CalendarSettings): Promise<Desired[]> {
   if (s.deliveries) {
     const { data: rows } = await db
       .from("production_order_suppliers")
-      .select("id, delivery_date, supplies, supplies_note, supplier_id, order_id, production_orders!inner(id, number, status, project_id, projects(name))")
+      .select("id, delivery_date, supplies, supplies_note, supplier_id, order_id, production_orders!inner(id, number, code, status, project_id, projects(name))")
       .not("delivery_date", "is", null);
     type R = {
       id: string;
@@ -107,7 +107,7 @@ async function desiredEvents(s: CalendarSettings): Promise<Desired[]> {
       supplies_note: string | null;
       supplier_id: string;
       order_id: string;
-      production_orders: { id: string; number: number; status: string; project_id: string; projects: { name: string } | null };
+      production_orders: { id: string; number: number; code: string; status: string; project_id: string; projects: { name: string } | null };
     };
     const list = ((rows ?? []) as unknown as R[]).filter((r) => ["aprobada", "pedida", "en_taller"].includes(r.production_orders.status));
     const supplierIds = [...new Set(list.map((r) => r.supplier_id))];
@@ -121,8 +121,8 @@ async function desiredEvents(s: CalendarSettings): Promise<Desired[]> {
         refId: r.id,
         calendarId: s.deliveries,
         body: {
-          summary: `🚚 ${supName.get(r.supplier_id) ?? "Proveedor"} · ${project} · Orden ${r.production_orders.number}`,
-          description: `Entrega al taller: ${what}.\nProyecto: ${project} · Orden ${r.production_orders.number}\n${SITE}/diseno/orden/${r.order_id}`,
+          summary: `🚚 ${supName.get(r.supplier_id) ?? "Proveedor"} · ${project} · ${r.production_orders.code}`,
+          description: `Entrega al taller: ${what}.\nProyecto: ${project} · Orden ${r.production_orders.number} (${r.production_orders.code})\n${SITE}/diseno/orden/${r.order_id}`,
           start: { date: r.delivery_date },
           end: { date: nextDay(r.delivery_date) },
           transparency: "transparent",

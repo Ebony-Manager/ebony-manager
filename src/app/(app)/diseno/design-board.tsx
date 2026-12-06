@@ -257,7 +257,10 @@ export function DesignBoard({
         <button type="button" onClick={() => setOrderId(o.id)} className="flex w-full flex-col gap-2 rounded-lg border border-l-[3px] border-border bg-card p-3 text-left transition-colors hover:bg-muted/40" style={boardCardAccent(TONE_COLOR[STATUS[`order_${o.status}`].tone])}>
           <span className="flex items-start justify-between gap-2">
             <span className="min-w-0">
-              <span className="block text-sm font-medium text-foreground">{to("title", { n: o.number })}</span>
+              <span className="block text-sm font-medium text-foreground">
+                {to("title", { n: o.number })}
+                <span className="ml-1.5 font-mono text-xs font-normal text-muted-foreground">{o.code}</span>
+              </span>
               {current === ALL && <span className="block truncate text-xs text-muted-foreground">{o.projectName}</span>}
             </span>
             <OrderStatusBadge status={o.status} to={to} />

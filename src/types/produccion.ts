@@ -130,6 +130,8 @@ export interface ProductionOrder {
   status: OrderStatus;
   statusSince: string;
   reviewNote: string | null;
+  /** Código único de la orden en toda la empresa (OP-0001). */
+  code: string;
   /** «No aplica»: el proyecto no lleva herrajes (requisito para enviar si no hay ninguno). */
   noHardware: boolean;
   notes: string | null;
@@ -161,6 +163,8 @@ export interface OrderSummary {
   projectId: string;
   projectName: string;
   number: number;
+  /** Código único de la orden en toda la empresa (OP-0001). */
+  code: string;
   status: OrderStatus;
   statusSince: string;
   itemIds: string[];
