@@ -211,7 +211,7 @@ export function OrderView({
               {/* El código único de la orden (OP-001) junto a su número en el proyecto, discreto. */}
               <DialogTitle>
                 {to("title", { n: order.number })}
-                <span className="ml-1.5 font-mono text-xs font-normal text-muted-foreground">{order.code}</span>
+                <span className="ml-1.5 text-xs font-normal text-muted-foreground tabular-nums">{order.code}</span>
               </DialogTitle>
               <DialogDescription className="flex items-center gap-1.5">
                 <ICON.project className="size-3.5 shrink-0" />

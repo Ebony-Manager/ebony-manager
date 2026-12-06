@@ -115,7 +115,7 @@ export function ProjectItems({
                     <span className="flex items-center justify-between gap-3">
                       <span className="text-sm font-medium text-foreground">
                         {to("title", { n: o.number })}
-                        <span className="ml-1.5 font-mono text-xs font-normal text-muted-foreground">{o.code}</span>
+                        <span className="ml-1.5 text-xs font-normal text-muted-foreground tabular-nums">{o.code}</span>
                       </span>
                       <OrderStatusBadge status={o.status} to={to} />
                     </span>
