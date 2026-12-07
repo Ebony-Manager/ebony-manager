@@ -126,7 +126,7 @@ export interface TallerData {
   /** Categorías de Taller que ve (null = todas). Limitado: solo ve lo suyo y solo mueve lo que tiene asignado. */
   myKinds: WorkOrderKind[] | null;
   /** Las pestañas de Taller que ve (Trabajos, Recepción, Colores). */
-  tabs: ("trabajos" | "recepcion" | "colores")[];
+  tabs: ("trabajos" | "recepcion")[];
 }
 
 /** Quién puede mover un trabajo: sin límite de categoría, todos; con límite, lo asignado a él o lo que pidió. */

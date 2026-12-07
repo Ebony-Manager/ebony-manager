@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Factory, Plus } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, Factory, Palette, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -225,6 +226,17 @@ export function TallerView({ data, initialOpenId, fingerprint }: { data: TallerD
         subtitle={tt("subtitle")}
         action={
           <div className="flex flex-wrap gap-2">
+          {/* El historial de colores es una consulta de las muestras (no un área): solo para quien ve muestras. */}
+          {kinds.includes("muestra") && (
+            <Button asChild variant="outline">
+              <Link href="/taller/colores">
+                <Palette className="size-4" />
+                {/* En el teléfono, corto: así cabe junto a «Nuevo trabajo». */}
+                <span className="sm:hidden">{tt("tab_colores")}</span>
+                <span className="hidden sm:inline">{tt("colors_button")}</span>
+              </Link>
+            </Button>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button className={ADD_BUTTON_CLASS}>

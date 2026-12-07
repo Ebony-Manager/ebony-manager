@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import { SubTabs } from "@/components/shared/page-header";
 import { useTt } from "./shared";
 
-export type TallerTab = "trabajos" | "recepcion" | "colores";
+export type TallerTab = "trabajos" | "recepcion";
 
-const HREF: Record<TallerTab, string> = { trabajos: "/taller", recepcion: "/taller/recepcion", colores: "/taller/colores" };
+const HREF: Record<TallerTab, string> = { trabajos: "/taller", recepcion: "/taller/recepcion" };
 
 /**
- * Las pestañas de Taller: Trabajos (CNC y muestras), Recepción (lo que entregan los proveedores de cada orden) y
- * Colores (historial). Cada quien ve las que le tocan; con una sola, no se muestran.
+ * Las pestañas de Taller, una por área de trabajo: Trabajos (CNC y muestras) y Recepción (lo que entregan los
+ * proveedores de cada orden); vendrán más (armado, pintura…). Cada quien ve las que le tocan; con una sola, no se muestran.
  */
 export function TallerTabs({ current, tabs }: { current: TallerTab; tabs: TallerTab[] }) {
   const { tt } = useTt();

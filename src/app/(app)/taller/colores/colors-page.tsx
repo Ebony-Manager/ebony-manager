@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { History, Palette } from "lucide-react";
 
 import { PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
-import { TallerTabs, type TallerTab } from "../taller-tabs";
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
 import type { PaintColor, PaintColorUse, TallerPainter, VeneerType, WorkOrder } from "@/types/taller";
 import { ColorsList } from "../colors-view";
@@ -19,22 +18,19 @@ export function ColorsPage({
   veneers,
   catalog,
   uses,
-  tabs,
 }: {
   orders: WorkOrder[];
   painters: TallerPainter[];
   veneers: VeneerType[];
   catalog: PaintColor[];
   uses: PaintColorUse[];
-  tabs: TallerTab[];
 }) {
   const { tt } = useTt();
   const router = useRouter();
   const [tab, setTab] = React.useState<"colors" | "samples">("colors");
   return (
     <div className={PAGE_CLASS}>
-      <PageHeader title={tt("title")} subtitle={tt("colors_subtitle")} />
-      <TallerTabs current="colores" tabs={tabs} />
+      <PageHeader back={{ href: "/taller", label: tt("back_taller") }} title={tt("colors_title")} subtitle={tt("colors_subtitle")} />
       <SegmentedFilter
         value={tab}
         onChange={setTab}
