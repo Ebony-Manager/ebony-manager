@@ -40,7 +40,7 @@ export function HardwareToReserveSection({ lines, locations }: { lines: Hardware
             const list = lines.filter((l) => l.orderId === o.orderId);
             return (
               <div key={o.orderId} className="flex flex-col gap-2">
-                <ListGroupHeader title={`${ta("hw_order", { n: o.orderNumber })} · ${o.projectName}`} count={list.length} />
+                <ListGroupHeader title={`${o.orderCode} · ${o.projectName}`} count={list.length} />
                 <ul className="flex flex-col gap-2">
                   {list.map((l) => {
                     const left = l.quantity - l.reservedQty;
@@ -137,7 +137,7 @@ function ReserveDialog({ line, locations, onClose }: { line: HardwareToReserve |
           <DialogTitle>{ta("hw_reserve_title")}</DialogTitle>
           {line && (
             <DialogDescription>
-              {line.name} · {ta("hw_order", { n: line.orderNumber })} · {line.projectName}
+              {line.name} · {line.orderCode} · {line.projectName}
             </DialogDescription>
           )}
         </DialogHeader>

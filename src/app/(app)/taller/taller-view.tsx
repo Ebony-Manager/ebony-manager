@@ -2,8 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { ChevronDown, Factory, PackageCheck, Palette, Plus } from "lucide-react";
+import { ChevronDown, Factory, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -20,6 +19,7 @@ import { WORK_KIND, WORK_KINDS } from "@/lib/ui/work-kinds";
 import { canActOnWorkOrder, type TallerData, type WorkOrder, type WorkOrderKind, type WorkOrderStatus } from "@/types/taller";
 import { WorkOrderCard, statusLabel, useTt } from "./shared";
 import { WorkOrderDialog } from "./work-order-dialog";
+import { TallerTabs } from "./taller-tabs";
 import { WorkOrderDetail } from "./work-order-detail";
 import { SampleRequestDialog } from "./sample-request-dialog";
 import { getTallerFingerprintAction } from "./actions";
@@ -225,22 +225,6 @@ export function TallerView({ data, initialOpenId, fingerprint }: { data: TallerD
         subtitle={tt("subtitle")}
         action={
           <div className="flex flex-wrap gap-2">
-            {data.canReceive && (
-              <Button asChild variant="outline">
-                <Link href="/taller/recepcion">
-                  <PackageCheck className="size-4" />
-                  {tt("reception_button")}
-                </Link>
-              </Button>
-            )}
-            <Button asChild variant="outline">
-            <Link href="/taller/colores">
-              <Palette className="size-4" />
-              {/* En el teléfono, corto: así cabe junto a «Nuevo trabajo». */}
-              <span className="sm:hidden">{tt("tab_colores")}</span>
-              <span className="hidden sm:inline">{tt("colors_button")}</span>
-            </Link>
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button className={ADD_BUTTON_CLASS}>
@@ -267,6 +251,7 @@ export function TallerView({ data, initialOpenId, fingerprint }: { data: TallerD
           </div>
         }
       />
+      <TallerTabs current="trabajos" tabs={data.tabs} />
 
       {/* Categoría a la vista (quien ve más de una). «Filtros» (responsable, proyecto, cancelados), como en Inspecciones:
           en el teléfono va en la fila de las etapas; en la computadora, aquí. */}

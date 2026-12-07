@@ -380,6 +380,8 @@ export interface HardwareToReserve {
   lineId: string;
   orderId: string;
   orderNumber: number;
+  /** Código único de la orden (OP-001): así se nombra en todas partes. */
+  orderCode: string;
   projectId: string;
   projectName: string;
   name: string;

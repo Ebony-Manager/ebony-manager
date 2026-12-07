@@ -215,6 +215,7 @@ export async function getHardwareToReserve(): Promise<HardwareToReserve[]> {
     lineId: r.line_id,
     orderId: r.order_id,
     orderNumber: r.order_number,
+    orderCode: r.order_code,
     projectId: r.project_id,
     projectName: r.project_name,
     name: r.name,

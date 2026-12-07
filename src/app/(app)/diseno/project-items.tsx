@@ -114,8 +114,7 @@ export function ProjectItems({
                   <button type="button" onClick={() => setOrderId(o.id)} className="flex w-full flex-col gap-2 px-3 py-2.5 text-left hover:bg-muted/40">
                     <span className="flex items-center justify-between gap-3">
                       <span className="text-sm font-medium text-foreground">
-                        {to("title", { n: o.number })}
-                        <span className="ml-1.5 text-xs font-normal text-muted-foreground tabular-nums">{o.code}</span>
+                        <span className="tabular-nums">{o.code}</span>
                       </span>
                       <OrderStatusBadge status={o.status} to={to} />
                     </span>
@@ -166,7 +165,7 @@ export function ProjectItems({
                           {daysLabel(td, daysInStage(i))}
                         </span>
                         <ItemCardNotes item={i} />
-                        {orderOf.has(i.id) && <span className="font-medium text-foreground">· {to("in_order", { n: orderOf.get(i.id)!.number })}</span>}
+                        {orderOf.has(i.id) && <span className="font-medium text-foreground">· {to("in_order", { n: orderOf.get(i.id)!.code })}</span>}
                         {several && (
                           <span className={`flex items-center gap-1 ${i.designerId ? "" : "font-medium text-foreground"}`}>
                             · <ICON.designer className="size-3" />

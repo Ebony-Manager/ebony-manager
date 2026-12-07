@@ -29,9 +29,9 @@ export async function getReserves(): Promise<MaterialReserve[]> {
   if (reserves.error) throw new Error(reserves.error.message);
   if (lines.error) throw new Error(lines.error.message);
   const supplierName = suppliers;
-  const usesByLine = new Map<string, { orderId: string; orderNumber: number; projectName: string; quantity: number }[]>();
+  const usesByLine = new Map<string, { orderId: string; orderNumber: number; orderCode: string; projectName: string; quantity: number }[]>();
   for (const u of uses.data ?? []) {
-    usesByLine.set(u.line_id, [...(usesByLine.get(u.line_id) ?? []), { orderId: u.order_id, orderNumber: u.order_number, projectName: u.project_name, quantity: num(u.quantity) }]);
+    usesByLine.set(u.line_id, [...(usesByLine.get(u.line_id) ?? []), { orderId: u.order_id, orderNumber: u.order_number, orderCode: u.order_code, projectName: u.project_name, quantity: num(u.quantity) }]);
   }
   return (reserves.data ?? []).map((r) => ({
     id: r.id,

@@ -201,7 +201,7 @@ export function OrderView({
       {variant === "page" ? (
         <PageHeader
           back={{ href: projectPath(order.projectId, "diseno"), label: order.projectName }}
-          title={`${to("title", { n: order.number })} · ${order.code}`}
+          title={order.code}
           meta={<OrderStatusBadge status={order.status} to={to} />}
           action={headerAction}
         />
@@ -213,11 +213,8 @@ export function OrderView({
         >
           <DialogHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0 pr-8">
             <div className="min-w-0">
-              {/* El código único de la orden (OP-001) junto a su número en el proyecto, discreto. */}
-              <DialogTitle>
-                {to("title", { n: order.number })}
-                <span className="ml-1.5 text-xs font-normal text-muted-foreground tabular-nums">{order.code}</span>
-              </DialogTitle>
+              {/* La orden se nombra por su código único (OP-001), como en Drive, los correos y el calendario. */}
+              <DialogTitle className="tabular-nums">{order.code}</DialogTitle>
               <DialogDescription className="flex items-center gap-1.5">
                 <ICON.project className="size-3.5 shrink-0" />
                 {order.projectName}

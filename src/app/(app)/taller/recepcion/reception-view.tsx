@@ -19,6 +19,7 @@ import { DriveFileLink } from "@/components/shared/drive-file-link";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import type { IssueKind, ReceptionDelivery, ReceptionOrder, Retales } from "@/types/recepcion";
+import { TallerTabs, type TallerTab } from "../taller-tabs";
 import { addIssueAction, receiveAction, reopenIssueAction, resolveIssueAction } from "./actions";
 import { DeliveryStateBadge, IssueCard, PhotoPicker, PhotoStrip, useRt, type PickedPhoto, type Rt } from "./reception-shared";
 
@@ -27,15 +28,16 @@ import { DeliveryStateBadge, IssueCard, PhotoPicker, PhotoStrip, useRt, type Pic
  * proveedor (en papel) y aquí se anota el resultado, con fotos; lo que falta o llega dañado le llega a la diseñadora.
  * Solo ve lo que necesita: proyecto, proveedor, qué entrega y cuándo, hoja de ruta, despiece y optimización.
  */
-export function ReceptionView({ orders, showBack }: { orders: ReceptionOrder[]; showBack: boolean }) {
-  const { rt } = useRt();
+export function ReceptionView({ orders, tabs }: { orders: ReceptionOrder[]; tabs: TallerTab[] }) {
+  const { lang, rt } = useRt();
   const pending = orders.filter((o) => o.status === "pedida");
   const received = orders.filter((o) => o.status === "recibida");
   const [tab, setTab] = React.useState<"pedida" | "recibida">("pedida");
   const list = tab === "pedida" ? pending : received;
   return (
     <div className={PAGE_CLASS}>
-      <PageHeader title={rt("title")} subtitle={rt("subtitle")} back={showBack ? { href: "/taller", label: rt("back_taller") } : undefined} />
+      <PageHeader title={tabs.length > 1 ? t(lang, strings.taller.title) : rt("title")} subtitle={rt("subtitle")} />
+      <TallerTabs current="recepcion" tabs={tabs} />
       <SegmentedFilter
         value={tab}
         onChange={setTab}

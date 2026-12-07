@@ -4038,7 +4038,7 @@ export type Database = {
       }
       hardware_to_reserve: {
         Args: Record<string, never>
-        Returns: { line_id: string; order_id: string; order_number: number; project_id: string; project_name: string; name: string; unit: string | null; quantity: number; reserved_qty: number; stock: number; request_status: string | null; approved_at: string }[]
+        Returns: { line_id: string; order_id: string; order_number: number; order_code: string; project_id: string; project_name: string; name: string; unit: string | null; quantity: number; reserved_qty: number; stock: number; request_status: string | null; approved_at: string }[]
       }
       reserve_order_hardware: {
         Args: { p_line: string; p_qty: number; p_location: string }
@@ -4054,7 +4054,7 @@ export type Database = {
       }
       material_reserve_use_list: {
         Args: Record<string, never>
-        Returns: { line_id: string; order_id: string; order_number: number; project_name: string; quantity: number }[]
+        Returns: { line_id: string; order_id: string; order_number: number; order_code: string; project_name: string; quantity: number }[]
       }
       project_designer_photos: {
         Args: Record<string, never>

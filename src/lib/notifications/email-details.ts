@@ -197,11 +197,11 @@ async function orderModel(db: Db, n: NoticeRow): Promise<Partial<EmailModel>> {
       title: resent ? "Orden de producción corregida" : "Nueva orden de producción",
       // La que vuelve corregida se distingue de la nueva desde el asunto.
       emoji: resent ? "🔄" : undefined,
-      subject: `${resent ? "Orden de producción corregida" : "Nueva orden de producción"} · ${projectName} · Orden ${o.number} · ${o.code}`,
+      subject: `${resent ? "Orden de producción corregida" : "Nueva orden de producción"} · ${projectName} · ${o.code}`,
       status,
       lead: resent
-        ? `La orden ${o.number} vuelve corregida y espera tu revisión para pasar a compras y taller.`
-        : `La orden ${o.number} de este proyecto espera tu revisión para pasar a compras y taller.`,
+        ? `La orden ${o.code} vuelve corregida y espera tu revisión para pasar a compras y taller.`
+        : `La orden ${o.code} de este proyecto espera tu revisión para pasar a compras y taller.`,
       by: sender ? { ...sender, label: "Diseñadora" } : null,
       ...project,
       list: { title: `Ítems de la orden (${rows.length})`, icon: "boxes", rows: shown, more: rows.length - shown.length },
@@ -212,7 +212,7 @@ async function orderModel(db: Db, n: NoticeRow): Promise<Partial<EmailModel>> {
     icon: { name: "factory", tone: approved ? "ok" : "error" },
     title: approved ? "Orden de producción aprobada" : "Corrección solicitada",
     emoji: approved ? "✅" : "⚠️",
-    subject: `${approved ? "Orden de producción aprobada" : "Corrección en orden de producción"} · ${projectName} · Orden ${o.number} · ${o.code}`,
+    subject: `${approved ? "Orden de producción aprobada" : "Corrección en orden de producción"} · ${projectName} · ${o.code}`,
     status,
     lead: approved ? "La orden quedó aprobada. Ahora pon la fecha de entrega de cada proveedor." : "La orden volvió a borrador para corregir lo que se pidió. Cuando esté lista, envíala de nuevo.",
     by: null,

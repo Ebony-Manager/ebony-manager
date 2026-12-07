@@ -180,6 +180,11 @@ export async function getIssue(issueId: string): Promise<{ orderId: string; proj
   return { orderId: r.order_id, projectId: r.production_orders.project_id, status: r.status };
 }
 
+export async function getOrderCode(orderId: string): Promise<string | null> {
+  const { data } = await adminClient().from("production_orders").select("code").eq("id", orderId).maybeSingle();
+  return data?.code ?? null;
+}
+
 /** La carpeta de la orden en Drive (donde están sus documentos): de ahí cuelga RECEPCION. */
 export async function getOrderDocFolderSource(orderId: string): Promise<string | null> {
   const { data } = await adminClient().from("production_order_files").select("drive_file_id").eq("order_id", orderId).in("kind", [...DOC_KINDS]).limit(1).maybeSingle();

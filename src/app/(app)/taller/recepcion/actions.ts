@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 
 import { getProfile, requireAnyModule, requireModule } from "@/lib/auth/dal";
 import { hasAnyModule } from "@/lib/auth/modules";
-import { driveEnabled, ensureSubfolders, getItem, startUpload } from "@/lib/google/drive";
+import { driveEnabled, ensureSubfolders, getItem, renameItem, startUpload } from "@/lib/google/drive";
 import { dispatchNotices } from "@/lib/notifications/dispatch";
 import * as recepcion from "@/services/recepcion";
 import { ISSUE_KINDS, RETALES, type IssueInput, type ReceptionInput, type ReceptionPhoto } from "@/types/recepcion";
@@ -58,6 +58,10 @@ async function receptionFolder(orderId: string): Promise<string> {
   if (!source) throw new Error("La orden no tiene documentos en Drive.");
   const parent = (await getItem(source)).parentId;
   if (!parent) throw new Error("No se encontró la carpeta de la orden en Drive.");
+  // Las carpetas de antes se llamaban «ORDEN 1»: pasan a su código (OP-001), como se nombra la orden en todas partes.
+  const folder = await getItem(parent);
+  const code = await recepcion.getOrderCode(orderId);
+  if (code && /^ORDEN \d+$/i.test(folder.name.trim())) await renameItem(parent, code).catch(() => undefined);
   return (await ensureSubfolders(parent, ["RECEPCION"])).get("RECEPCION")!;
 }
 

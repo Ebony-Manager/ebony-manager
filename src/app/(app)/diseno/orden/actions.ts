@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 
 import { requireAnyModule } from "@/lib/auth/dal";
 import { hasModule } from "@/lib/auth/modules";
-import { driveEnabled, ensureSubfolders, getItem as getDriveItem, startUpload, trashItem } from "@/lib/google/drive";
+import { driveEnabled, ensureSubfolders, getItem as getDriveItem, listFolder, renameItem, startUpload, trashItem } from "@/lib/google/drive";
 import { orderMissing, supplierCounts } from "@/lib/produccion/missing";
 import * as diseno from "@/services/diseno";
 import * as produccion from "@/services/produccion";
@@ -153,14 +153,24 @@ export async function deleteOrderAction(orderId: string): Promise<Result<string>
 
 // ── Documentos ──
 
-/** La carpeta de la orden en Drive: proyecto → ORDEN DE PRODUCCION → Orden N. */
-async function orderFolder(o: { projectId: string; number: number }): Promise<string> {
+/**
+ * La carpeta de la orden en Drive: proyecto → ORDEN DE PRODUCCION → OP-001 (su código, como en la app, los correos y
+ * el calendario). Las de antes se llamaban «ORDEN 1»: si existe con ese nombre, se le cambia al código.
+ */
+async function orderFolder(o: { projectId: string; number: number; code: string }): Promise<string> {
   if (!driveEnabled()) throw new Error("Drive no está conectado (faltan las variables en Vercel).");
   const project = await ensureProjectFolderAction(o.projectId);
   if (!project.ok) throw new Error(project.error);
   const base = (await ensureSubfolders(project.data.folderId, ["ORDEN DE PRODUCCION"])).get("ORDEN DE PRODUCCION")!;
-  const name = `ORDEN ${o.number}`;
-  return (await ensureSubfolders(base, [name])).get(name)!;
+  const folders = (await listFolder(base)).filter((i) => i.isFolder);
+  const current = folders.find((f) => f.name.trim().toUpperCase() === o.code.toUpperCase());
+  if (current) return current.id;
+  const old = folders.find((f) => f.name.trim().toUpperCase() === `ORDEN ${o.number}`);
+  if (old) {
+    await renameItem(old.id, o.code);
+    return old.id;
+  }
+  return (await ensureSubfolders(base, [o.code])).get(o.code)!;
 }
 
 export async function startOrderUploadAction(orderId: string, name: string, mimeType: string, size: number): Promise<Result<string>> {

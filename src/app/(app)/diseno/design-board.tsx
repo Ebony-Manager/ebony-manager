@@ -258,8 +258,7 @@ export function DesignBoard({
           <span className="flex items-start justify-between gap-2">
             <span className="min-w-0">
               <span className="block text-sm font-medium text-foreground">
-                {to("title", { n: o.number })}
-                <span className="ml-1.5 text-xs font-normal text-muted-foreground tabular-nums">{o.code}</span>
+                <span className="tabular-nums">{o.code}</span>
               </span>
               {current === ALL && <span className="block truncate text-xs text-muted-foreground">{o.projectName}</span>}
             </span>

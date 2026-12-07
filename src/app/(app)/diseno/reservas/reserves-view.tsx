@@ -117,7 +117,7 @@ export function ReservesView({
                               {tr("used_in")}:
                               {l.uses.map((u, i) => (
                                 <Link key={i} href={orderPath(u.orderId)} className="text-primary hover:underline">
-                                  {u.projectName} · {tr("order_n", { n: u.orderNumber })} ({qty(u.quantity)})
+                                  {u.projectName} · {u.orderCode} ({qty(u.quantity)})
                                 </Link>
                               ))}
                             </span>

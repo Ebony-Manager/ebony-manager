@@ -274,13 +274,13 @@ export function ItemDialog({
               onOpenOrder ? (
                 <Button className="w-full" onClick={() => onOpenOrder(myOrder.id)}>
                   <Factory className="size-4" />
-                  {td("open_order", { n: myOrder.number })}
+                  {td("open_order", { n: myOrder.code })}
                 </Button>
               ) : (
                 <Button asChild className="w-full">
                   <Link href={orderPath(myOrder.id)}>
                     <Factory className="size-4" />
-                    {td("open_order", { n: myOrder.number })}
+                    {td("open_order", { n: myOrder.code })}
                   </Link>
                 </Button>
               )

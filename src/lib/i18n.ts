@@ -4913,6 +4913,7 @@ export const strings = {
     new_muestra: { es: "Muestra de pintura", en: "Paint sample" },
     new_sample_title: { es: "Nueva muestra de pintura", en: "New paint sample" },
     tab_colores: { es: "Colores", en: "Colors" },
+    tab_recepcion: { es: "Recepción", en: "Receiving" },
     tab_pintores: { es: "Pintores y chapillas", en: "Painters & veneers" },
     type_all: { es: "Todos", en: "All" },
     f_painter: { es: "Pintor", en: "Painter" },

@@ -122,7 +122,7 @@ async function desiredEvents(s: CalendarSettings): Promise<Desired[]> {
         calendarId: s.deliveries,
         body: {
           summary: `🚚 ${supName.get(r.supplier_id) ?? "Proveedor"} · ${project} · ${r.production_orders.code}`,
-          description: `Entrega al taller: ${what}.\nProyecto: ${project} · Orden ${r.production_orders.number} (${r.production_orders.code})\n${SITE}/diseno/orden/${r.order_id}`,
+          description: `Entrega al taller: ${what}.\nProyecto: ${project} · ${r.production_orders.code}\n${SITE}/diseno/orden/${r.order_id}`,
           start: { date: r.delivery_date },
           end: { date: nextDay(r.delivery_date) },
           transparency: "transparent",

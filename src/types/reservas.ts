@@ -5,6 +5,7 @@ export const THICKNESSES_MM = [3, 6, 7, 9, 12, 15, 16, 18, 19, 25, 36] as const;
 export interface ReserveLineUse {
   orderId: string;
   orderNumber: number;
+  orderCode: string;
   projectName: string;
   quantity: number;
 }
