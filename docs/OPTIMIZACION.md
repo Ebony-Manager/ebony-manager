@@ -131,3 +131,17 @@ Todo lo que haga la app más barata, más rápida o más estable:
   Es una consulta mínima por llave; se deja así a propósito (si se guardara el permiso en memoria, quitarle un módulo a
   alguien tardaría en surtir efecto).
 - Sin 5xx, `/auth/v1/user` 0, `jwks` normal. Vercel: solo el aviso `url.parse()` (inofensivo); sin fallos de push.
+
+### 7 dic 2026 (revisión del lunes; cubre jue 3 22:37 → lun 7 22:37 UTC)
+- **Hueco en los registros de Supabase:** 0 entradas de cualquier tipo del vie 4 00:00 al dom 6 ~23:00 UTC (proyecto `ACTIVE_HEALTHY`,
+  sin alertas de salud; la app sí se usó: Vercel registró errores el vie 4). Es del sistema de registros de Supabase, no de la app.
+  No hay cifras de esos días.
+- Lun 7 (hasta 22:37): 8,149 consultas · fotos 383 (70 % HIT) · `profiles` 1,065 · `projects` 291 · Taller 35 rearmados ·
+  `save_quote` 0 (nadie cotizó) · `/auth/v1/user` 2 · sin 5xx · 161 de sesiones de trabajo. Normal.
+- Arreglos anteriores siguen bien: 0 `drive TOKEN_INVALIDO`; Taller bajo.
+- **Nuevo:** vie 4 23:17–23:19 UTC, 6 × «Correo de aviso falló warehouse_out_stock Resend respondió 429» en `/almacen/revision`:
+  una carga/ajuste de inventario de muchos productos agotó varios a la vez y los correos salieron de golpe; Resend rechazó
+  los que pasaron su límite por segundo. **Arreglado (Carlos, 7 dic):** los avisos de agotado/bajo mínimo que nacen juntos de
+  una sola operación (3 o más con la misma hora exacta) ya no van por correo — siguen en la campana; un agotado del día a día
+  sí. Además `sendEmail` espera y reintenta (hasta 3 veces) si Resend responde 429, para cualquier otra ráfaga.
+- Nuevas conexiones externas esta semana: Gmail de ventas@ (solicitudes por correo y adjuntos) y Google Calendar. Sin errores.

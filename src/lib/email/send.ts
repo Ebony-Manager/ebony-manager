@@ -24,17 +24,30 @@ export async function sendEmail(msg: { to: string[]; subject: string; html: stri
   const to = msg.to.filter(Boolean);
   if (to.length === 0) return { ok: false, error: "Sin destinatario." };
   try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to, subject: msg.subject, html: msg.html, text: msg.text }),
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!res.ok) return { ok: false, error: `Resend respondió ${res.status}` };
-    return { ok: true };
+    // Resend acepta pocos correos por segundo: si varios avisos salen juntos (ej. la revisión de Almacén) responde
+    // 429 y el correo se perdía. Se espera lo que pida (o 1 s) y se reintenta, hasta 3 veces.
+    for (let attempt = 0; ; attempt++) {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to, subject: msg.subject, html: msg.html, text: msg.text }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (res.ok) return { ok: true };
+      if (res.status !== 429 || attempt >= RATE_LIMIT_RETRIES) return { ok: false, error: `Resend respondió ${res.status}` };
+      await new Promise((resolve) => setTimeout(resolve, retryAfterMs(res.headers.get("retry-after"))));
+    }
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Error" };
   }
+}
+
+const RATE_LIMIT_RETRIES = 3;
+
+/** Cuánto esperar tras un 429: el `Retry-After` de Resend (segundos), entre 1 y 5 s. */
+export function retryAfterMs(header: string | null): number {
+  const seconds = Number(header);
+  return Math.min(5_000, Math.max(1_000, Number.isFinite(seconds) && seconds > 0 ? seconds * 1_000 : 1_000));
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);

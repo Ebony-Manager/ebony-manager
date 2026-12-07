@@ -31,6 +31,25 @@ export async function noticeEmail(n: NoticeRow, site = EMAIL_SITE): Promise<{ su
   return { subject, html, text };
 }
 
+/** Avisos de existencias (agotado / bajo mínimo) que salen juntos de un solo movimiento a partir de cuántos se toman como «en lote». */
+export const BULK_STOCK_THRESHOLD = 3;
+const STOCK_TYPES = new Set(["warehouse_out_stock", "warehouse_low_stock"]);
+
+/**
+ * Los avisos de existencias que nacieron de un movimiento en lote (una revisión o ajuste de inventario de muchos
+ * productos): todos llevan la misma hora exacta, porque los crea la base en la misma operación. Esos no van por
+ * correo (siguen en la campana); un producto que se agota en el día a día sí. Pedido de Carlos, 7 dic.
+ */
+export function bulkStockNoticeIds(notices: { id: string; type_key: string | null; created_at: string }[]): Set<string> {
+  const groups = new Map<string, string[]>();
+  for (const n of notices) {
+    if (!n.type_key || !STOCK_TYPES.has(n.type_key)) continue;
+    const key = `${n.type_key}|${n.created_at}`;
+    groups.set(key, [...(groups.get(key) ?? []), n.id]);
+  }
+  return new Set([...groups.values()].filter((ids) => ids.length >= BULK_STOCK_THRESHOLD).flat());
+}
+
 /** Manda los correos pendientes. Devuelve cuántos salieron. Nunca rompe lo que lo llama. */
 export async function dispatchPendingEmail(): Promise<number> {
   if (!process.env.RESEND_API_KEY?.trim() || !process.env.RESEND_FROM?.trim()) return 0;
@@ -46,13 +65,14 @@ export async function dispatchPendingEmail(): Promise<number> {
   const noticeIds = [...new Set(recipients.map((r) => r.notification_id))];
   const userIds = [...new Set(recipients.map((r) => r.user_id))];
   const [{ data: notices }, { data: types }, { data: people }] = await Promise.all([
-    db.from("app_notifications").select("id,type_key,module,title,body,href,actor_id,actor_name,dedupe_key").in("id", noticeIds),
+    db.from("app_notifications").select("id,type_key,module,title,body,href,actor_id,actor_name,dedupe_key,created_at").in("id", noticeIds),
     db.from("notification_types").select("key,email,active"),
     db.from("profiles").select("id,email").in("id", userIds),
   ]);
   const noticeById = new Map((notices ?? []).map((n) => [n.id, n]));
   const withEmail = new Set((types ?? []).filter((t) => t.email && t.active).map((t) => t.key));
   const emailOf = new Map((people ?? []).map((p) => [p.id, p.email]));
+  const bulk = bulkStockNoticeIds(notices ?? []);
 
   // El mismo correo para todos los destinatarios de un aviso: se arma una vez.
   const built = new Map<string, Promise<{ subject: string; html: string; text: string }>>();
@@ -69,7 +89,7 @@ export async function dispatchPendingEmail(): Promise<number> {
       .is("email_sent_at", null)
       .select("user_id");
     if (!claimed?.length) continue;
-    if (!n?.type_key || !withEmail.has(n.type_key) || !to) continue;
+    if (!n?.type_key || !withEmail.has(n.type_key) || !to || bulk.has(n.id)) continue;
     if (!built.has(n.id))
       built.set(n.id, noticeEmail({ typeKey: n.type_key, module: n.module, title: n.title, body: n.body, href: n.href, actorId: n.actor_id, actorName: n.actor_name, dedupeKey: n.dedupe_key }));
     const mail = await built.get(n.id)!;
