@@ -24,7 +24,7 @@ export interface AppUser {
 }
 
 /** Categorías de Taller (ver `allowed_emails.taller_kinds`). */
-export const TALLER_KINDS = ["muestra", "cnc"] as const;
+export const TALLER_KINDS = ["muestra", "cnc", "recepcion"] as const;
 export type TallerKind = (typeof TALLER_KINDS)[number];
 
 /** De dónde sale la persona: Personal (planilla) o Contratistas. */

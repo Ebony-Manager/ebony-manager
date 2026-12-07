@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronDown, Factory, Palette, Plus } from "lucide-react";
+import { ChevronDown, Factory, PackageCheck, Palette, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -225,6 +225,14 @@ export function TallerView({ data, initialOpenId, fingerprint }: { data: TallerD
         subtitle={tt("subtitle")}
         action={
           <div className="flex flex-wrap gap-2">
+            {data.canReceive && (
+              <Button asChild variant="outline">
+                <Link href="/taller/recepcion">
+                  <PackageCheck className="size-4" />
+                  {tt("reception_button")}
+                </Link>
+              </Button>
+            )}
             <Button asChild variant="outline">
             <Link href="/taller/colores">
               <Palette className="size-4" />

@@ -24,6 +24,8 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
 import { Field, useField } from "@/components/shared/field";
 import { FormSection } from "@/components/shared/form-section";
+import type { ReceptionDelivery } from "@/types/recepcion";
+import { DeliveriesBlock } from "./deliveries-block";
 import { STATUS, TONE_COLOR } from "@/lib/ui/status";
 import { ICON } from "@/lib/ui/concepts";
 import { FileDropZone } from "@/components/shared/file-drop-zone";
@@ -88,10 +90,13 @@ export function OrderView({
   supplierOptions = [],
   canApprove = false,
   canWithdraw = true,
+  deliveries,
   variant = "page",
   onDeleted,
 }: {
   order: ProductionOrder;
+  /** Entregas al taller (Recepción): solo en la página de una orden pedida o recibida. */
+  deliveries?: ReceptionDelivery[];
   rates: LaborRateOption[];
   hardwareItems: HardwareVariantOption[];
   /** Ya no se usa (el color se elige con el selector de colores); se deja por compatibilidad. */
@@ -129,7 +134,7 @@ export function OrderView({
   const datesOpen = order.status === "aprobada" || order.status === "pedida";
   const editable = EDITABLE_ORDER_STATUSES.includes(order.status);
   // Después de aprobada: cómo va cada herraje (apartado por Almacén o su compra).
-  const hardwareLive = order.status === "aprobada" || order.status === "pedida" || order.status === "en_taller";
+  const hardwareLive = order.status === "aprobada" || order.status === "pedida" || order.status === "recibida" || order.status === "en_taller";
   const missing = orderMissing({ itemCount: order.items.length, fileKinds: order.files.map((f) => f.kind), laborCount: order.labor.length, hardwareOk: order.noHardware || order.hardware.length > 0, ...supplierCounts(order) });
   const colorsPending = order.items.filter((i) => i.needsPaint && !i.color?.trim()).length;
 
@@ -412,6 +417,8 @@ export function OrderView({
           </div>
         )}
       </FormSection>
+
+      {deliveries && deliveries.length > 0 && <DeliveriesBlock deliveries={deliveries} />}
 
       {/* Mano de obra: todavía no se define desde la orden (Carlos, 4 dic), así que no se muestra; solo las líneas que ya
           tenía alguna orden siguen a la vista. */}

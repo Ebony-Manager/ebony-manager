@@ -36,6 +36,8 @@ const NOTIFICATION_EMOJIS: Record<string, string> = {
   proyecto_asignado: "📐",
   taller_in_progress: "🎨",
   integracion_falla: "🔌",
+  recepcion_problema: "⚠️",
+  orden_recibida: "📦",
 };
 
 /** Prefix an icon by notification type for consistent inbox and push display. */

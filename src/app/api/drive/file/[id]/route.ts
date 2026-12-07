@@ -2,6 +2,7 @@ import { getProfile } from "@/lib/auth/dal";
 import { hasModule, isDesignerView, type AppModule } from "@/lib/auth/modules";
 import { downloadFile, downloadThumbnail, getItem } from "@/lib/google/drive";
 import { isWorkOrderFile } from "@/services/taller";
+import { isReceptionFile } from "@/services/recepcion";
 
 // Ver un archivo de Drive dentro de la app (imagen, PDF, video): la app lo
 // trae con su llave y lo pasa tal cual. `?thumb=1` = la miniatura.
@@ -14,7 +15,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const designer = !!profile && isDesignerView(profile);
   const { id } = await params;
   // Taller (operario de CNC, diseñadoras, jefe de taller): solo los archivos que pertenecen a un trabajo.
-  const tallerFile = !staff && !!profile && hasModule(profile, "taller") && /^[A-Za-z0-9_-]{10,100}$/.test(id) && (await isWorkOrderFile(id));
+  // Recepción (Héctor): documentos de la orden pedida (hoja de ruta, despiece, optimización) y fotos de la recepción.
+  const tallerFile =
+    !staff && !!profile && hasModule(profile, "taller") && /^[A-Za-z0-9_-]{10,100}$/.test(id) && ((await isWorkOrderFile(id)) || (await isReceptionFile(id)));
   if (!staff && !designer && !tallerFile) return new Response("Sin permiso", { status: 403 });
   if (!staff && !tallerFile) {
     if (!/^[A-Za-z0-9_-]{10,100}$/.test(id)) return new Response("Sin permiso", { status: 403 });

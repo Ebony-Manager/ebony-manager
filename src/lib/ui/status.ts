@@ -35,8 +35,16 @@ export const STATUS = {
   order_por_corregir: { icon: TriangleAlert, tone: "error" },
   order_aprobada: { icon: CircleCheck, tone: "ok" },
   order_pedida: { icon: Truck, tone: "info" },
+  order_recibida: { icon: PackageCheck, tone: "ok" },
   order_en_taller: { icon: Hammer, tone: "info" },
   order_cancelada: { icon: CircleX, tone: "muted" },
+  // Recepción de la producción (Taller → Recepción): cada entrega y cada problema.
+  reception_por_recibir: { icon: Truck, tone: "muted" },
+  reception_con_problemas: { icon: TriangleAlert, tone: "error" },
+  reception_recibida: { icon: PackageCheck, tone: "ok" },
+  issue_abierta: { icon: TriangleAlert, tone: "error" },
+  issue_reclamada: { icon: Send, tone: "warn" },
+  issue_resuelta: { icon: CircleCheck, tone: "ok" },
   // Cotizaciones
   quote_BORRADOR: { icon: FilePen, tone: "muted" },
   quote_ENVIADA: { icon: Send, tone: "warn" },

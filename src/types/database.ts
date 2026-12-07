@@ -3826,6 +3826,18 @@ export type Database = {
         Update: { id?: string; order_id?: string; material?: string; quantity?: number; unit?: string; notes?: string | null; created_at?: string }
         Relationships: [{ foreignKeyName: "production_order_materials_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "production_orders"; referencedColumns: ["id"] }]
       }
+      production_receptions: {
+        Row: { id: string; order_id: string; supplier_row_id: string; complete: boolean; retales: string; note: string | null; photos: Json; received_by: string | null; received_at: string }
+        Insert: { id?: string; order_id: string; supplier_row_id: string; complete: boolean; retales: string; note?: string | null; photos?: Json; received_by?: string | null; received_at?: string }
+        Update: { id?: string; order_id?: string; supplier_row_id?: string; complete?: boolean; retales?: string; note?: string | null; photos?: Json; received_by?: string | null; received_at?: string }
+        Relationships: []
+      }
+      production_reception_issues: {
+        Row: { id: string; order_id: string; supplier_row_id: string; kind: string; description: string; photos: Json; status: string; created_by: string | null; created_at: string; claimed_by: string | null; claimed_at: string | null; resolved_by: string | null; resolved_at: string | null; resolution_note: string | null }
+        Insert: { id?: string; order_id: string; supplier_row_id: string; kind: string; description: string; photos?: Json; status?: string; created_by?: string | null; created_at?: string; claimed_by?: string | null; claimed_at?: string | null; resolved_by?: string | null; resolved_at?: string | null; resolution_note?: string | null }
+        Update: { id?: string; order_id?: string; supplier_row_id?: string; kind?: string; description?: string; photos?: Json; status?: string; created_by?: string | null; created_at?: string; claimed_by?: string | null; claimed_at?: string | null; resolved_by?: string | null; resolved_at?: string | null; resolution_note?: string | null }
+        Relationships: []
+      }
       production_order_events: {
         Row: { id: number; order_id: string; kind: string; from_status: string | null; to_status: string | null; detail: string | null; actor_id: string | null; created_at: string }
         Insert: { id?: number; order_id: string; kind: string; from_status?: string | null; to_status?: string | null; detail?: string | null; actor_id?: string | null; created_at?: string }

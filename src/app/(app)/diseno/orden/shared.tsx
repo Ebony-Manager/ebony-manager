@@ -81,7 +81,7 @@ export function OrderChecklist({
 }
 
 /** El recorrido de la orden (Borrador → En revisión → Aprobada → Pedida) con la etapa actual resaltada en su color. */
-const ORDER_PATH: OrderStatus[] = ["borrador", "en_revision", "aprobada", "pedida"];
+const ORDER_PATH: OrderStatus[] = ["borrador", "en_revision", "aprobada", "pedida", "recibida"];
 export function OrderSteps({ status, to }: { status: OrderStatus; to: To }) {
   // «Por corregir» se ve en el lugar de Borrador (vuelve a la diseñadora), con su color.
   const shown = status === "por_corregir" ? "borrador" : status;

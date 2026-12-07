@@ -2,7 +2,7 @@ import type { OrderReserveUse } from "@/types/reservas";
 import type { ItemColorEntry } from "@/types/diseno";
 /** Orden de producción (ver el documento del flujo y la migración 20261124120000_orden_produccion.sql). */
 
-export type OrderStatus = "borrador" | "en_revision" | "por_corregir" | "aprobada" | "pedida" | "en_taller" | "cancelada";
+export type OrderStatus = "borrador" | "en_revision" | "por_corregir" | "aprobada" | "pedida" | "recibida" | "en_taller" | "cancelada";
 /** Las etapas en las que la orden todavía está en Diseño (se arma, se revisa o, aprobada, espera las fechas de entrega). */
 export const DESIGN_ORDER_STATUSES: readonly OrderStatus[] = ["borrador", "en_revision", "por_corregir", "aprobada"];
 /** Las que se pueden editar (la diseñadora la arma o la corrige). */

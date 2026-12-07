@@ -36,6 +36,8 @@ const KICKER: Record<string, string> = {
 const BUTTON: Record<string, string> = {
   orden_por_revisar: "Revisar la orden",
   orden_revisada: "Ver la orden",
+  recepcion_problema: "Ver la orden",
+  orden_recibida: "Ver la orden",
   proyecto_aprobado: "Ver el proyecto",
   solicitud_cotizacion: "Revisar la solicitud",
   proyecto_asignado: "Ir a Diseño",
@@ -49,6 +51,8 @@ const BUTTON: Record<string, string> = {
 const WHY: Record<string, string> = {
   orden_por_revisar: "Te llega porque apruebas las órdenes de producción.",
   orden_revisada: "Te llega por una orden de producción que enviaste o que revisas.",
+  recepcion_problema: "Te llega porque eres la diseñadora de esa orden de producción: el problema se reclama al proveedor.",
+  orden_recibida: "Te llega porque eres la diseñadora de esa orden de producción.",
   proyecto_aprobado: "Te llega porque das seguimiento a los proyectos aprobados.",
   solicitud_cotizacion: "Te llega porque atiendes las cotizaciones.",
   proyecto_asignado: "Te llega porque te asignaron como diseñadora del proyecto.",
@@ -144,6 +148,8 @@ export async function noticeModel(db: Db, site: string, n: NoticeRow): Promise<E
         return { ...base, ...(await samplesModel(db, n)) };
       case "solicitud_cotizacion":
         return { ...base, icon: { name: "send", tone: "info" }, status: { label: "Por revisar", tone: "warn", icon: "clock" }, lead: n.body, by: null };
+      case "recepcion_problema":
+        return { ...base, icon: { name: "triangle-alert", tone: "error" }, status: { label: "Por reclamar", tone: "error", icon: "triangle-alert" }, lead: n.body, by: n.actorName ? { name: n.actorName, label: "Anotó" } : null };
       case "holiday_pending":
         return { ...base, icon: { name: "calendar-days", tone: "warn" }, status: { label: "Por confirmar", tone: "warn", icon: "clock" }, by: null };
       case "integracion_falla": {
