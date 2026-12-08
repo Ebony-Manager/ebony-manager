@@ -37,6 +37,10 @@ export const APP_MODULES = [
   "diseno_aprobar",
   // Taller: trabajos del taller (por ahora cortes de CNC con sus DXF): ver, crear, editar, cambiar estado y borrar. Sin dinero.
   "taller",
+  // Caja menuda: anota los gastos de SU caja (la que maneja: el camión, la oficina) y ve su saldo.
+  "caja",
+  // Reponer cajas (dentro de Caja): ve todas las cajas, las repone y le llega el aviso cuando una baja del tope.
+  "caja_reponer",
   // Accesos rápidos: botones a formularios de JotForm en el menú (solo enlaces, sin datos).
   "accesos",
   "form_autorizaciones",
@@ -62,6 +66,7 @@ export const MODULE_PARENT: Partial<Record<AppModule, AppModule>> = {
   almacen_costos: "almacen",
   almacen_ajustes: "almacen",
   almacen_herramientas: "almacen",
+  caja_reponer: "caja",
   form_autorizaciones: "accesos",
   form_registro: "accesos",
 };

@@ -47,11 +47,15 @@ describe("prioridad de navegación", () => {
     expect(orderNavigation(destinations(subject), "mobile", subject).slice(0, 3).map((e) => e.key)).toEqual(["/dashboard", "almacen", "/proyectos"]);
   });
   it("admin web: Dashboard, Proyectos, Personal y Almacén", () => {
-    expect(orderNavigation(destinations(admin), "desktop", admin).map((e) => e.key)).toEqual(["/dashboard", "/proyectos", "personal", "almacen", "/diseno", "/taller", "/inspecciones", "/cotizacion/seguimiento", "/directorio", "settings"]);
+    expect(orderNavigation(destinations(admin), "desktop", admin).map((e) => e.key)).toEqual(["/dashboard", "/proyectos", "personal", "almacen", "/diseno", "/taller", "/caja", "/inspecciones", "/cotizacion/seguimiento", "/directorio", "settings"]);
   });
   it("solo inspecciones: mantiene su herramienta accesible y no inventa permisos", () => {
     const subject = { role: "vendedor" as const, modules: ["inspecciones"] };
     expect(orderNavigation(destinations(subject), "mobile", subject).map((e) => e.key)).toEqual(["/dashboard", "/inspecciones", "almacen"]);
+  });
+  it("solo caja menuda (el del camión): la caja queda a la mano", () => {
+    const subject = { role: "vendedor" as const, modules: ["caja"] };
+    expect(orderNavigation(destinations(subject), "mobile", subject).map((e) => e.key)).toEqual(["/dashboard", "/caja", "almacen"]);
   });
   it("almacén sin Personal: llena los espacios con módulos permitidos", () => {
     const subject = { role: "vendedor" as const, modules: ["almacen", "cotizacion"] };

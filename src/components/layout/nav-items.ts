@@ -1,4 +1,4 @@
-import { Archive, BarChart2, Bell, BookUser, Boxes, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardList, Contact, Factory, FileText, Folder, Handshake, Layers, PackageMinus, Palette, PlugZap, Settings, ShoppingCart, UserCog, Users, Wallet, Warehouse, Wrench, type LucideIcon } from "lucide-react";
+import { Banknote, Archive, BarChart2, Bell, BookUser, Boxes, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardList, Contact, Factory, FileText, Folder, Handshake, Layers, PackageMinus, Palette, PlugZap, Settings, ShoppingCart, UserCog, Users, Wallet, Warehouse, Wrench, type LucideIcon } from "lucide-react";
 import { t, strings } from "@/lib/i18n";
 import { hasAnyModule, hasModule, hasModules, type AccessSubject, type AppModule } from "@/lib/auth/modules";
 
@@ -45,6 +45,8 @@ export const RAIL_ITEMS: NavItem[] = [
   { href: "/inspecciones", icon: ClipboardCheck, label: strings.nav.inspecciones, modules: ["inspecciones"] },
   // Taller: trabajos (por ahora CNC) — ver TALLER-PLAN.md.
   { href: "/taller", icon: Factory, label: strings.nav.taller, modules: ["taller"] },
+  // Caja menuda: quien maneja una caja (el camión, la oficina) anota sus gastos; quien repone ve todas.
+  { href: "/caja", icon: Banknote, label: strings.nav.caja, modules: ["caja"] },
   // Directorio de proveedores (materiales y servicios): de la empresa, no solo del Almacén.
   { href: "/directorio", icon: BookUser, label: strings.nav.directorio, anyModules: ["almacen", "directorio"] },
   // Cronograma y Gastos salen del menú hasta que se construyan (sus rutas siguen, en "Próximamente").
@@ -164,7 +166,7 @@ export function orderNavigation<T extends { key: string }>(entries: T[], device:
     : ["/dashboard", "/proyectos", "personal", "almacen"];
   const order = [
     ...primary.filter((key) => key !== "almacen" || hasModule(subject, "almacen")),
-    "/diseno", "/taller", "/inspecciones", "/cotizacion/seguimiento", "/directorio", "almacen", "settings",
+    "/diseno", "/taller", "/caja", "/inspecciones", "/cotizacion/seguimiento", "/directorio", "almacen", "settings",
   ];
   const rank = (key: string) => { const index = order.indexOf(key); return index < 0 ? order.length : index; };
   return [...entries].sort((a, b) => rank(a.key) - rank(b.key));

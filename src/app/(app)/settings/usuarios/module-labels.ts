@@ -1,5 +1,7 @@
 import {
   BadgeDollarSign,
+  Banknote,
+  HandCoins,
   BookUser,
   CalendarCheck,
   Contact,
@@ -45,6 +47,8 @@ export const MODULE_LABELS: Record<AppModule, { label: Entry; hint: Entry; icon:
   diseno: { label: strings.usuarios.mod_diseno, hint: strings.usuarios.mod_diseno_hint, icon: ICON.designer },
   diseno_aprobar: { label: strings.usuarios.mod_diseno_aprobar, hint: strings.usuarios.mod_diseno_aprobar_hint, icon: FileCheck },
   taller: { label: strings.usuarios.mod_taller, hint: strings.usuarios.mod_taller_hint, icon: ICON.taller },
+  caja: { label: strings.usuarios.mod_caja, hint: strings.usuarios.mod_caja_hint, icon: Banknote },
+  caja_reponer: { label: strings.usuarios.mod_caja_reponer, hint: strings.usuarios.mod_caja_reponer_hint, icon: HandCoins },
   accesos: { label: strings.usuarios.mod_accesos, hint: strings.usuarios.mod_accesos_hint, icon: Zap },
   form_autorizaciones: { label: strings.usuarios.mod_form_autorizaciones, hint: strings.usuarios.mod_form_autorizaciones_hint, icon: FileCheck },
   form_registro: { label: strings.usuarios.mod_form_registro, hint: strings.usuarios.mod_form_registro_hint, icon: UserPlus },

@@ -38,6 +38,10 @@ export const STATUS = {
   order_recibida: { icon: PackageCheck, tone: "ok" },
   order_en_taller: { icon: Hammer, tone: "info" },
   order_cancelada: { icon: CircleX, tone: "muted" },
+  // Caja menuda: el saldo de la caja.
+  cash_ok: { icon: CircleCheck, tone: "ok" },
+  cash_low: { icon: TriangleAlert, tone: "error" },
+  cash_not_started: { icon: CircleDashed, tone: "muted" },
   // Recepción de la producción (Taller → Recepción): cada entrega y cada problema.
   reception_por_recibir: { icon: Truck, tone: "muted" },
   reception_con_problemas: { icon: TriangleAlert, tone: "error" },

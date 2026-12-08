@@ -6,6 +6,7 @@ import { CalendarDays, CircleCheck, Paperclip } from "lucide-react";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
 import { formatDateCompact } from "@/lib/planilla/format";
+import { shrinkImage } from "@/lib/ui/shrink-image";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { daysSince } from "@/lib/ventas/opportunities";
 import { THUMB_WIDTH, photoUrl } from "@/lib/photo-url";
@@ -253,22 +254,7 @@ export function formatSize(n: number | null): string {
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
-/** Achica una foto a 1600 px por lado (JPEG ~0.82). Si el navegador no puede, se sube tal cual. */
-export async function shrinkImage(file: File, max = 1600): Promise<File> {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
-    if (!blob || blob.size >= file.size) return file;
-    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
-  } catch {
-    return file;
-  }
-}
+export { shrinkImage };
 
 /** Foto (o inicial) del pintor: miniatura fija en caché. */
 export function PainterAvatar({ painter, size = "sm" }: { painter: TallerPainter | undefined; size?: "sm" | "md" }) {

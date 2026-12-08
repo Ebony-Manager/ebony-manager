@@ -43,6 +43,8 @@ const MODULE_NAME: Partial<Record<AppModule, string>> = {
   directorio: "Directorio",
   inspecciones: "Inspecciones",
   taller: "Taller",
+  caja: "Caja menuda",
+  caja_reponer: "Reponer cajas",
 };
 
 /**

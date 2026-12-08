@@ -1,8 +1,6 @@
 "use client";
 
 import * as React from "react";
-import toast from "react-hot-toast";
-import { ImagePlus, Loader2, X } from "lucide-react";
 
 import { useLang } from "@/context/language-context";
 import { strings, t } from "@/lib/i18n";
@@ -10,7 +8,8 @@ import { formatDateCompact } from "@/lib/planilla/format";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { DriveFileLink } from "@/components/shared/drive-file-link";
 import { deliveryState, type ReceptionDelivery, type ReceptionIssue, type ReceptionPhoto } from "@/types/recepcion";
-import { driveThumb, shrinkImage } from "../shared";
+import { driveThumb } from "../shared";
+import { PhotoPicker as SharedPhotoPicker, type PickedPhoto } from "@/components/shared/photo-picker";
 import { startReceptionUploadAction } from "./actions";
 
 export type Rt = (k: keyof typeof strings.recepcion, vars?: Record<string, string | number>) => string;
@@ -48,15 +47,9 @@ export function PhotoStrip({ photos }: { photos: ReceptionPhoto[] }) {
   );
 }
 
-/** Una foto recién elegida: se sube a Drive al momento (así guardar es rápido). */
-export interface PickedPhoto extends ReceptionPhoto {
-  preview: string | null;
-}
+export type { PickedPhoto } from "@/components/shared/photo-picker";
 
-/**
- * Agregar fotos (cámara o galería): cada una se achica y se sube directo a Drive (carpeta RECEPCION de la orden).
- * Muestra las ya puestas con su «quitar».
- */
+/** Fotos de la recepción: van a la carpeta RECEPCION de la orden en Drive. */
 export function PhotoPicker({
   supplierRowId,
   value,
@@ -72,75 +65,16 @@ export function PhotoPicker({
   invalid?: boolean;
   rt: Rt;
 }) {
-  const ref = React.useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = React.useState(0);
-  // Lo último que hay (las fotos se suben de a una y cada una se agrega a lo que ya estaba).
-  const latest = React.useRef(value);
-  React.useEffect(() => {
-    latest.current = value;
-  }, [value]);
-
-  const upload = async (picked: File[]) => {
-    setBusy((n) => n + picked.length);
-    for (const original of picked) {
-      try {
-        const file = original.type.startsWith("image/") ? await shrinkImage(original) : original;
-        const type = file.type || "application/octet-stream";
-        const session = await startReceptionUploadAction(supplierRowId, file.name, type, file.size);
-        if (!session.ok) throw new Error(session.error);
-        const res = await fetch(session.data, { method: "PUT", headers: { "Content-Type": type }, body: file });
-        if (!res.ok) throw new Error(String(res.status));
-        const json = (await res.json().catch(() => null)) as { id?: string } | null;
-        if (!json?.id) throw new Error("Drive no devolvió el archivo");
-        const next = [...latest.current, { id: json.id, name: file.name, mimeType: type, preview: URL.createObjectURL(file) }];
-        latest.current = next;
-        onChange(next);
-      } catch (err) {
-        toast.error(`${original.name}: ${err instanceof Error ? err.message : "Error"}`, { duration: 8000 });
-      } finally {
-        setBusy((n) => n - 1);
-      }
-    }
-  };
-
   return (
-    <div className="flex flex-wrap gap-2">
-      {value.map((p) => (
-        <div key={p.id} className="relative">
-          {/* eslint-disable-next-line @next/next/no-img-element -- vista previa local de la foto recién tomada. */}
-          <img src={p.preview ?? driveThumb(p.id)} alt={p.name} className="size-16 rounded-md border border-border object-cover" />
-          <button
-            type="button"
-            aria-label={rt("remove_photo")}
-            onClick={() => onChange(value.filter((x) => x.id !== p.id))}
-            className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-foreground text-background"
-          >
-            <X className="size-3" />
-          </button>
-        </div>
-      ))}
-      <input
-        ref={ref}
-        type="file"
-        accept="image/*"
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          const files = Array.from(e.target.files ?? []);
-          e.target.value = "";
-          if (files.length) void upload(files);
-        }}
-      />
-      <button
-        type="button"
-        onClick={() => ref.current?.click()}
-        // ui-allow: foto (botón de agregar foto)
-        className={`flex size-16 flex-col items-center justify-center gap-0.5 rounded-md border border-dashed text-center text-[10px] leading-tight text-muted-foreground hover:bg-muted/40 ${invalid ? "border-destructive" : "border-border"}`}
-      >
-        {busy > 0 ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
-        {busy > 0 ? rt("uploading") : addLabel}
-      </button>
-    </div>
+    <SharedPhotoPicker
+      value={value}
+      onChange={onChange}
+      startUpload={(name, type, size) => startReceptionUploadAction(supplierRowId, name, type, size)}
+      addLabel={addLabel}
+      uploadingLabel={rt("uploading")}
+      removeLabel={rt("remove_photo")}
+      invalid={invalid}
+    />
   );
 }
 

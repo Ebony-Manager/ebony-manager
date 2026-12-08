@@ -3826,6 +3826,18 @@ export type Database = {
         Update: { id?: string; order_id?: string; material?: string; quantity?: number; unit?: string; notes?: string | null; created_at?: string }
         Relationships: [{ foreignKeyName: "production_order_materials_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "production_orders"; referencedColumns: ["id"] }]
       }
+      petty_cash_boxes: {
+        Row: { id: string; name: string; holder_email: string; fund_cents: number; alert_cents: number; drive_folder_id: string | null; active: boolean; sort_order: number; created_at: string }
+        Insert: { id?: string; name: string; holder_email: string; fund_cents: number; alert_cents?: number; drive_folder_id?: string | null; active?: boolean; sort_order?: number; created_at?: string }
+        Update: { id?: string; name?: string; holder_email?: string; fund_cents?: number; alert_cents?: number; drive_folder_id?: string | null; active?: boolean; sort_order?: number; created_at?: string }
+        Relationships: []
+      }
+      petty_cash_entries: {
+        Row: { id: string; box_id: string; kind: string; amount_cents: number; category: string | null; description: string | null; project_id: string | null; photos: Json; spent_on: string; counted_cents: number | null; replenishment_id: string | null; created_by: string | null; created_by_name: string | null; created_at: string }
+        Insert: { id?: string; box_id: string; kind: string; amount_cents: number; category?: string | null; description?: string | null; project_id?: string | null; photos?: Json; spent_on?: string; counted_cents?: number | null; replenishment_id?: string | null; created_by?: string | null; created_by_name?: string | null; created_at?: string }
+        Update: { id?: string; box_id?: string; kind?: string; amount_cents?: number; category?: string | null; description?: string | null; project_id?: string | null; photos?: Json; spent_on?: string; counted_cents?: number | null; replenishment_id?: string | null; created_by?: string | null; created_by_name?: string | null; created_at?: string }
+        Relationships: [{ foreignKeyName: "petty_cash_entries_project_id_fkey"; columns: ["project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] }]
+      }
       production_receptions: {
         Row: { id: string; order_id: string; supplier_row_id: string; complete: boolean; retales: string; note: string | null; photos: Json; received_by: string | null; received_at: string }
         Insert: { id?: string; order_id: string; supplier_row_id: string; complete: boolean; retales: string; note?: string | null; photos?: Json; received_by?: string | null; received_at?: string }
@@ -4035,6 +4047,18 @@ export type Database = {
       hardware_variant_options: {
         Args: Record<string, never>
         Returns: { variant_id: string; item_id: string; name: string; variant: string | null; unit: string | null; category: string | null; stock: number; photo_path: string | null }[]
+      }
+      petty_cash_add_expense: {
+        Args: { p_box: string; p_amount_cents: number; p_category: string; p_description: string; p_project: string | null; p_photos: Json; p_spent_on: string | null }
+        Returns: string
+      }
+      petty_cash_delete_expense: {
+        Args: { p_id: string }
+        Returns: Json
+      }
+      petty_cash_replenish: {
+        Args: { p_box: string; p_counted_cents: number; p_amount_cents: number; p_note: string | null }
+        Returns: string
       }
       hardware_to_reserve: {
         Args: Record<string, never>

@@ -37,6 +37,7 @@ const NOTIFICATION_EMOJIS: Record<string, string> = {
   taller_in_progress: "🎨",
   integracion_falla: "🔌",
   recepcion_problema: "⚠️",
+  caja_baja: "💵",
   orden_recibida: "📦",
 };
 
