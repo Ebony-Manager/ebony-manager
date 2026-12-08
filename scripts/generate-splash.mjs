@@ -12,11 +12,6 @@ import { readFile, mkdir } from "node:fs/promises";
 import sharp from "sharp";
 import screens from "../src/lib/pwa-screens.json" with { type: "json" };
 import art from "../src/lib/splash-art.json" with { type: "json" };
-import season from "../src/lib/splash-season.json" with { type: "json" };
-
-const decoration = season.paths.map(({ strokeWidth, ...attributes }) =>
-  `<path ${Object.entries(attributes).map(([key, value]) => `${key}="${value}"`).join(" ")}${strokeWidth ? ` stroke-width="${strokeWidth}"` : ""}/>`
-).join("");
 
 const source = await readFile(new URL("../src/components/brand/ebony-logo.tsx", import.meta.url), "utf8");
 const viewBox = source.match(/const WORDMARK_VIEWBOX = "([^"]+)"/)?.[1];
@@ -25,10 +20,11 @@ if (!viewBox || !path) throw new Error("Ebony wordmark vector not found");
 const [, , vw, vh] = viewBox.split(" ").map(Number);
 const [, , sw, sh] = art.viewBox.split(" ").map(Number);
 
-// El splash navideño conserva el fondo claro en ambos modos, igual que globals.css.
+// Los colores del tema (globals.css: --background, --foreground, --muted-foreground, --muted) en hex,
+// para que el login y la app sigan sin cambio de color.
 const THEMES = {
   light: { background: "#fdfdff", foreground: "#0d0d12", muted: "#62627a" },
-  dark: { background: "#fdfdff", foreground: "#0d0d12", muted: "#62627a" },
+  dark: { background: "#090a0b", foreground: "#f1f3f9", muted: "#a1abb5" },
 };
 
 const directory = new URL("../public/splash/", import.meta.url);
@@ -48,7 +44,7 @@ for (const [width, height, scale] of screens) {
     for (const [theme, c] of Object.entries(THEMES)) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pw * scale}" height="${ph * scale}" viewBox="0 0 ${pw} ${ph}">
 <rect width="100%" height="100%" fill="${c.background}"/>
-<svg x="${logoX}" y="${logoY}" width="${W}" height="${logoH}" viewBox="${viewBox}" overflow="visible"><path fill="${c.foreground}" d="${path}"/>${decoration}</svg>
+<svg x="${logoX}" y="${logoY}" width="${W}" height="${logoH}" viewBox="${viewBox}"><path fill="${c.foreground}" d="${path}"/></svg>
 <svg x="${(pw - subW) / 2}" y="${subY}" width="${subW}" height="${subH}" viewBox="${art.viewBox}"><path fill="${c.muted}" d="${art.path}"/></svg>
 </svg>`;
       const target = new URL(`${width}x${height}@${scale}-${orientation}-${theme}.png`, directory);

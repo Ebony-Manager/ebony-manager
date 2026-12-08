@@ -572,7 +572,8 @@ a,
    rayita de 0.6 × ese ancho, 0.48 × debajo del logo: SOLO aquí, animada, y solo si la carga tarda más de
    medio segundo (en la imagen fija parecía congelada). El login
    (src/app/login) pone el logo en el mismo lugar, para que no se sienta como otra página.
-   Si se cambia algo aquí, se cambia allá y se vuelven a generar las imágenes. Navidad conserva el fondo claro en ambos modos, igual que las imágenes nativas. */
+   Si se cambia algo aquí, se cambia allá y se vuelven a generar las imágenes. Colores = los del tema (fondo, texto, tenue), escritos fijos:
+   iOS los elige por el modo del teléfono, igual que las imágenes. */
 .startup-splash {
   display: none;
 }
@@ -596,8 +597,6 @@ a,
     transform: translateY(calc(var(--chrome-top, 0px) / -2));
   }
   .startup-splash-logo {
-    /* El gorrito sobresale sin desplazar ni recortar el wordmark. */
-    overflow: visible;
     width: 100%;
     height: calc(var(--splash-w) * 208 / 730);
   }
@@ -652,5 +651,17 @@ a,
     animation: none;
     width: 100%;
     opacity: 0.35;
+  }
+}
+@media (display-mode: standalone) and (prefers-color-scheme: dark) {
+  .startup-splash {
+    background: #090a0b;
+    color: #f1f3f9;
+  }
+  .startup-splash-sub {
+    color: #a1abb5;
+  }
+  .startup-splash-bar {
+    background: #1a1d23;
   }
 }
