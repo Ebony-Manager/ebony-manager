@@ -1,4 +1,5 @@
 import art from "@/lib/splash-art.json";
+import season from "@/lib/splash-season.json";
 import { WORDMARK_PATH, WORDMARK_VIEWBOX } from "./ebony-logo";
 
 /**
@@ -15,6 +16,7 @@ export function StartupSplash() {
       <div className="startup-splash-brand">
         <svg className="startup-splash-logo" viewBox={WORDMARK_VIEWBOX} aria-hidden="true">
           <path d={WORDMARK_PATH} fill="currentColor" />
+          {season.paths.map((path, index) => <path key={index} {...path} />)}
         </svg>
         <svg className="startup-splash-sub" viewBox={art.viewBox} aria-hidden="true">
           <path d={art.path} fill="currentColor" />

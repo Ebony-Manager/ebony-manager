@@ -1,0 +1,11 @@
+{
+  "_note": "Navidad: decoración compartida por StartupSplash y generate-splash.mjs, en las coordenadas del wordmark original. Sustituir aquí al aprobar Año Nuevo; sin cambio automático por fecha.",
+  "paths": [
+    { "fill": "#c92b35", "d": "M254 516 C264 482 278 448 303 441 C328 434 351 452 365 478 L347 490 C332 470 321 468 316 480 L340 515 Z" },
+    { "fill": "#a51f2a", "d": "M303 441 C294 468 302 491 313 516 L340 515 L316 480 C321 468 332 470 347 490 L365 478 C351 452 328 434 303 441 Z" },
+    { "fill": "#f4efe6", "stroke": "#ded7ca", "strokeWidth": 2, "d": "M254 506 Q296 495 340 507 Q348 510 347 519 L345 528 Q299 516 253 528 Q245 525 247 517 Q248 510 254 506 Z" },
+    { "fill": "#f4efe6", "stroke": "#ded7ca", "strokeWidth": 2, "d": "M370 483 A14 14 0 1 1 342 483 A14 14 0 1 1 370 483 Z" },
+    { "fill": "#c69b45", "d": "M822 457 Q825 478 844 481 Q825 484 822 505 Q819 484 800 481 Q819 478 822 457 Z" },
+    { "fill": "#c69b45", "d": "M982 589 Q984 603 997 605 Q984 607 982 621 Q980 607 967 605 Q980 603 982 589 Z" }
+  ]
+}
