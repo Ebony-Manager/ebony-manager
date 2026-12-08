@@ -22,6 +22,7 @@ export const NOTICE_RECIPIENTS: Record<string, { es: string; en: string }> = {
   orden_revisada: { es: "La diseñadora que la envió, administradores y quien aprueba órdenes", en: "The designer who sent it, admins and order approvers" },
   proyecto_aprobado: { es: "Administradores y quien aprueba órdenes (Breiner)", en: "Admins and order approvers (Breiner)" },
   proyecto_asignado: { es: "La diseñadora asignada al proyecto", en: "The designer assigned to the project" },
+  caja_gasto: { es: "Quien repone las cajas (Karina), cuando otro anota un gasto", en: "Whoever replenishes the boxes (Karina), when someone else logs an expense" },
   caja_baja: { es: "Quien repone las cajas (Karina)", en: "Whoever replenishes the boxes (Karina)" },
   recepcion_problema: { es: "La diseñadora de la orden (si no hay, administradores)", en: "The order's designer (or admins)" },
   orden_recibida: { es: "La diseñadora de la orden (si no hay, administradores)", en: "The order's designer (or admins)" },
