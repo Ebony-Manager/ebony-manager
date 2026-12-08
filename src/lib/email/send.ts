@@ -17,7 +17,14 @@ export function noticesFrom(): string | null {
   return domain ? `Ebony Manager <notificaciones@${domain}>` : (base ?? null);
 }
 
-export async function sendEmail(msg: { to: string[]; subject: string; html: string; text: string }): Promise<{ ok: boolean; error?: string }> {
+export async function sendEmail(msg: {
+  to: string[];
+  subject: string;
+  html: string;
+  text: string;
+  /** Archivos adjuntos (ej. el Excel de la reposición de caja). */
+  attachments?: { filename: string; content: Buffer }[];
+}): Promise<{ ok: boolean; error?: string }> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const from = noticesFrom();
   if (!apiKey || !from) return { ok: false, error: "Faltan RESEND_API_KEY o RESEND_FROM en Vercel." };
@@ -30,7 +37,14 @@ export async function sendEmail(msg: { to: string[]; subject: string; html: stri
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to, subject: msg.subject, html: msg.html, text: msg.text }),
+        body: JSON.stringify({
+          from,
+          to,
+          subject: msg.subject,
+          html: msg.html,
+          text: msg.text,
+          ...(msg.attachments?.length ? { attachments: msg.attachments.map((a) => ({ filename: a.filename, content: a.content.toString("base64") })) } : {}),
+        }),
         signal: AbortSignal.timeout(15_000),
       });
       if (res.ok) return { ok: true };

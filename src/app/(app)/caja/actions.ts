@@ -7,6 +7,7 @@ import { requireModule } from "@/lib/auth/dal";
 import { driveEnabled, driveRoot, ensureSubfolders, getItem, startUpload, trashItem } from "@/lib/google/drive";
 import { dispatchNotices } from "@/lib/notifications/dispatch";
 import * as caja from "@/services/caja";
+import { sendReplenishmentEmail } from "@/lib/caja/replenish-email";
 import { CASH_CATEGORIES, type CashExpenseInput, type CashPhoto } from "@/types/caja";
 
 // Caja menuda: quien maneja la caja anota sus gastos; quien tiene «caja_reponer» las repone. La base revisa el permiso
@@ -86,12 +87,14 @@ export async function deleteExpenseAction(id: string): Promise<Result> {
   });
 }
 
-export async function replenishAction(boxId: string, countedCents: number, amountCents: number, note: string | null): Promise<Result> {
+/** Repone la caja y le manda el cuadro a contabilidad. Devuelve el error del correo si no salió (la reposición queda igual). */
+export async function replenishAction(boxId: string, countedCents: number, amountCents: number, note: string | null): Promise<Result<{ emailError: string | null }>> {
   await requireModule("caja_reponer");
   return run(async () => {
     if (!Number.isInteger(countedCents) || countedCents < 0) throw new Error("Escribe el efectivo que hay.");
     if (!Number.isInteger(amountCents) || amountCents < 0) throw new Error("Escribe cuánto repones.");
-    await caja.replenish(boxId, countedCents, amountCents, note?.trim() || null);
-    return null;
+    const id = await caja.replenish(boxId, countedCents, amountCents, note?.trim() || null);
+    const sent = await sendReplenishmentEmail(id).catch((err: unknown) => ({ ok: false, error: err instanceof Error ? err.message : "Error" }));
+    return { emailError: sent.ok ? null : (sent.error ?? "Error") };
   });
 }

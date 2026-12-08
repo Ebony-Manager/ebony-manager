@@ -407,6 +407,7 @@ function ReplenishDialog({ box, ct, onClose }: { box: CashBox; ct: Ct; onClose: 
     setSaving(false);
     if (!res.ok) return void toast.error(res.error);
     toast.success(ct("rep_saved"));
+    if (res.data.emailError) toast.error(ct("rep_email_failed", { error: res.data.emailError }), { duration: 10000 });
     onClose();
   };
 
@@ -475,6 +476,7 @@ function ReplenishDialog({ box, ct, onClose }: { box: CashBox; ct: Ct; onClose: 
           <Field label={ct("f_note")}>
             <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
+          <p className="text-xs text-muted-foreground">{ct("rep_email_note")}</p>
         </div>
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" onClick={() => void requestClose()} disabled={saving}>

@@ -119,10 +119,12 @@ export async function deleteExpense(id: string): Promise<CashPhoto[]> {
   return photosOf(data as Json);
 }
 
-export async function replenish(boxId: string, countedCents: number, amountCents: number, note: string | null): Promise<void> {
+/** Repone la caja; devuelve el id de la reposición. */
+export async function replenish(boxId: string, countedCents: number, amountCents: number, note: string | null): Promise<string> {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("petty_cash_replenish", { p_box: boxId, p_counted_cents: countedCents, p_amount_cents: amountCents, p_note: note });
+  const { data, error } = await supabase.rpc("petty_cash_replenish", { p_box: boxId, p_counted_cents: countedCents, p_amount_cents: amountCents, p_note: note });
   fail(error);
+  return data as string;
 }
 
 /** La caja (si el usuario la ve) y su carpeta de Drive guardada. */

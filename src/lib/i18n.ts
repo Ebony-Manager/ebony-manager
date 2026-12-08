@@ -5271,7 +5271,9 @@ export const strings = {
     f_note: { es: "Notas", en: "Notes" },
     err_counted: { es: "Escribe el efectivo que hay.", en: "Enter the cash on hand." },
     err_amount_rep: { es: "Escribe cuánto repones.", en: "Enter how much you add." },
-    rep_saved: { es: "Caja repuesta", en: "Box replenished" },
+    rep_saved: { es: "Caja repuesta: el cuadro salió a contabilidad", en: "Box replenished: summary sent to accounting" },
+    rep_email_failed: { es: "No salió el correo a contabilidad ({error}). Avísale a Carlos.", en: "The email to accounting failed ({error}). Tell Carlos." },
+    rep_email_note: { es: "Al reponer, el cuadro del período (con el Excel) le llega solo a contabilidad.", en: "On replenishing, the period summary (with the Excel) goes to accounting automatically." },
     rep_save: { es: "Reponer", en: "Replenish" },
   },
   common: {
