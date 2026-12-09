@@ -4,6 +4,7 @@
 
 export const INVENTORY_UNITS = [
   "unidad",
+  "barra",
   "metro",
   "caja",
   "galon",

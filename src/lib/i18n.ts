@@ -3635,6 +3635,7 @@ export const strings = {
     unit_galon: { es: "Galón", en: "Gallon" },
     unit_botella: { es: "Botella", en: "Bottle" },
     unit_lamina: { es: "Lámina", en: "Sheet" },
+    unit_barra: { es: "Barra", en: "Bar" },
     unit_rollo: { es: "Rollo", en: "Roll" },
     unit_par: { es: "Par", en: "Pair" },
     unit_juego: { es: "Juego", en: "Set" },

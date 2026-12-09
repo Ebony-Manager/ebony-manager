@@ -79,6 +79,7 @@ const UNIT_LABELS: Record<InventoryUnit | "lote", { es: [string, string]; en: [s
   // «Lote»: un pedido especial con su detalle en el archivo adjunto (no es unidad del catálogo).
   lote: { es: ["lote", "lotes"], en: ["lot", "lots"] },
   unidad: { es: ["unidad", "unidades"], en: ["unit", "units"] },
+  barra: { es: ["barra", "barras"], en: ["bar", "bars"] },
   metro: { es: ["metro", "metros"], en: ["meter", "meters"] },
   caja: { es: ["caja", "cajas"], en: ["box", "boxes"] },
   galon: { es: ["galón", "galones"], en: ["gallon", "gallons"] },
