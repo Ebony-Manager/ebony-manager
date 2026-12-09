@@ -235,6 +235,10 @@ export function StoredDialog({
 
           <div className="flex items-start gap-4">
             <div className="shrink-0">
+              {current?.origin === "inventario" ? (
+                <ItemThumb path={current.photoPath} size={88} />
+              ) : (
+                <>
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPhotoFile} />
               <button
                 type="button"
@@ -261,6 +265,8 @@ export function StoredDialog({
                   </span>
                 )}
               </button>
+                </>
+              )}
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-3">
               <Field label={ta("st_f_what")} required error={error("what")}>

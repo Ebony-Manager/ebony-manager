@@ -147,7 +147,10 @@ export async function updateStoredItem(id: string, origin: StoredOrigin, input: 
 
 export async function setStoredItemPhoto(id: string, path: string | null): Promise<void> {
   const supabase = await createClient();
-  fail((await supabase.from("project_stored_items").update({ photo_path: path }).eq("id", id)).error);
+  const { data, error } = await supabase.from("project_stored_items")
+    .update({ photo_path: path }).eq("id", id).neq("origin", "inventario").select("id");
+  fail(error);
+  if (!data?.length) throw new Error("La foto de este artículo se cambia desde Inventario.");
 }
 
 export interface DeliverInput {
