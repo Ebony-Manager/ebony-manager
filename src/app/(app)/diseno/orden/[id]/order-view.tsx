@@ -44,6 +44,7 @@ import {
   type HardwareLine,
   type HardwareVariantOption,
   type LaborRateOption,
+  LABOR_SHEET_KINDS,
   type OrderFileKind,
   type OrderSupplier,
   type ProductionOrder,
@@ -417,10 +418,15 @@ export function OrderView({
 
       {deliveries && deliveries.length > 0 && <DeliveriesBlock deliveries={deliveries} />}
 
-      {/* Mano de obra: todavía no se define desde la orden (Carlos, 4 dic), así que no se muestra; solo las líneas que ya
-          tenía alguna orden siguen a la vista. */}
-      {order.labor.length > 0 && (
-      <FormSection icon={Hammer} title={to("sec_labor")}>
+      {/* Mano de obra: por ahora las hojas de ebanistería y pintura como archivo (Carlos, 10 dic), hasta que la calculadora
+          de metrajes se integre con los contratos. Las líneas por tarifa que ya tenía alguna orden siguen a la vista. */}
+      <FormSection icon={Hammer} title={to("sec_labor")} note={to("labor_sheets_note")}>
+          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
+            {LABOR_SHEET_KINDS.map((kind) => (
+              <DocRow key={kind} order={order} kind={kind} editable={editable} to={to} />
+            ))}
+          </ul>
+          {order.labor.length > 0 && (
           <div className="flex flex-col gap-2">
             <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
               {order.labor.map((l) => (
@@ -457,8 +463,8 @@ export function OrderView({
               ))}
             </div>
           </div>
+          )}
       </FormSection>
-      )}
 
       {/* Herrajes */}
       <FormSection

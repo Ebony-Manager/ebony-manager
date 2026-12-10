@@ -8,10 +8,12 @@ export const DESIGN_ORDER_STATUSES: readonly OrderStatus[] = ["borrador", "en_re
 /** Las que se pueden editar (la diseñadora la arma o la corrige). */
 export const EDITABLE_ORDER_STATUSES: readonly OrderStatus[] = ["borrador", "por_corregir"];
 
-export type OrderFileKind = "hoja_ruta" | "despiece" | "optimizacion" | "cotizacion_proveedor";
+export type OrderFileKind = "hoja_ruta" | "despiece" | "optimizacion" | "cotizacion_proveedor" | "mano_obra_ebanisteria" | "mano_obra_pintura";
 /** Los documentos sueltos que la orden necesita para enviarse (las cotizaciones van con cada proveedor). */
 export const REQUIRED_ORDER_FILES: readonly OrderFileKind[] = ["hoja_ruta", "despiece", "optimizacion"];
-export const ORDER_FILE_KINDS: readonly OrderFileKind[] = [...REQUIRED_ORDER_FILES, "cotizacion_proveedor"];
+/** Hojas de mano de obra (por ahora un archivo, hasta que la calculadora de metrajes se integre con los contratos). */
+export const LABOR_SHEET_KINDS: readonly OrderFileKind[] = ["mano_obra_ebanisteria", "mano_obra_pintura"];
+export const ORDER_FILE_KINDS: readonly OrderFileKind[] = [...REQUIRED_ORDER_FILES, "cotizacion_proveedor", ...LABOR_SHEET_KINDS];
 
 /** Qué provee un proveedor de la orden. */
 export type SupplyKind = "corte_canteo" | "herrajes" | "vidrio" | "otro";
