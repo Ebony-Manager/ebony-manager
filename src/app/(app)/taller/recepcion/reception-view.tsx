@@ -101,11 +101,17 @@ function OrderCard({ order, rt }: { order: ReceptionOrder; rt: Rt }) {
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
           <FileText className="size-3.5 shrink-0" />
           <span>{rt("docs")}:</span>
-          {order.docs.map((d) => (
-            <DriveFileLink key={d.id} id={d.id} name={d.name} mimeType={d.mimeType ?? undefined} title={d.name} className="font-medium whitespace-nowrap text-primary hover:underline">
-              {rt(`doc_${d.kind}`)}
-            </DriveFileLink>
-          ))}
+          {order.docs.map((d, i) => {
+            // Si un documento tiene varios archivos (dos hojas de optimización), se numeran: «Optimización 1», «… 2».
+            const same = order.docs.filter((x) => x.kind === d.kind);
+            const n = same.length > 1 ? ` ${order.docs.slice(0, i + 1).filter((x) => x.kind === d.kind).length}` : "";
+            return (
+              <DriveFileLink key={d.id} id={d.id} name={d.name} mimeType={d.mimeType ?? undefined} title={d.name} className="font-medium whitespace-nowrap text-primary hover:underline">
+                {rt(`doc_${d.kind}`)}
+                {n}
+              </DriveFileLink>
+            );
+          })}
         </p>
       )}
     </section>
@@ -166,7 +172,9 @@ function DeliveryCard({ delivery, rt }: { delivery: ReceptionDelivery; rt: Rt })
         <div className="min-w-0 flex-1">
           <p className="font-medium text-foreground">{delivery.supplierName}</p>
           <p className="text-sm text-muted-foreground">
-            {supply(delivery)} · {delivery.deliveryDate ? rt("promised", { date: formatDateCompact(lang, delivery.deliveryDate) }) : rt("no_date")}
+            {supply(delivery)} ·{" "}
+            {/* La fecha nunca se parte («11-» / «Dic-26»). */}
+            <span className="whitespace-nowrap">{delivery.deliveryDate ? rt("promised", { date: formatDateCompact(lang, delivery.deliveryDate) }) : rt("no_date")}</span>
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
@@ -348,7 +356,6 @@ function ReceiveDialog({ delivery, rt, onClose }: { delivery: ReceptionDelivery;
                   setRetales(v);
                 }}
                 fill
-                wrap
                 options={[
                   { value: "si", label: rt("opt_si") },
                   { value: "no", label: rt("opt_no") },
@@ -369,7 +376,7 @@ function ReceiveDialog({ delivery, rt, onClose }: { delivery: ReceptionDelivery;
             </Field>
           </FormSection>
 
-          <FormSection icon={Images} title={rt("sec_photos")} note={rt("photos_note")} error={error("photos")}>
+          <FormSection icon={Images} title={rt("sec_photos")} note={rt("photos_note")} error={error("photos")} required>
             <PhotoPicker
               supplierRowId={delivery.supplierRowId}
               value={photos}

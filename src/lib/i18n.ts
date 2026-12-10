@@ -5176,7 +5176,7 @@ export const strings = {
     f_issue_kind: { es: "¿Qué pasó?", en: "What happened?" },
     kind_falta: { es: "Falta", en: "Missing" },
     kind_danada: { es: "Dañada / rechazada", en: "Damaged / rejected" },
-    f_issue_desc: { es: "Qué pieza", en: "Which piece" },
+    f_issue_desc: { es: "¿Qué pieza?", en: "Which piece?" },
     issue_desc_ph: { es: "Ej.: costado izquierdo del Closet 1, 2400 × 580", en: "E.g. left side of Closet 1, 2400 × 580" },
     f_issue_photos: { es: "Foto de la etiqueta", en: "Photo of the label" },
     add_label_photo: { es: "Foto de la etiqueta", en: "Label photo" },
