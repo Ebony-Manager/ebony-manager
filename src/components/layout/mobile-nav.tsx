@@ -107,6 +107,16 @@ export function MobileSectionTabs({ pending }: { pending: PendingCounts }) {
       : null;
   if (!items) return null;
   return (
+    <SectionTabsRow items={items} pendingTitle={t(lang, strings.nav.pending)} />
+  );
+}
+
+/**
+ * La fila de pestañas de una sección en el celular (subrayadas, deslizables, a todo el ancho). La usa la barra general
+ * (`MobileSectionTabs`) y las secciones que deciden sus pestañas por permiso dentro de la página (Taller).
+ */
+export function SectionTabsRow({ items, pendingTitle }: { items: { href: string; label: string; active: boolean; pending: number }[]; pendingTitle: string }) {
+  return (
     // Pestañas subrayadas: llevan a otra pantalla de la sección (los filtros de cada pantalla son controles
     // segmentados grises, ver SegmentedFilter).
     <nav className="flex gap-5 overflow-x-auto border-b border-border px-4 pt-1 [scrollbar-width:none] lg:hidden print:hidden [&::-webkit-scrollbar]:hidden">
@@ -120,7 +130,7 @@ export function MobileSectionTabs({ pending }: { pending: PendingCounts }) {
           }`}
         >
           {item.label}
-          <PendingBadge count={item.pending} title={t(lang, strings.nav.pending)} />
+          <PendingBadge count={item.pending} title={pendingTitle} />
         </Link>
       ))}
     </nav>

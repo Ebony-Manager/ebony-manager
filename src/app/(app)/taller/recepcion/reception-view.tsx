@@ -36,8 +36,9 @@ export function ReceptionView({ orders, tabs }: { orders: ReceptionOrder[]; tabs
   const list = tab === "pedida" ? pending : received;
   return (
     <div className={PAGE_CLASS}>
+      <TallerTabs current="recepcion" tabs={tabs} placement="top" />
       <PageHeader title={tabs.length > 1 ? t(lang, strings.taller.title) : rt("title")} subtitle={rt("subtitle")} />
-      <TallerTabs current="recepcion" tabs={tabs} />
+      <TallerTabs current="recepcion" tabs={tabs} placement="page" />
       <SegmentedFilter
         value={tab}
         onChange={setTab}
@@ -83,29 +84,6 @@ function OrderCard({ order, rt }: { order: ReceptionOrder; rt: Rt }) {
         </div>
       </div>
 
-      <FormSection icon={FileText} title={rt("docs")} quiet>
-        {order.docs.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{rt("no_docs")}</p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {order.docs.map((d) => (
-              <DriveFileLink
-                key={d.id}
-                id={d.id}
-                name={d.name}
-                mimeType={d.mimeType ?? undefined}
-                title={d.name}
-                className="flex max-w-full items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm hover:bg-muted/40"
-              >
-                <FileText className="size-4 shrink-0 text-primary" />
-                <span className="font-medium text-foreground">{rt(`doc_${d.kind}`)}</span>
-                <span className="truncate text-xs text-muted-foreground">{d.name}</span>
-              </DriveFileLink>
-            ))}
-          </div>
-        )}
-      </FormSection>
-
       <FormSection icon={Truck} title={rt("deliveries")} note={rt("deliveries_hint")}>
         {order.deliveries.length === 0 ? (
           <p className="text-sm text-muted-foreground">{rt("no_deliveries")}</p>
@@ -117,6 +95,19 @@ function OrderCard({ order, rt }: { order: ReceptionOrder; rt: Rt }) {
           </div>
         )}
       </FormSection>
+      {/* Los documentos de la orden, discretos y al final (Carlos, 10 dic: lo importante es la entrega): una línea de
+          enlaces para cotejar con lo que llegó. */}
+      {order.docs.length > 0 && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
+          <FileText className="size-3.5 shrink-0" />
+          <span>{rt("docs")}:</span>
+          {order.docs.map((d) => (
+            <DriveFileLink key={d.id} id={d.id} name={d.name} mimeType={d.mimeType ?? undefined} title={d.name} className="font-medium whitespace-nowrap text-primary hover:underline">
+              {rt(`doc_${d.kind}`)}
+            </DriveFileLink>
+          ))}
+        </p>
+      )}
     </section>
   );
 }
@@ -178,7 +169,16 @@ function DeliveryCard({ delivery, rt }: { delivery: ReceptionDelivery; rt: Rt })
             {supply(delivery)} · {delivery.deliveryDate ? rt("promised", { date: formatDateCompact(lang, delivery.deliveryDate) }) : rt("no_date")}
           </p>
         </div>
-        <DeliveryStateBadge delivery={delivery} rt={rt} />
+        <div className="flex flex-col items-end gap-2">
+          <DeliveryStateBadge delivery={delivery} rt={rt} />
+          {/* Sin recibir: el botón va aquí, junto a su estado, sin gastar una fila aparte (Carlos, 10 dic). */}
+          {!delivery.reception && (
+            <Button size="sm" onClick={() => setReceiving(true)}>
+              <PackageCheck className="size-4" />
+              {rt("receive")}
+            </Button>
+          )}
+        </div>
       </div>
       <ReceptionSummary delivery={delivery} rt={rt} />
       {delivery.issues.length > 0 && (
@@ -205,18 +205,18 @@ function DeliveryCard({ delivery, rt }: { delivery: ReceptionDelivery; rt: Rt })
           ))}
         </div>
       )}
-      <div className="flex flex-wrap justify-end gap-2">
-        {delivery.reception && (
+      {delivery.reception && (
+        <div className="flex flex-wrap justify-end gap-2">
           <Button size="sm" variant="outline" onClick={() => setAddingIssue(true)}>
             <TriangleAlert className="size-4" />
             {rt("add_issue")}
           </Button>
-        )}
-        <Button size="sm" variant={delivery.reception ? "outline" : "default"} onClick={() => setReceiving(true)}>
-          <PackageCheck className="size-4" />
-          {rt(delivery.reception ? "edit_reception" : "receive")}
-        </Button>
-      </div>
+          <Button size="sm" variant="outline" onClick={() => setReceiving(true)}>
+            <PackageCheck className="size-4" />
+            {rt("edit_reception")}
+          </Button>
+        </div>
+      )}
       {receiving && <ReceiveDialog delivery={delivery} rt={rt} onClose={() => setReceiving(false)} />}
       {addingIssue && <IssueDialog delivery={delivery} rt={rt} onClose={() => setAddingIssue(false)} />}
     </div>

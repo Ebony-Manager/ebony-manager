@@ -221,6 +221,7 @@ export function TallerView({ data, initialOpenId, fingerprint }: { data: TallerD
 
   return (
     <div className={PAGE_CLASS}>
+      <TallerTabs current="trabajos" tabs={data.tabs} placement="top" />
       <PageHeader
         title={tt("title")}
         subtitle={tt("subtitle")}
@@ -263,7 +264,7 @@ export function TallerView({ data, initialOpenId, fingerprint }: { data: TallerD
           </div>
         }
       />
-      <TallerTabs current="trabajos" tabs={data.tabs} />
+      <TallerTabs current="trabajos" tabs={data.tabs} placement="page" />
 
       {/* Categoría a la vista (quien ve más de una). «Filtros» (responsable, proyecto, cancelados), como en Inspecciones:
           en el teléfono va en la fila de las etapas; en la computadora, aquí. */}

@@ -819,6 +819,8 @@ function DocRow({
           )}
         </div>
       ))}
+      {/* Ya sin poder editar: que se note que falta, en vez de un renglón vacío. */}
+      {!editable && files.length === 0 && <p className="text-xs text-muted-foreground">{to("no_file_yet")}</p>}
       {footer}
     </li>
   );
@@ -1271,7 +1273,9 @@ function HardwareStatus({ line: h, to }: { line: HardwareLine; to: To }) {
       <StatusBadge status="purchase_pedido">{to("hw_falta_pedida")}</StatusBadge>
     ) : null;
   return (
-    <div className="mt-1 flex flex-wrap gap-1">
+    // Dónde quedó lo apartado lo escribe Almacén y puede ser largo: la etiqueta pasa a otra línea en vez de salirse de
+    // la tarjeta (en el teléfono se salía).
+    <div className="mt-1 flex min-w-0 flex-wrap gap-1 [&>*]:max-w-full [&>*]:text-left [&>*]:whitespace-normal">
       {badge}
       {extra}
     </div>

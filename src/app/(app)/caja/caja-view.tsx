@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Banknote, Car, Fuel, HandCoins, History, Package, Plus, Receipt, Wrench, type LucideIcon } from "lucide-react";
+import { Banknote, Car, ChevronDown, Fuel, HandCoins, History, Package, Plus, Receipt, Wrench, type LucideIcon } from "lucide-react";
 
 import { useLang } from "@/context/language-context";
 import { strings, t } from "@/lib/i18n";
@@ -101,7 +101,7 @@ export function CajaView({
         }
       />
       {boxes.length > 1 && (
-        <SegmentedFilter value={box.id} onChange={setBoxId} fill options={boxes.map((b) => ({ value: b.id, label: b.name, icon: Banknote }))} />
+        <SegmentedFilter value={box.id} onChange={setBoxId} fill className="sm:self-start" options={boxes.map((b) => ({ value: b.id, label: b.name, icon: Banknote }))} />
       )}
 
       <BalanceCard box={box} canReplenish={canReplenish} onReplenish={() => setReplenishing(true)} ct={ct} />
@@ -171,11 +171,11 @@ function BalanceCard({ box, canReplenish, onReplenish, ct }: { box: CashBox; can
 
 function PhotoThumbs({ photos }: { photos: CashExpense["photos"] }) {
   return (
-    <div className="flex gap-1.5">
+    <div className="flex shrink-0 gap-1.5">
       {photos.map((p) => (
         <DriveFileLink key={p.id} id={p.id} name={p.name} mimeType={p.mimeType ?? undefined} className="overflow-hidden rounded-md border border-border hover:bg-muted/40">
           {/* eslint-disable-next-line @next/next/no-img-element -- miniatura de Drive vía la app. */}
-          <img src={`/api/drive/file/${p.id}?thumb=1`} alt={p.name} className="size-11 object-cover" loading="lazy" />
+          <img src={`/api/drive/file/${p.id}?thumb=1`} alt={p.name} className="size-10 object-cover" loading="lazy" />
         </DriveFileLink>
       ))}
     </div>
@@ -194,19 +194,18 @@ function ExpenseRow({ expense: e, ct, canDelete }: { expense: CashExpense; ct: C
     toast.success(ct("deleted"));
   };
   return (
-    <li className="flex items-start gap-3 p-3">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
+    // Compacto (Carlos, 10 dic): qué fue y, en una sola línea, en qué · quién · cuándo; el recibo en miniatura a la derecha.
+    <li className="flex items-center gap-3 px-3 py-2.5">
+      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
         <Icon className="size-4 text-primary" />
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-foreground">{e.description}</p>
         <p className="text-xs text-muted-foreground">
-          {ct(`cat_${e.category}`)}
-          {e.projectName ? ` · ${e.projectName}` : ""}
+          {[ct(`cat_${e.category}`), e.projectName, e.createdByName, formatDateCompact(lang, e.spentOn)].filter(Boolean).join(" · ")}
         </p>
-        <p className="text-xs text-muted-foreground">{ct("by_on", { name: e.createdByName ?? "—", date: formatDateCompact(lang, e.spentOn) })}</p>
-        {e.photos.length > 0 && <div className="mt-2"><PhotoThumbs photos={e.photos} /></div>}
       </div>
+      {e.photos.length > 0 && <PhotoThumbs photos={e.photos} />}
       <div className="flex shrink-0 flex-col items-end gap-1">
         <span className="text-sm font-semibold tabular-nums text-foreground">{formatCents(e.amountCents)}</span>
         {canDelete && <ConfirmButton iconOnly label={ct("delete")} confirmLabel={ct("delete_confirm")} onConfirm={() => void remove()} disabled={busy} />}
@@ -219,40 +218,50 @@ function HistoryCard({ r, ct }: { r: CashBox["history"][number]; ct: Ct }) {
   const { lang } = useCt();
   const [open, setOpen] = React.useState(false);
   const total = r.expenses.reduce((s, e) => s + e.amountCents, 0);
-  return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <History className="size-4 text-muted-foreground" />
-        <span className="flex-1 text-sm font-medium text-foreground">{ct("history_row", { date: formatDateCompact(lang, r.at.slice(0, 10)), name: r.byName ?? "—" })}</span>
-        <span className="text-xs text-muted-foreground">{ct("expenses_n", { n: r.expenses.length, total: formatCents(total) })}</span>
-      </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span>
-          {ct("counted")}: <span className="tabular-nums text-foreground">{formatCents(r.countedCents)}</span>
+  const canOpen = r.expenses.length > 0;
+  // Toda la cabecera abre y cierra sus gastos, con la flecha a la derecha (como las reservas): sin el botón «Ver gastos»
+  // en su propia fila (Carlos, 10 dic).
+  const body = (
+    <>
+      <History className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="text-sm font-medium text-foreground">{ct("history_row", { date: formatDateCompact(lang, r.at.slice(0, 10)), name: r.byName ?? "—" })}</span>
+          <span className="text-xs text-muted-foreground">{ct("expenses_n", { n: r.expenses.length, total: formatCents(total) })}</span>
         </span>
-        {r.differenceCents !== 0 && (
-          <span className={r.differenceCents < 0 && r.differenceLabel !== "Saldo inicial" ? "text-destructive" : undefined}>
-            {r.differenceLabel ?? ct("difference")}: <span className="tabular-nums">{formatCents(r.differenceCents)}</span>
+        <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <span>
+            {ct("counted")}: <span className="tabular-nums text-foreground">{formatCents(r.countedCents)}</span>
           </span>
-        )}
-        <span>
-          {ct("replenished")}: <span className="tabular-nums text-foreground">{formatCents(r.amountCents)}</span>
-        </span>
-      </div>
-      {r.note && <p className="text-sm text-foreground">{r.note}</p>}
-      {r.expenses.length > 0 && (
-        <>
-          <Button size="sm" variant="ghost" className="self-start" onClick={() => setOpen((o) => !o)}>
-            {ct(open ? "hide_expenses" : "show_expenses")}
-          </Button>
-          {open && (
-            <ul className="divide-y divide-border rounded-lg border border-border">
-              {r.expenses.map((e) => (
-                <ExpenseRow key={e.id} expense={e} ct={ct} canDelete={false} />
-              ))}
-            </ul>
+          {r.differenceCents !== 0 && (
+            <span className={r.differenceCents < 0 && r.differenceLabel !== "Saldo inicial" ? "text-destructive" : undefined}>
+              {r.differenceLabel ?? ct("difference")}: <span className="tabular-nums">{formatCents(r.differenceCents)}</span>
+            </span>
           )}
-        </>
+          <span>
+            {ct("replenished")}: <span className="tabular-nums text-foreground">{formatCents(r.amountCents)}</span>
+          </span>
+        </span>
+        {r.note && <span className="text-sm text-foreground">{r.note}</span>}
+      </span>
+      {canOpen && <ChevronDown className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />}
+    </>
+  );
+  return (
+    <div className="flex flex-col rounded-lg border border-border">
+      {canOpen ? (
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex w-full items-start gap-2 p-3 text-left transition-colors hover:bg-muted/40">
+          {body}
+        </button>
+      ) : (
+        <div className="flex items-start gap-2 p-3">{body}</div>
+      )}
+      {open && (
+        <ul className="divide-y divide-border border-t border-border">
+          {r.expenses.map((e) => (
+            <ExpenseRow key={e.id} expense={e} ct={ct} canDelete={false} />
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -420,7 +429,7 @@ function ReplenishDialog({ box, ct, onClose }: { box: CashBox; ct: Ct; onClose: 
         </DialogHeader>
         <div className="flex flex-col gap-4">
           {!first && (
-            <div className="flex items-center justify-between rounded-lg bg-muted/50 p-3 text-sm">
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3 text-sm">
               <span className="text-muted-foreground">
                 {ct("rep_expected")} <span className="text-xs">· {ct("rep_expected_hint")}</span>
               </span>
@@ -468,7 +477,7 @@ function ReplenishDialog({ box, ct, onClose }: { box: CashBox; ct: Ct; onClose: 
             />
           </Field>
           {countedCents != null && amountCents != null && (
-            <div className="flex items-center justify-between rounded-lg bg-muted/50 p-3 text-sm">
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3 text-sm">
               <span className="text-muted-foreground">{ct("rep_after")}</span>
               <span className="font-semibold tabular-nums text-foreground">{formatCents(countedCents + amountCents)}</span>
             </div>

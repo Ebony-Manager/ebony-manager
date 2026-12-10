@@ -4786,6 +4786,7 @@ export const strings = {
     upload: { es: "Subir", en: "Upload" },
     drive: { es: "De Drive", en: "From Drive" },
     add_file: { es: "Agregar", en: "Add" },
+    no_file_yet: { es: "Sin archivo", en: "No file" },
     send_checks: { es: "Para enviar a revisión:", en: "To send for review:" },
     more_actions: { es: "Más acciones", en: "More actions" },
     linked: { es: "Documento enlazado desde Drive", en: "Document linked from Drive" },
