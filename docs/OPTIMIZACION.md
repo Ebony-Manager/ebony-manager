@@ -145,3 +145,19 @@ Todo lo que haga la app más barata, más rápida o más estable:
   una sola operación (3 o más con la misma hora exacta) ya no van por correo — siguen en la campana; un agotado del día a día
   sí. Además `sendEmail` espera y reintenta (hasta 3 veces) si Resend responde 429, para cualquier otra ráfaga.
 - Nuevas conexiones externas esta semana: Gmail de ventas@ (solicitudes por correo y adjuntos) y Google Calendar. Sin errores.
+
+### 10 dic 2026 (revisión del jueves; cubre lun 7 22:37 → jue 10 22:37 UTC)
+- **Los registros de Supabase solo guardan ~1 día:** la organización está en el plan **free** (`get_organization`), que
+  conserva los registros unas 24 h. Por eso salen vacíos el vie 4–dom 6 (revisión del 7) y aquí el mar 8 y el mié 9 hasta las
+  22:00 UTC. Cada revisión solo puede medir el último día. Opciones planteadas a Carlos: plan Pro (~$25/mes, 7 días de
+  registros) o una revisión corta diaria; o dejarlo así.
+- Jue 10 (hasta 22:37): **15,647 consultas** (el día más alto desde el 30 nov) · fotos 857 (79 % HIT) · `save_quote` 889 ·
+  `profiles` 2,716 · `projects` 443 · Taller 147 rearmados · 134 de sesiones de trabajo · `/auth/v1/user` 0 · sin 5xx.
+  Uso real: módulos nuevos de Diseño / orden de producción (`production_orders` 369, `production_supplier_picks` 305,
+  `project_items` 268), Caja menuda y el cotizador.
+- Pico: 15:43 UTC, 304/min desde 2 IP — ~13 fichas de proyecto completas en un minuto (repartidas en ~10 s distintos, no en el
+  mismo segundo): alguien recorriendo proyectos (o una revisión de diseño), no un bucle. 22:19 UTC, 297/min con 95 IP: normal.
+- Vercel: solo el aviso `url.parse()` (inofensivo). 1 despliegue fallido (`69d1e2d`, ajuste de inventario con aviso repetido),
+  pero los siguientes salieron bien y lo incluyen; producción en `eae8d2c`. Sin fallos de correo ni de push.
+- Arreglos anteriores (Taller por huella, nota de Drive, correos en lote y reintento 429) siguen en el código.
+- Nota técnica: `query_logs` ya no acepta `\\.` en las expresiones; usar `[.]`.
