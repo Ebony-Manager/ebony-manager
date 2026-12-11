@@ -4048,6 +4048,10 @@ export type Database = {
         Args: Record<string, never>
         Returns: { variant_id: string; item_id: string; name: string; variant: string | null; unit: string | null; category: string | null; stock: number; photo_path: string | null }[]
       }
+      production_order_creators: {
+        Args: Record<string, never>
+        Returns: { order_id: string; name: string }[]
+      }
       petty_cash_add_expense: {
         Args: { p_box: string; p_amount_cents: number; p_category: string; p_description: string; p_project: string | null; p_photos: Json; p_spent_on: string | null }
         Returns: string

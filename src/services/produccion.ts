@@ -180,9 +180,11 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
   if (filter.projectId) q = q.eq("project_id", filter.projectId);
   else q = q.eq("projects.status", "ACTIVE");
   if (filter.inDesignOnly) q = q.in("status", DESIGN_ORDER_STATUSES as OrderStatus[]);
-  const [{ data, error }, names] = await Promise.all([q, supabase.rpc("project_designer_names")]);
+  const [{ data, error }, names, creators] = await Promise.all([q, supabase.rpc("project_designer_names"), supabase.rpc("production_order_creators")]);
   if (error) throw new Error(error.message);
   const designers = new Map((names.data ?? []).map((r) => [r.project_id, r.names as string[]]));
+  // Quien creó cada orden: es la diseñadora que se muestra en la tarjeta (no todas las del proyecto).
+  const creator = new Map((creators.data ?? []).map((r) => [r.order_id, r.name]));
   type Row = {
     id: string;
     project_id: string;
@@ -226,7 +228,7 @@ export async function getOrderSummaries(filter: { projectId?: string; inDesignOn
     ...supplierCounts({ suppliers: r.production_order_suppliers, files: r.production_order_files.map((f) => ({ supplierRowId: f.supplier_row_id })) }),
     // Solo cuenta lo que lleva pintura: a lo que no se pinta no se le pide color.
     colorsPending: r.production_order_items.filter((i) => (i.project_items?.needs_paint ?? true) && !i.color?.trim()).length,
-    designers: designers.get(r.project_id) ?? [],
+    designers: creator.get(r.id) ? [creator.get(r.id)!] : (designers.get(r.project_id) ?? []),
   }));
 }
 

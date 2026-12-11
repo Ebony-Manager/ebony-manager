@@ -182,6 +182,7 @@ export interface OrderSummary {
   /** Los ítems con su color, para verlos en la tarjeta. */
   items: OrderSummaryItem[];
   colorsPending: number;
+  /** Quien creó la orden (si no se sabe, las diseñadoras del proyecto). */
   designers: string[];
 }
 
