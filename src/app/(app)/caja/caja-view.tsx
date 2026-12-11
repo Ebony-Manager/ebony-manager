@@ -221,15 +221,22 @@ function HistoryCard({ r, ct }: { r: CashBox["history"][number]; ct: Ct }) {
   const canOpen = r.expenses.length > 0;
   // Toda la cabecera abre y cierra sus gastos, con la flecha a la derecha (como las reservas): sin el botón «Ver gastos»
   // en su propia fila (Carlos, 10 dic).
+  // Igual para todas (Carlos, 11 dic): la fecha y, a la derecha, lo repuesto (la cifra que importa); quién repuso y
+  // cuántos gastos (si hubo); y lo contado con la diferencia o el saldo inicial. «Repuesto» no se repite abajo.
   const body = (
     <>
       <History className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <span className="text-sm font-medium text-foreground">{ct("history_row", { date: formatDateCompact(lang, r.at.slice(0, 10)), name: r.byName ?? "—" })}</span>
-          <span className="text-xs text-muted-foreground">{ct("expenses_n", { n: r.expenses.length, total: formatCents(total) })}</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="text-sm font-semibold text-foreground">{formatDateCompact(lang, r.at.slice(0, 10))}</span>
+          <span className="text-sm font-semibold tabular-nums text-foreground" title={ct("replenished")}>
+            {formatCents(r.amountCents)}
+          </span>
         </span>
-        <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
+          {[ct("replenished_by", { name: r.byName ?? "—" }), canOpen ? (r.expenses.length === 1 ? ct("expenses_1", { total: formatCents(total) }) : ct("expenses_n", { n: r.expenses.length, total: formatCents(total) })) : null].filter(Boolean).join(" · ")}
+        </span>
+        <span className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
           <span>
             {ct("counted")}: <span className="tabular-nums text-foreground">{formatCents(r.countedCents)}</span>
           </span>
@@ -238,9 +245,6 @@ function HistoryCard({ r, ct }: { r: CashBox["history"][number]; ct: Ct }) {
               {r.differenceLabel ?? ct("difference")}: <span className="tabular-nums">{formatCents(r.differenceCents)}</span>
             </span>
           )}
-          <span>
-            {ct("replenished")}: <span className="tabular-nums text-foreground">{formatCents(r.amountCents)}</span>
-          </span>
         </span>
         {r.note && <span className="text-sm text-foreground">{r.note}</span>}
       </span>

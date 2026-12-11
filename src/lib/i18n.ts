@@ -5232,6 +5232,8 @@ export const strings = {
     difference: { es: "Diferencia", en: "Difference" },
     replenished: { es: "Repuesto", en: "Replenished" },
     expenses_n: { es: "{n} gastos · {total}", en: "{n} expenses · {total}" },
+    expenses_1: { es: "1 gasto · {total}", en: "1 expense · {total}" },
+    replenished_by: { es: "Repuso {name}", en: "Replenished by {name}" },
     show_expenses: { es: "Ver gastos", en: "Show expenses" },
     hide_expenses: { es: "Ocultar gastos", en: "Hide expenses" },
     by_on: { es: "{name} · {date}", en: "{name} · {date}" },

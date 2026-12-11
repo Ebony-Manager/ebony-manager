@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { CircleCheck, FileText, Images, PackageCheck, Plus, RotateCcw, TriangleAlert, Truck } from "lucide-react";
+import { CircleCheck, FileText, Images, PackageCheck, Plus, RotateCcw, TriangleAlert, Truck, X } from "lucide-react";
 
 import { strings, t } from "@/lib/i18n";
 import { formatDateCompact } from "@/lib/planilla/format";
@@ -20,6 +20,7 @@ import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import type { IssueKind, ReceptionDelivery, ReceptionOrder, Retales } from "@/types/recepcion";
 import { TallerTabs, type TallerTab } from "../taller-tabs";
+import { DueLabel, OverdueBadge, daysUntil, useTt } from "../shared";
 import { addIssueAction, receiveAction, reopenIssueAction, resolveIssueAction } from "./actions";
 import { DeliveryStateBadge, IssueCard, PhotoPicker, PhotoStrip, useRt, type PickedPhoto, type Rt } from "./reception-shared";
 
@@ -146,6 +147,7 @@ export function ReceptionSummary({ delivery, rt }: { delivery: ReceptionDelivery
 
 function DeliveryCard({ delivery, rt }: { delivery: ReceptionDelivery; rt: Rt }) {
   const { lang } = useRt();
+  const { tt } = useTt();
   const supply = useSupplyLabel();
   const [receiving, setReceiving] = React.useState(false);
   const [addingIssue, setAddingIssue] = React.useState(false);
@@ -172,10 +174,21 @@ function DeliveryCard({ delivery, rt }: { delivery: ReceptionDelivery; rt: Rt })
         <div className="min-w-0 flex-1">
           <p className="font-medium text-foreground">{delivery.supplierName}</p>
           <p className="text-sm text-muted-foreground">
-            {supply(delivery)} ·{" "}
-            {/* La fecha nunca se parte («11-» / «Dic-26»). */}
-            <span className="whitespace-nowrap">{delivery.deliveryDate ? rt("promised", { date: formatDateCompact(lang, delivery.deliveryDate) }) : rt("no_date")}</span>
+            {supply(delivery)}
+            {/* Ya recibida, o sin fecha: la fecha tal cual. Por recibir: la misma pieza que los trabajos de Taller
+                («11-Dic-26 · en 3 días», «Se entrega hoy / mañana», «Atrasado · n días»; Carlos, 11 dic). */}
+            {(delivery.reception || !delivery.deliveryDate) && (
+              <>
+                {" · "}
+                <span className="whitespace-nowrap">{delivery.deliveryDate ? rt("promised", { date: formatDateCompact(lang, delivery.deliveryDate) }) : rt("no_date")}</span>
+              </>
+            )}
           </p>
+          {!delivery.reception && delivery.deliveryDate && (
+            <div className="mt-1.5 flex text-xs text-muted-foreground">
+              {daysUntil(delivery.deliveryDate) < 0 ? <OverdueBadge dueDate={delivery.deliveryDate} tt={tt} /> : <DueLabel dueDate={delivery.deliveryDate} tt={tt} />}
+            </div>
+          )}
         </div>
         <div className="flex flex-col items-end gap-2">
           <DeliveryStateBadge delivery={delivery} rt={rt} />
@@ -418,9 +431,16 @@ function ReceiveDialog({ delivery, rt, onClose }: { delivery: ReceptionDelivery;
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-muted-foreground">{rt("issue_n", { n: n + 1 })}</span>
                     {(issues.length > 1 || hasOpenBefore) && (
-                      <Button type="button" size="sm" variant="ghost" onClick={() => setIssues((l) => l.filter((x) => x.key !== i.key))}>
-                        {rt("remove_issue")}
-                      </Button>
+                      // Como los demás bloques repetidos (Contacto 1 en Directorio): una X roja chica.
+                      <button
+                        type="button"
+                        title={rt("remove_issue")}
+                        aria-label={rt("remove_issue")}
+                        onClick={() => setIssues((l) => l.filter((x) => x.key !== i.key))}
+                        className="flex size-7 shrink-0 items-center justify-center rounded text-destructive hover:bg-destructive/10"
+                      >
+                        <X className="size-4" />
+                      </button>
                     )}
                   </div>
                   <IssueFields
