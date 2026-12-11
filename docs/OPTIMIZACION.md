@@ -23,6 +23,8 @@ Todo lo que haga la app más barata, más rápida o más estable:
 - Antes de subir: `npx tsc --noEmit`, `npx eslint`, `npx vitest run` y `npx next build`. Seguir `CLAUDE.md` y `UI-RULES.md`.
 - Commits con la línea de coautoría que indique la sesión. Se sube a `main` y se despliega a producción con Vercel
   (`create_deployment`, `gitSource` github `Ebony-Manager/ebony-manager`, `ref: main`, con el `sha` exacto). La compilación tarda ~5 min.
+- **Revisión diaria silenciosa (desde el 11 dic, pedida por Carlos):** 16:35 hora de Panamá, mar/mié/vie/sáb/dom; guarda las cifras
+  del día (los registros de Supabase duran ~24 h en el plan gratis) y solo avisa si hay algo que corregir. Lunes y jueves, la completa.
 - Logs de Supabase: `query_logs` en ventanas de ≤ 24 h (la ruta está en `log_attributes['request.path']`; no hay usuario,
   usar `request.headers.cf_connecting_ip` — las IP de Vercel/AWS son el servidor de la app).
 
@@ -166,3 +168,10 @@ Todo lo que haga la app más barata, más rápida o más estable:
   Hasta el 3 dic sí se podía leer 7 días atrás (ej. el 24 nov se leyó el 17 nov), así que la retención bajó entre el 3 y el 7 dic.
   Carlos prefiere no pagar Pro. Propuesta: guardar cada día las cifras del día (revisión diaria corta y silenciosa) y mandarle el
   reporte solo lunes y jueves, como hasta ahora. Pendiente de su sí.
+- **11 dic — Vercel avisó 75 % del «Fluid Active CPU» (4 h/mes del plan Hobby gratis).** Es el tiempo que el servidor de Vercel
+  pasa trabajando (armar páginas, acciones, achicar fotos, el cron). El desglose por ruta pide Observability Plus (de pago), así
+  que no se puede ver desde aquí. Medido en local: cada miniatura de foto (`/api/foto?w=240`, sharp) ≈ 90 ms de CPU; con
+  ~800 fotos/día ≈ 0.5 h/mes. El resto es armar páginas y acciones: crece con el uso (módulos nuevos, más gente). No hay un
+  bucle que arreglar. Si llega al 100 %, el plan Hobby puede pausar la app hasta el siguiente ciclo. Nota: el Hobby es para uso
+  personal no comercial; un equipo Pro de Vercel puede alojar varios proyectos (Ebony y Bonsai). Pendiente: que Carlos mire en
+  Vercel → Usage cuándo reinicia el ciclo y qué funciones gastan más.
