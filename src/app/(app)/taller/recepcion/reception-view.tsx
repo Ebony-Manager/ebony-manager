@@ -10,7 +10,10 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
+import { PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
+import { BOARD_CARD_DONE, BoardColumn, BoardColumnEmpty, boardCardAccent } from "@/components/shared/board-column";
+import { STATUS, TONE_COLOR, TONE_TEXT } from "@/lib/ui/status";
+import { cn } from "@/lib/utils";
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
 import { FormSection } from "@/components/shared/form-section";
 import { Field } from "@/components/shared/field";
@@ -25,42 +28,95 @@ import { addIssueAction, receiveAction, reopenIssueAction, resolveIssueAction } 
 import { DeliveryStateBadge, IssueCard, PhotoPicker, PhotoStrip, useRt, type PickedPhoto, type Rt } from "./reception-shared";
 
 /**
- * Taller → Recepción (Héctor): por cada orden pedida, una entrega por proveedor. Se coteja contra la hoja del
- * proveedor (en papel) y aquí se anota el resultado, con fotos; lo que falta o llega dañado le llega a la diseñadora.
- * Solo ve lo que necesita: proyecto, proveedor, qué entrega y cuándo, hoja de ruta, despiece y optimización.
+ * Taller → Producción: las órdenes pedidas en un tablero por etapa (por ahora Por recibir y Recibida · por armar;
+ * vendrán armado, pintura e instalación). Cada tarjeta resume la orden; al tocarla se abre con sus entregas por
+ * proveedor, donde Héctor (Recepción) coteja contra la hoja del proveedor y anota el resultado con fotos. Lo que falta o
+ * llega dañado le llega a la diseñadora. Solo lo que hace falta: sin montos ni cotizaciones.
  */
-export function ReceptionView({ orders, tabs }: { orders: ReceptionOrder[]; tabs: TallerTab[] }) {
+export function ReceptionView({ orders, tabs, initialOpenId = null }: { orders: ReceptionOrder[]; tabs: TallerTab[]; initialOpenId?: string | null }) {
   const { lang, rt } = useRt();
   const pending = orders.filter((o) => o.status === "pedida");
   const received = orders.filter((o) => o.status === "recibida");
-  const [tab, setTab] = React.useState<"pedida" | "recibida">("pedida");
-  const list = tab === "pedida" ? pending : received;
+  const [tab, setTab] = React.useState<"pedida" | "recibida">(orders.find((o) => o.id === initialOpenId)?.status ?? "pedida");
+  const [openId, setOpenId] = React.useState<string | null>(initialOpenId);
+  const open = orders.find((o) => o.id === openId) ?? null;
+  const stages = [
+    { key: "pedida" as const, list: pending, icon: Truck, title: rt("tab_pending"), empty: rt("empty_pending") },
+    { key: "recibida" as const, list: received, icon: PackageCheck, title: rt("tab_received"), empty: rt("empty_received") },
+  ];
+  const column = (st: (typeof stages)[number]) => (
+    <BoardColumn key={st.key} icon={st.icon} color={TONE_COLOR[STATUS[`order_${st.key}`].tone]} title={st.title} count={st.list.length}>
+      {st.list.length === 0 ? (
+        <BoardColumnEmpty>{st.empty}</BoardColumnEmpty>
+      ) : (
+        st.list.map((o) => <OrderTile key={o.id} order={o} rt={rt} onOpen={() => setOpenId(o.id)} />)
+      )}
+    </BoardColumn>
+  );
   return (
     <div className={PAGE_CLASS}>
-      <TallerTabs current="recepcion" tabs={tabs} placement="top" />
+      <TallerTabs current="produccion" tabs={tabs} placement="top" />
       <PageHeader title={tabs.length > 1 ? t(lang, strings.taller.title) : rt("title")} subtitle={rt("subtitle")} />
-      <TallerTabs current="recepcion" tabs={tabs} placement="page" />
+      <TallerTabs current="produccion" tabs={tabs} placement="page" />
+      {/* Teléfono y tableta: una etapa a la vez (UI-RULES, tableros por etapa). */}
       <SegmentedFilter
+        className="lg:hidden"
         value={tab}
         onChange={setTab}
         fill
-        options={[
-          { value: "pedida", label: `${rt("tab_pending")} (${pending.length})`, icon: Truck },
-          { value: "recibida", label: `${rt("tab_received")} (${received.length})`, icon: PackageCheck },
-        ]}
+        options={stages.map((st) => ({ value: st.key, label: `${st.title} (${st.list.length})`, icon: st.icon, iconClass: TONE_TEXT[STATUS[`order_${st.key}`].tone] }))}
       />
-      {list.length === 0 ? (
-        <EmptyState size="page" icon={tab === "pedida" ? Truck : PackageCheck}>
-          {rt(tab === "pedida" ? "empty_pending" : "empty_received")}
-        </EmptyState>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {list.map((o) => (
-            <OrderCard key={o.id} order={o} rt={rt} />
-          ))}
-        </div>
-      )}
+      <div className="lg:hidden">{column(stages.find((st) => st.key === tab)!)}</div>
+      <div className="hidden gap-3 lg:grid lg:grid-cols-2">{stages.map(column)}</div>
+
+      {/* La orden abierta: sus entregas por proveedor, para recibir y anotar problemas. */}
+      <Dialog open={!!open} onOpenChange={(o) => !o && setOpenId(null)}>
+        {/* ui-allow: sin-campos (la ficha de la orden; cada acción abre su propio formulario). */}
+        <DialogContent
+          className="max-h-[92vh] max-w-[min(95vw,44rem)] overflow-y-auto"
+          accent={open ? TONE_COLOR[STATUS[`order_${open.status}`].tone] : undefined}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
+          <DialogHeader className="sr-only">
+            <DialogTitle>{open ? `${open.code} · ${open.projectName}` : ""}</DialogTitle>
+          </DialogHeader>
+          {open && <OrderCard order={open} rt={rt} />}
+        </DialogContent>
+      </Dialog>
     </div>
+  );
+}
+
+/** La tarjeta de una orden en el tablero: código, proyecto, diseñadora, cuántos proveedores entregaron y lo pendiente. */
+function OrderTile({ order, rt, onOpen }: { order: ReceptionOrder; rt: Rt; onOpen: () => void }) {
+  const { tt } = useTt();
+  const issues = order.deliveries.reduce((n, d) => n + d.issues.filter((i) => i.status !== "resuelta").length, 0);
+  const delivered = order.deliveries.filter((d) => d.reception).length;
+  const next = order.deliveries
+    .filter((d) => !d.reception && d.deliveryDate)
+    .map((d) => d.deliveryDate!)
+    .sort()[0];
+  const done = order.status === "recibida" && issues === 0;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn("flex w-full flex-col gap-2 rounded-lg border border-l-[3px] border-border bg-card p-3 text-left transition-colors hover:bg-muted/40", done && BOARD_CARD_DONE)}
+      style={boardCardAccent(TONE_COLOR[STATUS[`order_${order.status}`].tone])}
+    >
+      <span className="flex items-start justify-between gap-2">
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold text-foreground tabular-nums">{order.code}</span>
+          <span className="block truncate text-xs text-muted-foreground">{order.projectName}</span>
+        </span>
+        {issues > 0 && <StatusBadge status="reception_con_problemas">{rt("open_issues", { n: issues })}</StatusBadge>}
+      </span>
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        {order.designerName && <span>{order.designerName}</span>}
+        <span>{rt("delivered_n", { n: delivered, total: order.deliveries.length })}</span>
+        {next && (daysUntil(next) < 0 ? <OverdueBadge dueDate={next} tt={tt} /> : <DueLabel dueDate={next} tt={tt} />)}
+      </span>
+    </button>
   );
 }
 

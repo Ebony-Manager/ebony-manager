@@ -23,7 +23,7 @@ export default async function TallerPage({ searchParams }: { searchParams: Promi
   ]);
   // Quien solo recibe producción (Héctor) va directo a Recepción; los demás limitados ven solo sus categorías de trabajo.
   const rawKinds = myKinds as string[] | null;
-  if (profile.role !== "admin" && rawKinds && rawKinds.every((k) => k === "recepcion")) redirect("/taller/recepcion");
+  if (profile.role !== "admin" && rawKinds && rawKinds.every((k) => k === "recepcion")) redirect("/taller/produccion");
   const workKinds = rawKinds ? (rawKinds.filter((k) => k !== "recepcion") as typeof myKinds) : null;
   const tabs = await tallerTabsFor(profile);
   const orders = withProjectNames(rawOrders, projects);

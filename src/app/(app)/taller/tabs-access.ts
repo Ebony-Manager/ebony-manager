@@ -13,5 +13,5 @@ export async function tallerTabsFor(profile: Profile): Promise<TallerTab[]> {
   const kinds = profile.role === "admin" ? null : await myTallerKinds();
   const work = !kinds || kinds.some((k) => k !== "recepcion");
   const reception = !kinds || kinds.includes("recepcion");
-  return [...(work ? (["trabajos"] as const) : []), ...(reception ? (["recepcion"] as const) : [])];
+  return [...(work ? (["trabajos"] as const) : []), ...(reception ? (["produccion"] as const) : [])];
 }
