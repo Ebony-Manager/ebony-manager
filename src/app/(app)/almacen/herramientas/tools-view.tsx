@@ -191,7 +191,7 @@ export function ToolsView({
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span className="font-semibold text-foreground">{toolName(r.tool)}</span>
-                        <ToolStatusBadge status={r.status} />
+                        <ToolStatusBadge status={r.status} dueOn={r.loan?.dueOn} />
                       </span>
                       {!r.loan && (
                         <span className="mt-0.5 block text-xs text-muted-foreground">{[ta(`tool_cat_${r.tool.category}`), r.tool.brand].filter(Boolean).join(" · ")}</span>
@@ -205,7 +205,7 @@ export function ToolsView({
                       <ToolHolder loan={r.loan} people={personById} projectName={loanProject(r.loan)} />
                       <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
                         {formatDateCompact(lang, r.loan.lentOn)} →
-                        <ToolDue dueOn={r.loan.dueOn} />
+                        <ToolDue dueOn={r.loan.dueOn} overdue={r.status === "vencida"} />
                       </span>
                     </span>
                   )}
@@ -245,13 +245,13 @@ export function ToolsView({
                       </span>
                     </td>
                     <td className="px-3 py-2.5">
-                      <ToolStatusBadge status={r.status} />
+                      <ToolStatusBadge status={r.status} dueOn={r.loan?.dueOn} />
                     </td>
                     <td className="max-w-[260px] px-3 py-2">
                       {r.loan ? <ToolHolder loan={r.loan} people={personById} projectName={loanProject(r.loan)} /> : <span className="text-muted-foreground">—</span>}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-muted-foreground">{r.loan ? formatDateCompact(lang, r.loan.lentOn) : "—"}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-xs text-muted-foreground">{r.loan ? <ToolDue dueOn={r.loan.dueOn} /> : "—"}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-xs text-muted-foreground">{r.loan ? <ToolDue dueOn={r.loan.dueOn} overdue={r.status === "vencida"} /> : "—"}</td>
                     <td className="px-3.5 py-2 text-right">{rowAction(r)}</td>
                   </tr>
                 ))}

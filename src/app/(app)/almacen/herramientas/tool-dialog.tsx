@@ -178,7 +178,7 @@ export function ToolDialog({
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2">
             {current ? toolName(current) : ta("new_tool")}
-            {current && <ToolStatusBadge status={shownStatus(current, openLoan, today)} />}
+            {current && <ToolStatusBadge status={shownStatus(current, openLoan, today)} dueOn={openLoan?.dueOn} />}
           </DialogTitle>
         </DialogHeader>
 
@@ -304,7 +304,7 @@ export function ToolDialog({
               <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
                 {openLoan.projectId && projects.get(openLoan.projectId) && <span>{projects.get(openLoan.projectId)} ·</span>}
                 <span>{formatDateCompact(lang, openLoan.lentOn)} →</span>
-                <ToolDue dueOn={openLoan.dueOn} />
+                <ToolDue dueOn={openLoan.dueOn} overdue={shownStatus(current, openLoan, today) === "vencida"} />
               </p>
               <Button type="button" size="sm" variant="outline" className="self-start" onClick={() => onReturn(openLoan)}>
                 <Undo2 className="size-3.5" />
