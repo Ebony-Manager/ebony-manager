@@ -190,3 +190,12 @@ Preguntas abiertas: ¿correo con resumen o solo la sesión? ¿Tarea diaria condi
 - ~~Fecha del formulario de contrato en inglés según el iPhone~~ — descartado por Carlos (17 nov).
 - Encabezado del teléfono (rediseño en pausa) y selector de etapas de Compras (decisión pendiente).
 - Contrato en $0.00 duplicado («Panelado puerta de baño y closet», Wilson Castro): lo revisa Carlos, no se borra desde acá.
+
+### Lección del 11 dic (Carlos encontró lo que el barrido no vio)
+En Recepción y Caja menuda revisé que nada se cortara, se saliera o se viera mal, pero no comparé **cada concepto con la
+pieza que ya existe para él**: la fecha de entrega iba en texto suelto en vez de `DueLabel`/`OverdueBadge` (los días que
+faltan, «Atrasado · n días»), «Quitar» iba en texto en vez de la X roja de los bloques repetidos, y la reposición cerrada
+no seguía el patrón «dato principal arriba a la derecha». Causa: esas piezas no estaban en la tabla de UI-RULES (DueLabel
+vive dentro de Taller), y el barrido miraba pantalla por pantalla, no concepto por concepto. Desde ahora cada barrido
+pasa también la **lista de conceptos** (fecha límite, estado, quitar, persona, cantidad, historial, documento) contra su
+pieza estándar, buscándolos en el código de toda la app, no solo en la pantalla del día.
