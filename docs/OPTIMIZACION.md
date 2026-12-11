@@ -173,5 +173,6 @@ Todo lo que haga la app más barata, más rápida o más estable:
   que no se puede ver desde aquí. Medido en local: cada miniatura de foto (`/api/foto?w=240`, sharp) ≈ 90 ms de CPU; con
   ~800 fotos/día ≈ 0.5 h/mes. El resto es armar páginas y acciones: crece con el uso (módulos nuevos, más gente). No hay un
   bucle que arreglar. Si llega al 100 %, el plan Hobby puede pausar la app hasta el siguiente ciclo. Nota: el Hobby es para uso
-  personal no comercial; un equipo Pro de Vercel puede alojar varios proyectos (Ebony y Bonsai). Pendiente: que Carlos mire en
-  Vercel → Usage cuándo reinicia el ciclo y qué funciones gastan más.
+  personal no comercial; un equipo Pro de Vercel puede alojar varios proyectos (Ebony y Bonsai). Corrección (Carlos, 11 dic): el Hobby no tiene ciclo;
+  cuenta los últimos 30 días móviles (cada día deja de contar 30 días después). Pendiente: captura de Vercel → Usage para ver la
+  tendencia diaria y qué funciones gastan más.
