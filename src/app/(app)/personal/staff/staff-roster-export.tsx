@@ -92,6 +92,7 @@ export function StaffRosterExport({
         {
           company: tt("pdf_company"),
           title: ts(TITLE[kind]),
+          // ui-allow: PDF: fecha de generación larga
           generated: `${tt("pdf_generated")} ${now.toLocaleDateString(lang === "en" ? "en-US" : "es-PA", { day: "numeric", month: "long", year: "numeric" })}`,
           columns: {
             n: "#",

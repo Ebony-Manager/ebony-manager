@@ -180,6 +180,7 @@ function DeliveryCard({ delivery, rt }: { delivery: ReceptionDelivery; rt: Rt })
             {(delivery.reception || !delivery.deliveryDate) && (
               <>
                 {" · "}
+                {/* ui-allow: ya recibida o sin fecha: la fecha prometida tal cual, sin cuenta de días */}
                 <span className="whitespace-nowrap">{delivery.deliveryDate ? rt("promised", { date: formatDateCompact(lang, delivery.deliveryDate) }) : rt("no_date")}</span>
               </>
             )}

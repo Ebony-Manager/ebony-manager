@@ -213,6 +213,7 @@ export function RegistroView({
         {
           company: tt("pdf_company"),
           title: `${tt("pdf_title")} — ${quincena}`,
+          // ui-allow: PDF: fecha de generación larga
           generated: `${tt("pdf_generated")} ${new Date().toLocaleDateString(lang === "en" ? "en-US" : "es-PA", { day: "numeric", month: "long", year: "numeric" })}`,
           columns: {
             n: "#",

@@ -52,6 +52,7 @@ export function ClientView({
   const hasQty = quote.sections.some((s) => s.qty > 1);
   const detail = quote.pdfDetail;
   const fmtDate = (iso: string) =>
+    // ui-allow: documento para el cliente: fecha formal
     new Date(`${iso}T12:00:00`).toLocaleDateString(quote.lang === "en" ? "en-US" : "es-PA", { day: "2-digit", month: "2-digit", year: "numeric" });
   const dateLabel = fmtDate(quote.quoteDate);
   const heading = quoteHeading(quote);

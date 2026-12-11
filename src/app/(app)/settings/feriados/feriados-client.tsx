@@ -55,6 +55,7 @@ export function FeriadosClient({
 
   const pending = holidays.filter((h) => h.status === "pendiente").length;
   const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) =>
+    // ui-allow: feriados: lleva el día de la semana
     new Date(`${iso}T12:00:00`).toLocaleDateString(
       lang === "en" ? "en-US" : "es-PA",
       opts,

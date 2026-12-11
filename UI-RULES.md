@@ -35,6 +35,27 @@
 | Archivos de Drive | `<DriveFiles>` | `shared/drive-files` |
 | Subir un documento (arrastrar o tocar para elegir) | `<FileDropZone>` (el documento principal de una ficha; en una lista de varios tipos, el botón Subir de cada fila) | `shared/file-drop-zone` |
 
+## 1b. Cada concepto, una pieza (11 dic)
+
+Un mismo dato se ve igual en toda la app. Al barrer, se revisa **concepto por concepto en todo el código** (no solo la
+pantalla del día). Las pruebas de `src/ui-consistency.test.ts` vigilan los marcados con 🛡️ y guardan la deuda de hoy
+como tope (no puede crecer).
+
+| Concepto | Pieza | Cómo se ve |
+|---|---|---|
+| **Fecha límite** (para cuándo, entrega prometida, devolución) 🛡️ | `DueLabel` y `OverdueBadge` (hoy en `app/(app)/taller/shared.tsx`; pasan a `components/shared` en la primera tanda) | «11-Dic-26 · en 3 días»; hoy o mañana, cápsula amarilla «Se entrega hoy / mañana»; pasada y sin terminar, cápsula roja «Atrasado · n días». Ya terminado: la fecha sola |
+| **Atrasado** (la palabra) 🛡️ | `OverdueBadge` | Siempre «Atrasado · n días», nunca «Vencido», «Vencida» ni «n días tarde» |
+| **Estado** de algo (por hacer, en camino, listo…) 🛡️ | `StatusBadge` con su tono de `lib/ui/status` | Lo que no empezó, en blanco con borde; amarillo = por vencer; rojo = atrasado o problema; verde = listo |
+| **Quitar** una fila o una selección de un formulario 🛡️ | X roja chica con `aria-label` (como «Contacto 1» en Directorio) | Una X a la derecha, nunca la palabra «Quitar» |
+| **Borrar** algo ya guardado | `ConfirmButton` | Dos toques, rojo |
+| **Fecha** cualquiera 🛡️ | `formatDateCompact` / `formatDateTimeCompact` | «6-Nov-26». Solo documentos impresos o PDF y calendarios con día de la semana llevan fecha larga (marcados `ui-allow`) |
+| **Plural** 🛡️ | dos textos en `lib/i18n.ts` (`x_1` y `x_n`) | «1 proyecto» / «5 proyectos», nunca «proyecto(s)» |
+| **Persona** | `PersonAvatar` (o `EmployeeAvatar` / `ContractorAvatar`) | Foto redonda; sin foto, la inicial |
+| **Dinero** | `formatCents` | «$1,703.23» |
+| **Documento** de Drive | `DriveFileLink` | Enlace azul con su ícono |
+| **Historial** (reposiciones, entregas pasadas) | Tarjeta que abre y cierra tocando la cabecera, con la flecha a la derecha | Arriba la fecha y la cifra principal; debajo quién y cuánto |
+| **Botón de agregar** del título | `ADD_BUTTON_CLASS` + `AddLabel` | En el teléfono, solo «+» redondo |
+
 ## 2. Reglas de estilo
 
 - **Colores del tema**, nunca literales: `bg-primary`, `text-muted-foreground`, `text-destructive`… 🛡️ (la paleta de Tailwind no puede crecer).

@@ -72,6 +72,7 @@ export function useDayLabel() {
   return React.useCallback(
     (iso: string, long = false) => {
       const [y, m, d] = iso.split("-").map(Number);
+      // ui-allow: calendario: lleva el día de la semana
       return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(
         lang === "en" ? "en-US" : "es-PA",
         {
@@ -180,6 +181,7 @@ export function ScheduleView({
 
   const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) => {
     const [yy, mm, dd] = iso.split("-").map(Number);
+    // ui-allow: calendario: lleva el día de la semana
     return new Date(Date.UTC(yy, mm - 1, dd)).toLocaleDateString(
       lang === "en" ? "en-US" : "es-PA",
       { timeZone: "UTC", ...opts },

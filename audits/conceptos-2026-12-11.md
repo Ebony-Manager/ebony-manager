@@ -1,0 +1,33 @@
+# Lo que hoy no cumple «Cada concepto, una pieza» — 11 dic 2026
+
+Salió de las pruebas nuevas de `src/ui-consistency.test.ts` (buscan en todo el código). Nada de esto se ha arreglado:
+va por tandas, con el visto bueno de Carlos. Los casos válidos (PDF, hojas impresas, calendarios, una opción de menú)
+quedaron marcados `ui-allow` con su motivo.
+
+## 1. Fecha límite sin la pieza de días (4)
+- Orden de producción → «Entregas al taller»: «Prometida para el 11-Dic-26» en texto — `diseno/orden/[id]/deliveries-block.tsx:41`
+- Almacén → Herramientas: devolución con su propia versión («28-Oct-26 · 3 días tarde») — `almacen/herramientas/common.tsx:64`
+- Ventas → Seguimiento: «Seguir 16-Nov-26» con su propio ícono — `cotizacion/seguimiento/pipeline-view.tsx:449`
+- Taller → ficha del trabajo: arma la cuenta de días aparte en vez de usar `DueLabel` — `taller/work-order-detail.tsx:198`
+
+## 2. «Atrasado» dicho de otra forma (10 textos)
+«Entrega vencida» (Compras), «Vencidos» / «Vencido» (Inspecciones → Programación), «Vencida» / «Vencidas» y
+«n días tarde» (Herramientas), «herramientas vencidas» (Settings → Notificaciones). `lib/i18n.ts:2519, 3336, 3339, 3378,
+3421, 4065, 4072, 4101, 4102, 4257`.
+
+## 3. «Quitar» en palabra en vez de la X (6)
+- Compras → nueva solicitud: quitar proveedor y quitar proyecto — `almacen/compras/request-dialog.tsx:325, 354`
+- Compras → editar solicitud: quitar proveedor, proyecto y adjunto — `almacen/compras/edit-request-dialog.tsx:319, 339, 477`
+- Herramientas → prestar: quitar proyecto — `almacen/herramientas/lend-dialog.tsx:156`
+
+## 4. Cápsulas de estado hechas a mano (4)
+- Compras: etiqueta de pedido automático — `almacen/compras/common.tsx:62`
+- Inspecciones → tablero — `inspecciones/inspections-board.tsx:596`
+- Planilla → importar asistencia — `planilla/attendance-import-dialog.tsx:396`
+- Planilla → historial de salario — `planilla/salary-history-section.tsx:107`
+
+## 5. Plural con «(s)» (4 textos)
+«empleado(s)», «ítem(s)», «variante(s)», «ítem(s)» — `lib/i18n.ts:1423, 2352, 3612, 4513`.
+
+## Fuera de las pruebas (se revisa a ojo en cada barrido)
+Persona, dinero, documento, historial y botón de agregar: no tienen prueba automática todavía.

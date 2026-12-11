@@ -143,6 +143,7 @@ export function UsuariosClient({ users, candidates, myEmail }: { users: AppUser[
                             <DropdownMenuSeparator />
                             <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setRemoving(u)}>
                               <UserMinus className="size-3.5" />
+                              {/* ui-allow: opción de menú «Quitar acceso», no un botón de quitar fila */}
                               {tt("remove")}
                             </DropdownMenuItem>
                           </>

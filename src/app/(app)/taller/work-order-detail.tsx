@@ -205,6 +205,7 @@ export function WorkOrderDetail({
                     )}
                   </span>
                 ) : (
+                  // ui-allow: trabajo cerrado: la fecha tal cual
                   formatDateCompact(lang, order.dueDate)
                 )
               }

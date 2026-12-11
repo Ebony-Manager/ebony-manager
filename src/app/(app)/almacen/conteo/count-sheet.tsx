@@ -38,6 +38,7 @@ export function CountSheet({ items, categories }: { items: InventoryItem[]; cate
   }, [items, categories, category, ta]);
 
   const rows = groups.reduce((n, g) => n + g.items.reduce((m, i) => m + i.variants.filter((v) => v.active).length, 0), 0);
+  // ui-allow: hoja impresa: fecha larga
   const today = new Date().toLocaleDateString(lang === "en" ? "en-US" : "es-PA", { day: "numeric", month: "long", year: "numeric" });
   // ui-allow: impresión — la hoja se imprime en papel blanco: grises fijos, sin modo oscuro.
   const cell = "border border-neutral-300 px-2 py-1.5 align-middle";

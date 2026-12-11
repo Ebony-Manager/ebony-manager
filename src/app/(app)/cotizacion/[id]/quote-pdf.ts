@@ -164,6 +164,7 @@ export async function buildQuotePdf(quote: Quote, images: readonly QuoteImage[] 
   const custom = company.logo ? await uploadedLogoPng(company.logo, 190, 48) : null;
   const logo = custom ?? logoPng(26);
   const fmtDate = (iso: string) =>
+    // ui-allow: PDF de la cotización: fecha formal
     new Date(`${iso}T12:00:00`).toLocaleDateString(quote.lang === "en" ? "en-US" : "es-PA", { day: "2-digit", month: "2-digit", year: "numeric" });
 
   // ── Encabezado de Ebony ──

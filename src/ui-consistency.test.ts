@@ -112,4 +112,50 @@ describe("consistencia de la interfaz", () => {
     const palette = find((l) => /\b(bg|text|border|ring|fill|stroke)-(red|blue|green|amber|yellow|gray|slate|zinc|neutral|emerald|orange|rose|sky|indigo|purple|pink)-\d{2,3}\b/.test(l));
     expect(palette.length, fix("Hay más colores de paleta Tailwind que antes: usa tokens del tema. Líneas:", palette)).toBeLessThanOrEqual(BASELINE);
   });
+
+  // ── Conceptos (UI-RULES §«Cada concepto, una pieza», 11 dic). Cada prueba guarda la deuda de hoy como tope:
+  //    lo que ya está se arregla por tandas con Carlos; lo nuevo no puede sumar casos.
+
+  it("una fecha límite (para cuándo, entrega, devolución) se muestra con DueLabel / OverdueBadge, no como texto", () => {
+    const BASELINE = 4;
+    const bad = find((l, p) => p !== "app/(app)/taller/shared.tsx" && /formatDateCompact\([^)]*\b(dueDate|dueOn|deliveryDate|returnBy|deadline)\b/.test(l));
+    expect(bad.length, fix("Fecha límite: usa <DueLabel> («11-Dic-26 · en 3 días», «Se entrega hoy») y <OverdueBadge> («Atrasado · n días»). Líneas:", bad)).toBeLessThanOrEqual(BASELINE);
+  });
+
+  it("quitar algo de un formulario (una fila, una selección) es una X, no la palabra «Quitar»", () => {
+    const BASELINE = 6;
+    const bad = find((l) => /^\s*\{[a-z]+\("remove[a-z_]*"\)\}\s*$/.test(l));
+    expect(bad.length, fix("Usa una X roja chica (como «Contacto 1» en Directorio) con aria-label; borrar algo guardado es <ConfirmButton>. Líneas:", bad)).toBeLessThanOrEqual(BASELINE);
+  });
+
+  it("un estado o aviso en cápsula es <StatusBadge>, no un fondo de color hecho a mano", () => {
+    const BASELINE = 4;
+    const bad = find(
+      (l, p) =>
+        !p.startsWith("components/ui/") &&
+        p !== "components/shared/status-badge.tsx" &&
+        /<span[^>]*className="[^"]*\brounded(-md|-full|-lg)?\b[^"]*\bbg-(success|warning|destructive|info|primary)\/(5|10|15|20)\b[^"]*\btext-(success|warning|destructive|info|primary)\b/.test(l),
+    );
+    expect(bad.length, fix("Usa <StatusBadge status=…> (con su ícono y tono de lib/ui/status). Líneas:", bad)).toBeLessThanOrEqual(BASELINE);
+  });
+
+  it("las fechas de pantalla salen de formatDateCompact / formatDateTimeCompact, no de toLocaleDateString", () => {
+    const BASELINE = 0;
+    const bad = find((l, p) => p.startsWith("app/") && /toLocale(Date)?String\(\s*(lang|quote\.lang|"es|"en)[^)]*\{[^}]*(day|month|weekday)/.test(l) || (p.startsWith("app/") && /\.toLocaleDateString\(/.test(l) && !l.includes("en-CA")));
+    expect(bad.length, fix("Una fecha se ve igual en toda la app («6-Nov-26»): usa formatDateCompact de lib/planilla/format. Líneas:", bad)).toBeLessThanOrEqual(BASELINE);
+  });
+
+  it("los textos no usan «(s)» para el plural: van dos textos, uno para 1 y otro para varios", () => {
+    const BASELINE = 4;
+    const text = readFileSync(join(SRC, "lib/i18n.ts"), "utf8").split("\n");
+    const bad = text.map((l, i) => (/es: "[^"]*\w\((s|es)\)/.test(l) ? `lib/i18n.ts:${i + 1}` : null)).filter(Boolean) as string[];
+    expect(bad.length, fix("Pon dos textos (x_1 y x_n) en lib/i18n.ts. Líneas:", bad)).toBeLessThanOrEqual(BASELINE);
+  });
+
+  it("lo atrasado se dice siempre igual: «Atrasado · n días» (no «Vencido», «Vencida» ni «n días tarde»)", () => {
+    const BASELINE = 10;
+    const text = readFileSync(join(SRC, "lib/i18n.ts"), "utf8").split("\n");
+    const bad = text.map((l, i) => (/es: "[^"]*(\b[Vv]encid[oa]s?\b|d[ií]as? tarde)/.test(l) ? `lib/i18n.ts:${i + 1}` : null)).filter(Boolean) as string[];
+    expect(bad.length, fix("Usa «Atrasado · n días» (OverdueBadge). Líneas:", bad)).toBeLessThanOrEqual(BASELINE);
+  });
 });
