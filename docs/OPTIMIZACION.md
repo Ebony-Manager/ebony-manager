@@ -134,7 +134,8 @@ Todo lo que haga la app más barata, más rápida o más estable:
 
 ### 7 dic 2026 (revisión del lunes; cubre jue 3 22:37 → lun 7 22:37 UTC)
 - **Hueco en los registros de Supabase:** 0 entradas de cualquier tipo del vie 4 00:00 al dom 6 ~23:00 UTC (proyecto `ACTIVE_HEALTHY`,
-  sin alertas de salud; la app sí se usó: Vercel registró errores el vie 4). Es del sistema de registros de Supabase, no de la app.
+  sin alertas de salud; la app sí se usó: Vercel registró errores el vie 4). **Corregido el 11 dic:** no fue una falla de
+  Supabase sino que los registros ya solo duran ~1 día (ver 10 dic).
   No hay cifras de esos días.
 - Lun 7 (hasta 22:37): 8,149 consultas · fotos 383 (70 % HIT) · `profiles` 1,065 · `projects` 291 · Taller 35 rearmados ·
   `save_quote` 0 (nadie cotizó) · `/auth/v1/user` 2 · sin 5xx · 161 de sesiones de trabajo. Normal.
@@ -161,3 +162,7 @@ Todo lo que haga la app más barata, más rápida o más estable:
   pero los siguientes salieron bien y lo incluyen; producción en `eae8d2c`. Sin fallos de correo ni de push.
 - Arreglos anteriores (Taller por huella, nota de Drive, correos en lote y reintento 429) siguen en el código.
 - Nota técnica: `query_logs` ya no acepta `\\.` en las expresiones; usar `[.]`.
+- **11 dic, comprobado:** los registros duran ~24 h. Hoy ya no aparecen ni el lun 7 (medido el 7: 8,149) ni el mié 2 (medido el 3).
+  Hasta el 3 dic sí se podía leer 7 días atrás (ej. el 24 nov se leyó el 17 nov), así que la retención bajó entre el 3 y el 7 dic.
+  Carlos prefiere no pagar Pro. Propuesta: guardar cada día las cifras del día (revisión diaria corta y silenciosa) y mandarle el
+  reporte solo lunes y jueves, como hasta ahora. Pendiente de su sí.
