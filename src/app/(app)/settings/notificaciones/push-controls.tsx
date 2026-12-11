@@ -18,11 +18,11 @@ function applicationServerKey(value: string) {
   return Uint8Array.from([...raw].map((char) => char.charCodeAt(0)));
 }
 
-function isIos() {
+export function isIos() {
   return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
 }
 
-function isStandalone() {
+export function isStandalone() {
   return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 
@@ -30,7 +30,7 @@ function isStandalone() {
  * Se suscribe a los avisos. Si el navegador falla (registro viejo o dañado del sitio), borra el registro, lo vuelve
  * a crear y prueba una vez más.
  */
-async function subscribeWithRetry(publicKey: string): Promise<PushSubscription> {
+export async function subscribeWithRetry(publicKey: string): Promise<PushSubscription> {
   const options = { userVisibleOnly: true, applicationServerKey: applicationServerKey(publicKey) };
   let registration = await navigator.serviceWorker.register("/sw.js");
   try {

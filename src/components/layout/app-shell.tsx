@@ -9,6 +9,7 @@ import { MobileMoreSheet } from "@/components/layout/mobile-more-sheet";
 import { PullToRefresh } from "@/components/layout/pull-to-refresh";
 import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { InstallBanner } from "@/components/layout/install-banner";
+import { PushNudge } from "@/components/layout/push-nudge";
 import { RouteTitle } from "@/components/shared/page-title";
 import { syncPushSubscription } from "@/lib/notifications/push-sync";
 
@@ -43,6 +44,7 @@ export function AppShell({ children, pending }: { children: React.ReactNode; pen
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden print:block print:overflow-visible">
         <MobileStatusShield />
         <InstallBanner />
+        <PushNudge />
         <PullToRefresh className="flex-1 overflow-y-auto pb-[var(--app-bottom)] print:overflow-visible print:pb-0">
           <MobileSectionTabs pending={pending} />
           <NoticesProvider count={pending.notices}>{children}</NoticesProvider>

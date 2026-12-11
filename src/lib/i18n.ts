@@ -4389,6 +4389,21 @@ export const strings = {
       en: "The browser couldn't turn on notifications. Try: 1) in Brave, enable “Use Google services for push messaging”; 2) clear the site data (padlock next to the address → Site settings → Clear data) and try again; 3) if you're on a VPN or office network, try another network.",
     },
     push_enabled: { es: "Notificaciones activadas", en: "Notifications enabled" },
+    nudge_title: { es: "Activa las notificaciones", en: "Turn on notifications" },
+    nudge_body: {
+      es: "Así te llegan al celular, al momento, las órdenes por revisar, los problemas de entrega, lo que se te asigna y demás avisos.",
+      en: "So orders to review, delivery issues, assignments and other alerts reach your phone right away.",
+    },
+    nudge_blocked_ios: {
+      es: "Las bloqueaste en este iPhone. Para permitirlas: Ajustes → Notificaciones → Ebony Manager → Permitir notificaciones.",
+      en: "You blocked them on this iPhone. To allow them: Settings → Notifications → Ebony Manager → Allow Notifications.",
+    },
+    nudge_blocked_android: {
+      es: "Las bloqueaste en este teléfono. Para permitirlas: mantén presionado el ícono de Ebony Manager → Información de la app → Notificaciones → Permitir.",
+      en: "You blocked them on this phone. To allow them: long-press the Ebony Manager icon → App info → Notifications → Allow.",
+    },
+    nudge_enable: { es: "Activar", en: "Turn on" },
+    nudge_later: { es: "Ahora no", en: "Not now" },
     push_disabled: { es: "Notificaciones desactivadas", en: "Notifications disabled" },
     push_test: { es: "Enviar prueba", en: "Send test" },
     push_test_sent: { es: "Prueba enviada a tus dispositivos: debe llegarte en unos segundos", en: "Test sent to your devices: it should arrive in a few seconds" },
