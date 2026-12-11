@@ -24,7 +24,7 @@ import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { createToolAction, setToolPhotoAction, updateToolAction } from "../actions";
 import { ItemThumb, QtyInput, useTa } from "../shared";
-import { ToolStatusBadge, holderName, useDueText } from "./common";
+import { ToolDue, ToolStatusBadge, holderName } from "./common";
 
 type EditableStatus = Exclude<ToolStatus, "prestada">;
 const EDITABLE_STATUSES: EditableStatus[] = ["disponible", "reparacion", "danada", "perdida"];
@@ -57,7 +57,6 @@ export function ToolDialog({
   onLend: (toolId: string) => void;
 }) {
   const { ta, lang } = useTa();
-  const dueText = useDueText();
   const today = todayInPanama();
   const current = tool && tool !== "new" ? tool : null;
   const readOnly = !canEdit;
@@ -302,10 +301,10 @@ export function ToolDialog({
           {current && (lent && openLoan ? (
             <FormSection quiet icon={HandHelping} title={ta("tool_now")}>
               <p className="text-sm font-medium">{ta("tool_with", { p: holderName(openLoan, people) })}</p>
-              <p className="text-xs text-muted-foreground">
-                {[openLoan.projectId ? projects.get(openLoan.projectId) : null, `${formatDateCompact(lang, openLoan.lentOn)} → ${dueText(openLoan.dueOn, today)}`]
-                  .filter(Boolean)
-                  .join(" · ")}
+              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+                {openLoan.projectId && projects.get(openLoan.projectId) && <span>{projects.get(openLoan.projectId)} ·</span>}
+                <span>{formatDateCompact(lang, openLoan.lentOn)} →</span>
+                <ToolDue dueOn={openLoan.dueOn} />
               </p>
               <Button type="button" size="sm" variant="outline" className="self-start" onClick={() => onReturn(openLoan)}>
                 <Undo2 className="size-3.5" />

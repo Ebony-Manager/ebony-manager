@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { KpiCard } from "@/components/shared/kpi-card";
 import { RowMenu } from "@/components/shared/row-menu";
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
+import { DueDate, OverdueBadge } from "@/components/shared/due-date";
 import { ListToolbar, SearchInput } from "@/components/shared/search-input";
 import { ADD_BUTTON_CLASS, AddLabel, EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
@@ -437,16 +438,17 @@ function OppCard({
         <span className={cn("text-sm tabular-nums", amount == null ? "text-muted-foreground" : "font-medium text-foreground")}>
           {amount == null ? tv("no_amount") : formatMoney(amount)}
         </span>
-        {alert && <Badge variant={alert === "vencida" ? "destructive" : "warning"}>{tv(`alert_${alert}`)}</Badge>}
+        {alert && <OpportunityAlert alert={alert} dueOn={o.dueOn} />}
         {o.stage === "perdida" && o.lostReason && <Badge variant="outline">{tv(`lost_${o.lostReason}`)}</Badge>}
       </div>
       <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
         {!closed && <span>{tv("days_in_stage", { n: daysSince(o.stageChangedAt, today) })}</span>}
         {closed && o.closedOn && <span>{formatDateCompact(lang, o.closedOn)}</span>}
-        {!closed && o.dueOn && o.stage !== "enviada" && (
-          <span className="flex items-center gap-0.5">
-            <CalendarClock className="size-3" />
-            {tv("due_short", { d: formatDateCompact(lang, o.dueOn) })}
+        {/* La entrega comprometida con la pieza común de fecha límite (Carlos, 11 dic); atrasada, ya lo dice la cápsula de arriba. */}
+        {!closed && o.dueOn && o.stage !== "enviada" && alert !== "vencida" && (
+          <span className="flex items-center gap-1">
+            {tv("due_label")}
+            <DueDate dueDate={o.dueOn} gender="f" />
           </span>
         )}
         {o.stage === "enviada" && o.nextFollowUp && (
@@ -514,7 +516,7 @@ function OppList({
                 <span className="flex flex-wrap items-center gap-1.5">
                   <span className="font-semibold text-foreground">{opportunityTitle(o, clients)}</span>
                   <StageBadge stage={o.stage} />
-                  {alert && <Badge variant={alert === "vencida" ? "destructive" : "warning"}>{tv(`alert_${alert}`)}</Badge>}
+                  {alert && <OpportunityAlert alert={alert} dueOn={o.dueOn} />}
                 </span>
                 {opportunitySubtitle(o, clients) && <span className="text-xs text-muted-foreground">{opportunitySubtitle(o, clients)}</span>}
                 <span className="text-xs text-muted-foreground">
@@ -549,7 +551,7 @@ function OppList({
                   <td className="px-3 py-2.5">
                     <span className="flex flex-wrap items-center gap-1">
                       <StageBadge stage={o.stage} />
-                      {alert && <Badge variant={alert === "vencida" ? "destructive" : "warning"}>{tv(`alert_${alert}`)}</Badge>}
+                      {alert && <OpportunityAlert alert={alert} dueOn={o.dueOn} />}
                       {o.stage === "perdida" && o.lostReason && <span className="text-xs text-muted-foreground">{tv(`lost_${o.lostReason}`)}</span>}
                     </span>
                   </td>
@@ -566,4 +568,11 @@ function OppList({
       </div>
     </>
   );
+}
+
+/** El aviso de la oportunidad: la entrega atrasada con sus días (pieza común) o «Dar seguimiento». */
+function OpportunityAlert({ alert, dueOn }: { alert: "vencida" | "seguimiento"; dueOn: string | null }) {
+  const { tv } = useTv();
+  if (alert === "vencida" && dueOn) return <OverdueBadge dueDate={dueOn} gender="f" label={tv("alert_vencida")} />;
+  return <Badge variant="warning">{tv(`alert_${alert}`)}</Badge>;
 }

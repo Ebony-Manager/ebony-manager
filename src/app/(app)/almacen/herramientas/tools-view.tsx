@@ -14,7 +14,7 @@ import { formatDateCompact } from "@/lib/planilla/format";
 import { matchesSearch, normalizeSearchText } from "@/lib/search";
 import { compareTools, matchesToolFilter, openLoans, shownStatus, toolName, type ToolFilter } from "@/lib/almacen/tools";
 import { EmptyBox, ItemThumb, PageHeader, SearchBox, useTa } from "../shared";
-import { ToolHolder, ToolStatusBadge, holderName, useDueText, type Project } from "./common";
+import { ToolDue, ToolHolder, ToolStatusBadge, holderName, type Project } from "./common";
 import { ICON } from "@/lib/ui/concepts";
 import { STATUS, TONE_TEXT, type StatusKey } from "@/lib/ui/status";
 
@@ -53,7 +53,6 @@ export function ToolsView({
   canChangeStatus: boolean;
 }) {
   const { ta, lang } = useTa();
-  const dueText = useDueText();
   const today = todayInPanama();
   const [query, setQuery] = React.useState("");
   const [category, setCategory] = React.useState("all");
@@ -204,8 +203,9 @@ export function ToolsView({
                   {r.loan && (
                     <span className="flex flex-col gap-1 border-t border-border pt-2.5 text-sm">
                       <ToolHolder loan={r.loan} people={personById} projectName={loanProject(r.loan)} />
-                      <span className={`text-xs ${r.status === "vencida" ? "font-medium text-destructive" : "text-muted-foreground"}`}>
-                        {formatDateCompact(lang, r.loan.lentOn)} → {dueText(r.loan.dueOn, today)}
+                      <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+                        {formatDateCompact(lang, r.loan.lentOn)} →
+                        <ToolDue dueOn={r.loan.dueOn} />
                       </span>
                     </span>
                   )}
@@ -251,9 +251,7 @@ export function ToolsView({
                       {r.loan ? <ToolHolder loan={r.loan} people={personById} projectName={loanProject(r.loan)} /> : <span className="text-muted-foreground">—</span>}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-muted-foreground">{r.loan ? formatDateCompact(lang, r.loan.lentOn) : "—"}</td>
-                    <td className={`whitespace-nowrap px-3 py-2.5 ${r.status === "vencida" ? "font-medium text-destructive" : "text-muted-foreground"}`}>
-                      {r.loan ? dueText(r.loan.dueOn, today) : "—"}
-                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-xs text-muted-foreground">{r.loan ? <ToolDue dueOn={r.loan.dueOn} /> : "—"}</td>
                     <td className="px-3.5 py-2 text-right">{rowAction(r)}</td>
                   </tr>
                 ))}

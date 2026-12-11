@@ -31,3 +31,11 @@ quedaron marcados `ui-allow` con su motivo.
 
 ## Fuera de las pruebas (se revisa a ojo en cada barrido)
 Persona, dinero, documento, historial y botón de agregar: no tienen prueba automática todavía.
+
+## Tanda 1 hecha (11 dic): grupos 1 y 2 en cero
+Pieza común `components/shared/due-date.tsx` (`DueDate`, `OverdueBadge`, con concordancia y verbo). Cambió: Entregas al
+taller de la orden, Recepción, Herramientas (préstamo y ficha: «Se devuelve hoy», «Atrasada · n días»; estado y filtro
+«Atrasada(s)»), Salidas → pendientes de devolver, Ventas («Entrega atrasada · n días»; la fecha de entrega con «en n
+días»), Programación de inspecciones («Atrasado(s)»: son detalles, masculino), Settings («herramientas atrasadas»).
+Taller usa la misma pieza por dentro (se ve igual). La ficha del trabajo de Taller deja la fecha siempre a la vista
+(aprobado el 3 dic, marcado `ui-allow`).

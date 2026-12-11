@@ -195,6 +195,7 @@ export function WorkOrderDetail({
                   "—"
                 ) : order.status === "por_hacer" || order.status === "en_proceso" ? (
                   <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                    {/* ui-allow: la ficha deja la fecha siempre a la vista junto a su cápsula (Carlos, 3 dic) */}
                     {formatDateCompact(lang, order.dueDate)}
                     {late ? (
                       <OverdueBadge dueDate={order.dueDate} tt={tt} />

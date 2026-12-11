@@ -116,10 +116,10 @@ describe("consistencia de la interfaz", () => {
   // ── Conceptos (UI-RULES §«Cada concepto, una pieza», 11 dic). Cada prueba guarda la deuda de hoy como tope:
   //    lo que ya está se arregla por tandas con Carlos; lo nuevo no puede sumar casos.
 
-  it("una fecha límite (para cuándo, entrega, devolución) se muestra con DueLabel / OverdueBadge, no como texto", () => {
-    const BASELINE = 4;
-    const bad = find((l, p) => p !== "app/(app)/taller/shared.tsx" && /formatDateCompact\([^)]*\b(dueDate|dueOn|deliveryDate|returnBy|deadline)\b/.test(l));
-    expect(bad.length, fix("Fecha límite: usa <DueLabel> («11-Dic-26 · en 3 días», «Se entrega hoy») y <OverdueBadge> («Atrasado · n días»). Líneas:", bad)).toBeLessThanOrEqual(BASELINE);
+  it("una fecha límite (para cuándo, entrega, devolución) se muestra con DueDate / OverdueBadge (components/shared/due-date), no como texto", () => {
+    const BASELINE = 0;
+    const bad = find((l, p) => p !== "components/shared/due-date.tsx" && /formatDateCompact\([^)]*\b(dueDate|dueOn|deliveryDate|returnBy|deadline)\b/.test(l));
+    expect(bad.length, fix("Fecha límite: usa <DueDate> / <OverdueBadge> de @/components/shared/due-date («11-Dic-26 · en 3 días», «Se entrega hoy», «Atrasada · 2 días», con gender y verb). Líneas:", bad)).toBeLessThanOrEqual(BASELINE);
   });
 
   it("quitar algo de un formulario (una fila, una selección) es una X, no la palabra «Quitar»", () => {
@@ -152,8 +152,8 @@ describe("consistencia de la interfaz", () => {
     expect(bad.length, fix("Pon dos textos (x_1 y x_n) en lib/i18n.ts. Líneas:", bad)).toBeLessThanOrEqual(BASELINE);
   });
 
-  it("lo atrasado se dice siempre igual: «Atrasado · n días» (no «Vencido», «Vencida» ni «n días tarde»)", () => {
-    const BASELINE = 10;
+  it("lo atrasado se dice siempre igual: «Atrasado / Atrasada · n días», con concordancia (no «Vencido», «Vencida» ni «n días tarde»)", () => {
+    const BASELINE = 0;
     const text = readFileSync(join(SRC, "lib/i18n.ts"), "utf8").split("\n");
     const bad = text.map((l, i) => (/es: "[^"]*(\b[Vv]encid[oa]s?\b|d[ií]as? tarde)/.test(l) ? `lib/i18n.ts:${i + 1}` : null)).filter(Boolean) as string[];
     expect(bad.length, fix("Usa «Atrasado · n días» (OverdueBadge). Líneas:", bad)).toBeLessThanOrEqual(BASELINE);

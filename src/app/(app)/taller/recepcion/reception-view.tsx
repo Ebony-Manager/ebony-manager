@@ -23,7 +23,7 @@ import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import type { IssueKind, ReceptionDelivery, ReceptionOrder, Retales } from "@/types/recepcion";
 import { TallerTabs, type TallerTab } from "../taller-tabs";
-import { DueLabel, OverdueBadge, daysUntil, useTt } from "../shared";
+import { DueDate } from "@/components/shared/due-date";
 import { addIssueAction, receiveAction, reopenIssueAction, resolveIssueAction } from "./actions";
 import { DeliveryStateBadge, IssueCard, PhotoPicker, PhotoStrip, useRt, type PickedPhoto, type Rt } from "./reception-shared";
 
@@ -203,7 +203,6 @@ export function ReceptionSummary({ delivery, rt }: { delivery: ReceptionDelivery
 
 function DeliveryCard({ delivery, rt }: { delivery: ReceptionDelivery; rt: Rt }) {
   const { lang } = useRt();
-  const { tt } = useTt();
   const supply = useSupplyLabel();
   const [receiving, setReceiving] = React.useState(false);
   const [addingIssue, setAddingIssue] = React.useState(false);
@@ -243,7 +242,7 @@ function DeliveryCard({ delivery, rt }: { delivery: ReceptionDelivery; rt: Rt })
           </p>
           {!delivery.reception && delivery.deliveryDate && (
             <div className="mt-1.5 flex text-xs text-muted-foreground">
-              {daysUntil(delivery.deliveryDate) < 0 ? <OverdueBadge dueDate={delivery.deliveryDate} tt={tt} /> : <DueLabel dueDate={delivery.deliveryDate} tt={tt} />}
+              <DueDate dueDate={delivery.deliveryDate} gender="f" />
             </div>
           )}
         </div>

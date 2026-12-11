@@ -1,15 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { CalendarDays, CircleCheck, Paperclip } from "lucide-react";
+import { CircleCheck, Paperclip } from "lucide-react";
 
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
-import { formatDateCompact } from "@/lib/planilla/format";
 import { shrinkImage } from "@/lib/ui/shrink-image";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
-import { daysSince } from "@/lib/ventas/opportunities";
 import { THUMB_WIDTH, photoUrl } from "@/lib/photo-url";
+import { DueDate, OverdueBadge as SharedOverdueBadge, daysUntil } from "@/components/shared/due-date";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ColorSwatch } from "@/components/shared/color-swatch";
 import { BOARD_CARD_DONE, boardCardAccent } from "@/components/shared/board-column";
@@ -67,30 +66,17 @@ export function WorkKindChip({ kind, tt }: { kind: WorkOrderKind; tt: Tt }) {
   );
 }
 
-/** Días que faltan para la fecha de entrega (0 = hoy). */
-export const daysUntil = (dueDate: string) => Math.round((Date.parse(`${dueDate.slice(0, 10)}T00:00:00Z`) - Date.parse(`${todayInPanama()}T00:00:00Z`)) / 86_400_000);
+/** Días que faltan (0 = hoy). La pieza de la fecha límite es común: components/shared/due-date.tsx. */
+export { daysUntil };
 
-/**
- * Cuándo hay que entregarlo, a simple vista (tarjeta y ficha), para lo que todavía está por hacer o en proceso:
- * hoy o mañana, una etiqueta amarilla; más adelante, la fecha y «en n días». Atrasado lo dice `OverdueBadge`.
- */
-export function DueLabel({ dueDate, tt }: { dueDate: string; tt: Tt }) {
-  const { lang } = useLang();
-  const n = daysUntil(dueDate);
-  if (n <= 1) return <StatusBadge status="work_vence_pronto">{n <= 0 ? tt("due_today") : tt("due_tomorrow")}</StatusBadge>;
-  return (
-    <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-      <CalendarDays className="size-3.5" />
-      {formatDateCompact(lang, dueDate)}
-      <span className="font-medium text-foreground">{`· ${tt("due_in_n", { n })}`}</span>
-    </span>
-  );
+/** Para cuándo hay que entregar un trabajo (por hacer o en proceso): la pieza común con su texto de Taller. */
+export function DueLabel({ dueDate }: { dueDate: string; tt?: Tt }) {
+  return <DueDate dueDate={dueDate} verb="entrega" />;
 }
 
-/** «Atrasado · 3 días»: cuántos días hace que debió quedar (tarjeta y ficha). */
-export function OverdueBadge({ dueDate, tt }: { dueDate: string; tt: Tt }) {
-  const n = daysSince(dueDate, todayInPanama());
-  return <StatusBadge status="work_atrasado">{`${tt("overdue")} · ${n === 1 ? tt("days_late_1") : tt("days_late_n", { n })}`}</StatusBadge>;
+/** «Atrasado · 3 días» (un trabajo: masculino). */
+export function OverdueBadge({ dueDate }: { dueDate: string; tt?: Tt }) {
+  return <SharedOverdueBadge dueDate={dueDate} gender="m" />;
 }
 
 // Muestras que se ven en la tarjeta: hasta 6 (una solicitud normal se ve entera; más de eso, «+n más»).
@@ -118,8 +104,6 @@ export function WorkOrderCard({
   showProject?: boolean;
   onOpen: () => void;
 }) {
-  const { lang } = useLang();
-  const late = isOverdue(order);
   const isSample = order.kind === "muestra";
   const who = isSample ? painter?.name : person?.name;
   const done = order.samples.filter((x) => x.status === "listo").length;
@@ -183,17 +167,8 @@ export function WorkOrderCard({
           {isSample ? <PainterAvatar painter={painter} /> : <PersonAvatar person={person} />}
           <span className="truncate">{who ?? (isSample ? tt("no_painter") : tt("no_assignee"))}</span>
         </span>
-        {order.dueDate &&
-          (late ? (
-            <OverdueBadge dueDate={order.dueDate} tt={tt} />
-          ) : !closed ? (
-            <DueLabel dueDate={order.dueDate} tt={tt} />
-          ) : (
-            <span className="flex shrink-0 items-center gap-1">
-              <CalendarDays className="size-3.5" />
-              {formatDateCompact(lang, order.dueDate)}
-            </span>
-          ))}
+        {/* La pieza común decide: atrasado, hoy/mañana, en n días o (ya cerrado) la fecha sola. */}
+        {order.dueDate && <DueDate dueDate={order.dueDate} done={closed} />}
         {!isSample && order.files.length > 0 && (
           <span
             className="flex shrink-0 items-center gap-1"

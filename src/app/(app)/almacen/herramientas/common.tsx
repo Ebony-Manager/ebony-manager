@@ -1,12 +1,12 @@
 "use client";
 
 import type { InventoryPerson, ToolLoan } from "@/types/almacen";
+import { DueDate } from "@/components/shared/due-date";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ContractorAvatar } from "../../contratistas/contractor-avatar";
 import { THUMB_WIDTH, photoUrl } from "@/lib/photo-url";
 import { ICON } from "@/lib/ui/concepts";
-import { daysBetween, type ToolShownStatus } from "@/lib/almacen/tools";
-import { formatDateCompact } from "@/lib/planilla/format";
+import { type ToolShownStatus } from "@/lib/almacen/tools";
 import { useTa } from "../shared";
 
 export type Project = { id: string; name: string; active: boolean };
@@ -55,12 +55,10 @@ export function holderName(loan: Pick<ToolLoan, "employeeId" | "contractorId">, 
   return people.get(loan.employeeId ?? loan.contractorId ?? "")?.name ?? "—";
 }
 
-/** "28-Oct-26 · hace 3 días" / "vence hoy" / "3 días tarde", para la fecha de devolución. */
-export function useDueText() {
-  const { ta, lang } = useTa();
-  return (dueOn: string, today: string) => {
-    const d = daysBetween(today, dueOn);
-    const rel = d === 0 ? ta("due_today") : d < 0 ? (d === -1 ? ta("day_late") : ta("days_late", { n: -d })) : null;
-    return rel ? `${formatDateCompact(lang, dueOn)} · ${rel}` : formatDateCompact(lang, dueOn);
-  };
+/**
+ * Para cuándo hay que devolverla: la pieza común de la fecha límite («28-Oct-26 · en 2 días», «Se devuelve hoy»,
+ * «Atrasada · 3 días»; una herramienta, femenino). Carlos, 11 dic.
+ */
+export function ToolDue({ dueOn }: { dueOn: string }) {
+  return <DueDate dueDate={dueOn} verb="devuelve" gender="f" />;
 }

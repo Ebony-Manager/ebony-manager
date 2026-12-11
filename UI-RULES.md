@@ -43,8 +43,8 @@ como tope (no puede crecer).
 
 | Concepto | Pieza | Cómo se ve |
 |---|---|---|
-| **Fecha límite** (para cuándo, entrega prometida, devolución) 🛡️ | `DueLabel` y `OverdueBadge` (hoy en `app/(app)/taller/shared.tsx`; pasan a `components/shared` en la primera tanda) | «11-Dic-26 · en 3 días»; hoy o mañana, cápsula amarilla «Se entrega hoy / mañana»; pasada y sin terminar, cápsula roja «Atrasado · n días». Ya terminado: la fecha sola |
-| **Atrasado** (la palabra) 🛡️ | `OverdueBadge` | Siempre «Atrasado · n días», nunca «Vencido», «Vencida» ni «n días tarde» |
+| **Fecha límite** (para cuándo, entrega prometida, devolución) 🛡️ | `<DueDate>` y `<OverdueBadge>` de `components/shared/due-date`, con `gender` (m/f, para la concordancia) y `verb` (entrega/devuelve) | «11-Dic-26 · en 3 días»; hoy o mañana, cápsula amarilla «Se entrega hoy» / «Se devuelve mañana»; pasada y sin terminar, cápsula roja «Atrasado · n días» (un trabajo, un detalle) o «Atrasada · n días» (una entrega, una herramienta). Ya terminado (`done`): la fecha sola |
+| **Atrasado** (la palabra) 🛡️ | `OverdueBadge` | «Atrasado / Atrasada», concordando con lo que es (Carlos, 11 dic); nunca «Vencido», «Vencida» ni «n días tarde» |
 | **Estado** de algo (por hacer, en camino, listo…) 🛡️ | `StatusBadge` con su tono de `lib/ui/status` | Lo que no empezó, en blanco con borde; amarillo = por vencer; rojo = atrasado o problema; verde = listo |
 | **Quitar** una fila o una selección de un formulario 🛡️ | X roja chica con `aria-label` (como «Contacto 1» en Directorio) | Una X a la derecha, nunca la palabra «Quitar» |
 | **Borrar** algo ya guardado | `ConfirmButton` | Dos toques, rojo |

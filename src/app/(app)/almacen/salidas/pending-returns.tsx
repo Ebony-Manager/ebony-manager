@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { Check, Loader2 } from "lucide-react";
 
 import type { PendingReturn } from "@/types/almacen";
+import { OverdueBadge } from "@/components/shared/due-date";
 import { Button } from "@/components/ui/button";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { formatDateCompact } from "@/lib/planilla/format";
@@ -59,14 +60,10 @@ export function PendingReturnsList({ items, onReturned }: { items: PendingReturn
               <ItemThumb path={p.photoPath} size={32} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{p.name}</span>
-                <span className={`block text-xs ${p.overdue ? "text-destructive" : "text-muted-foreground"}`}>
-                  {[
-                    p.kind === "envase" ? `${ta("pending_container")} · ${qtyWithUnit(p.qty, p.unit, lang)}` : ta("pending_tool"),
-                    `${ta("col_since").toLowerCase()} ${formatDateCompact(lang, p.since)}`,
-                    p.overdue && late > 0 ? (late === 1 ? ta("day_late") : ta("days_late", { n: late })) : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+                  {[p.kind === "envase" ? `${ta("pending_container")} · ${qtyWithUnit(p.qty, p.unit, lang)}` : ta("pending_tool"), `${ta("col_since").toLowerCase()} ${formatDateCompact(lang, p.since)}`].join(" · ")}
+                  {/* Atrasado como en toda la app («Atrasada · 3 días»; un envase, masculino). */}
+                  {p.overdue && p.dueOn && late > 0 && <OverdueBadge dueDate={p.dueOn} gender={p.kind === "envase" ? "m" : "f"} />}
                 </span>
               </span>
               <Button type="button" size="sm" variant="outline" className="h-7 shrink-0 px-2 text-xs" disabled={busy === p.id} onClick={() => void giveBack(p)}>

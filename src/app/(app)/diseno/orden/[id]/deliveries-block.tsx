@@ -7,6 +7,7 @@ import { Send, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormSection } from "@/components/shared/form-section";
 import { formatDateCompact } from "@/lib/planilla/format";
+import { DueDate } from "@/components/shared/due-date";
 import type { ReceptionDelivery } from "@/types/recepcion";
 import { claimIssueAction } from "@/app/(app)/taller/recepcion/actions";
 import { DeliveryStateBadge, IssueCard, useRt } from "@/app/(app)/taller/recepcion/reception-shared";
@@ -38,8 +39,16 @@ export function DeliveriesBlock({ deliveries }: { deliveries: ReceptionDelivery[
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-foreground">{d.supplierName}</p>
                 <p className="text-sm text-muted-foreground">
-                  {supply(d)} · {d.deliveryDate ? rt("promised", { date: formatDateCompact(lang, d.deliveryDate) }) : rt("no_date")}
+                  {supply(d)}
+                  {/* ui-allow: ya recibida o sin fecha: la fecha prometida tal cual */}
+                  {(d.reception || !d.deliveryDate) && <span className="whitespace-nowrap">{` · ${d.deliveryDate ? rt("promised", { date: formatDateCompact(lang, d.deliveryDate) }) : rt("no_date")}`}</span>}
                 </p>
+                {/* Por recibir: la misma pieza de la fecha límite que Recepción y Taller (Carlos, 11 dic). */}
+                {!d.reception && d.deliveryDate && (
+                  <div className="mt-1.5 flex text-xs text-muted-foreground">
+                    <DueDate dueDate={d.deliveryDate} gender="f" />
+                  </div>
+                )}
               </div>
               <DeliveryStateBadge delivery={d} rt={rt} />
             </div>
