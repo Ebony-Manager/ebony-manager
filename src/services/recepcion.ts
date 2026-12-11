@@ -122,11 +122,14 @@ export async function getReceptionOrders(): Promise<ReceptionOrder[]> {
   const list = (orders ?? []) as unknown as { id: string; code: string; status: "pedida" | "recibida"; status_since: string; created_by: string | null; projects: { name: string } | null }[];
   if (!list.length) return [];
   const ids = list.map((o) => o.id);
-  const [{ data: sups, error: e1 }, { data: files, error: e2 }, state, names] = await Promise.all([
+  const [{ data: sups, error: e1 }, { data: files, error: e2 }, state, names, { data: offcuts }, { data: colorRows }] = await Promise.all([
     db.from("production_order_suppliers").select("id, order_id, supplier_id, supplies, supplies_note, delivery_date, created_at, suppliers(name)").in("order_id", ids).order("created_at"),
     db.from("production_order_files").select("drive_file_id, order_id, kind, name, mime_type, created_at").in("order_id", ids).in("kind", [...DOC_KINDS]).order("created_at"),
     getReceptionState(ids),
     namesOf(list.map((o) => o.created_by)),
+    db.from("inventory_offcuts").select("supplier_row_id, material, thickness_mm, length_mm, width_mm, qty").in("order_id", ids).order("created_at"),
+    // Colores de los ítems de cada orden: sugerencias de material al anotar un retal.
+    db.from("production_order_items").select("order_id, color, project_items(project_item_colors(name))").in("order_id", ids),
   ]);
   if (e1 || e2) throw new Error((e1 ?? e2)!.message);
   type S = { id: string; order_id: string; supplies: string; supplies_note: string | null; delivery_date: string | null; suppliers: { name: string } | null };
@@ -151,7 +154,19 @@ export async function getReceptionOrders(): Promise<ReceptionOrder[]> {
         deliveryDate: s.delivery_date,
         reception: state.receptions.get(s.id) ?? null,
         issues: state.issues.filter((i) => i.supplierRowId === s.id),
+        offcuts: (offcuts ?? [])
+          .filter((x) => x.supplier_row_id === s.id)
+          .map((x) => ({ material: x.material, thicknessMm: x.thickness_mm == null ? null : Number(x.thickness_mm), lengthMm: Number(x.length_mm), widthMm: Number(x.width_mm), qty: x.qty })),
       })),
+    materials: [
+      ...new Set(
+        ((colorRows ?? []) as unknown as { order_id: string; color: string | null; project_items: { project_item_colors: { name: string }[] | null } | null }[])
+          .filter((r) => r.order_id === o.id)
+          .flatMap((r) => [...(r.project_items?.project_item_colors ?? []).map((c) => c.name), ...(r.color ? [r.color] : [])])
+          .map((n) => n.trim())
+          .filter(Boolean),
+      ),
+    ].sort(),
   }));
 }
 
@@ -209,6 +224,23 @@ export async function saveReception(supplierRowId: string, orderId: string, inpu
     { onConflict: "supplier_row_id" },
   );
   if (error) throw new Error(error.message);
+  if (input.offcuts.length) {
+    const name = (await namesOf([userId])).get(userId) ?? null;
+    const { error: e2 } = await db.from("inventory_offcuts").insert(
+      input.offcuts.map((o) => ({
+        material: o.material.trim(),
+        thickness_mm: o.thicknessMm,
+        length_mm: o.lengthMm,
+        width_mm: o.widthMm,
+        qty: o.qty,
+        order_id: orderId,
+        supplier_row_id: supplierRowId,
+        created_by: userId,
+        created_by_name: name,
+      })),
+    );
+    if (e2) throw new Error(e2.message);
+  }
 }
 
 export async function addIssues(supplierRowId: string, orderId: string, issues: IssueInput[], userId: string): Promise<void> {

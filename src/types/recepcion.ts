@@ -1,4 +1,5 @@
 import type { SupplyKind } from "@/types/produccion";
+import type { OffcutInput } from "@/types/retales";
 
 /**
  * Recepción de la producción de los proveedores (Taller → Recepción). Ver la migración
@@ -47,6 +48,8 @@ export interface Reception {
 
 /** Un proveedor de la orden, como lo ve quien recibe. */
 export interface ReceptionDelivery {
+  /** Retales anotados al recibir de este proveedor. */
+  offcuts: OffcutInput[];
   supplierRowId: string;
   supplierName: string;
   supplies: SupplyKind;
@@ -72,6 +75,8 @@ export interface ReceptionOrder {
   statusSince: string;
   docs: ReceptionDoc[];
   deliveries: ReceptionDelivery[];
+  /** Colores / materiales de los ítems de la orden: sugerencias al anotar un retal. */
+  materials: string[];
 }
 
 export interface IssueInput {
@@ -87,6 +92,8 @@ export interface ReceptionInput {
   photos: ReceptionPhoto[];
   /** Problemas nuevos (si no llegó completo). */
   issues: IssueInput[];
+  /** Retales nuevos que trajo (si trajo). */
+  offcuts: OffcutInput[];
 }
 
 /** Estado de una entrega para la etiqueta: por recibir, recibida completa o con problemas abiertos. */

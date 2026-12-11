@@ -38,6 +38,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         deliveryDate: s.deliveryDate,
         reception: state.receptions.get(s.id) ?? null,
         issues: state.issues.filter((i) => i.supplierRowId === s.id),
+        offcuts: [],
       }));
   }
   const taken = new Set(orders.flatMap((o) => o.itemIds));

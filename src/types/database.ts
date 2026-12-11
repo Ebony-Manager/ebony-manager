@@ -3838,6 +3838,15 @@ export type Database = {
         Update: { id?: string; box_id?: string; kind?: string; amount_cents?: number; category?: string | null; description?: string | null; project_id?: string | null; photos?: Json; spent_on?: string; counted_cents?: number | null; replenishment_id?: string | null; created_by?: string | null; created_by_name?: string | null; created_at?: string }
         Relationships: [{ foreignKeyName: "petty_cash_entries_project_id_fkey"; columns: ["project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] }]
       }
+      inventory_offcuts: {
+        Row: { id: string; material: string; thickness_mm: number | null; length_mm: number; width_mm: number; qty: number; notes: string | null; status: string; order_id: string | null; supplier_row_id: string | null; created_by: string | null; created_by_name: string | null; created_at: string; used_project_id: string | null; closed_by: string | null; closed_by_name: string | null; closed_at: string | null; closed_note: string | null }
+        Insert: { id?: string; material: string; thickness_mm?: number | null; length_mm: number; width_mm: number; qty?: number; notes?: string | null; status?: string; order_id?: string | null; supplier_row_id?: string | null; created_by?: string | null; created_by_name?: string | null; created_at?: string; used_project_id?: string | null; closed_by?: string | null; closed_by_name?: string | null; closed_at?: string | null; closed_note?: string | null }
+        Update: { id?: string; material?: string; thickness_mm?: number | null; length_mm?: number; width_mm?: number; qty?: number; notes?: string | null; status?: string; order_id?: string | null; supplier_row_id?: string | null; created_by?: string | null; created_by_name?: string | null; created_at?: string; used_project_id?: string | null; closed_by?: string | null; closed_by_name?: string | null; closed_at?: string | null; closed_note?: string | null }
+        Relationships: [
+          { foreignKeyName: "inventory_offcuts_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "production_orders"; referencedColumns: ["id"] },
+          { foreignKeyName: "inventory_offcuts_used_project_id_fkey"; columns: ["used_project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] },
+        ]
+      }
       production_receptions: {
         Row: { id: string; order_id: string; supplier_row_id: string; complete: boolean; retales: string; note: string | null; photos: Json; received_by: string | null; received_at: string }
         Insert: { id?: string; order_id: string; supplier_row_id: string; complete: boolean; retales: string; note?: string | null; photos?: Json; received_by?: string | null; received_at?: string }

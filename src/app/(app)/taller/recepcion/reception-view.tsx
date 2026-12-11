@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { CircleCheck, FileText, Images, PackageCheck, Plus, RotateCcw, TriangleAlert, Truck, X } from "lucide-react";
+import { CircleCheck, FileText, Images, PackageCheck, Plus, RotateCcw, TriangleAlert, Truck, X, Ruler } from "lucide-react";
 
 import { strings, t } from "@/lib/i18n";
 import { formatDateCompact } from "@/lib/planilla/format";
@@ -22,6 +22,7 @@ import { DriveFileLink } from "@/components/shared/drive-file-link";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import type { IssueKind, ReceptionDelivery, ReceptionOrder, Retales } from "@/types/recepcion";
+import { offcutSize } from "@/types/retales";
 import { TallerTabs, type TallerTab } from "../taller-tabs";
 import { DueDate } from "@/components/shared/due-date";
 import { addIssueAction, receiveAction, reopenIssueAction, resolveIssueAction } from "./actions";
@@ -147,7 +148,7 @@ function OrderCard({ order, rt }: { order: ReceptionOrder; rt: Rt }) {
         ) : (
           <div className="flex flex-col gap-3">
             {order.deliveries.map((d) => (
-              <DeliveryCard key={d.supplierRowId} delivery={d} rt={rt} />
+              <DeliveryCard key={d.supplierRowId} delivery={d} materials={order.materials} rt={rt} />
             ))}
           </div>
         )}
@@ -196,12 +197,17 @@ export function ReceptionSummary({ delivery, rt }: { delivery: ReceptionDelivery
         <span>{rt(`retales_${r.retales}`)}</span>
       </p>
       {r.note && <p className="text-sm text-foreground">{r.note}</p>}
+      {delivery.offcuts.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {rt("sec_offcuts")}: {delivery.offcuts.map((o) => `${o.qty} × ${o.material} ${offcutSize(o)}`).join(" · ")}
+        </p>
+      )}
       <PhotoStrip photos={r.photos} />
     </div>
   );
 }
 
-function DeliveryCard({ delivery, rt }: { delivery: ReceptionDelivery; rt: Rt }) {
+function DeliveryCard({ delivery, materials, rt }: { delivery: ReceptionDelivery; materials: string[]; rt: Rt }) {
   const { lang } = useRt();
   const supply = useSupplyLabel();
   const [receiving, setReceiving] = React.useState(false);
@@ -294,7 +300,7 @@ function DeliveryCard({ delivery, rt }: { delivery: ReceptionDelivery; rt: Rt })
           </Button>
         </div>
       )}
-      {receiving && <ReceiveDialog delivery={delivery} rt={rt} onClose={() => setReceiving(false)} />}
+      {receiving && <ReceiveDialog delivery={delivery} materials={materials} rt={rt} onClose={() => setReceiving(false)} />}
       {addingIssue && <IssueDialog delivery={delivery} rt={rt} onClose={() => setAddingIssue(false)} />}
     </div>
   );
@@ -349,7 +355,64 @@ function IssueFields({
 
 const plainPhotos = (p: PickedPhoto[]) => p.map(({ id, name, mimeType }) => ({ id, name, mimeType }));
 
-function ReceiveDialog({ delivery, rt, onClose }: { delivery: ReceptionDelivery; rt: Rt; onClose: () => void }) {
+interface OffcutDraft {
+  key: number;
+  material: string;
+  thickness: string;
+  length: string;
+  width: string;
+  qty: string;
+}
+const newOffcut = (key: number): OffcutDraft => ({ key, material: "", thickness: "", length: "", width: "", qty: "1" });
+const num = (v: string) => Number(v.replace(",", "."));
+
+/** Un retal: material o color (con sugerencias de los colores de la orden), espesor, largo × ancho en mm y cuántos. */
+function OffcutFields({
+  draft,
+  listId,
+  error,
+  rt,
+  onChange,
+  onRemove,
+}: {
+  draft: OffcutDraft;
+  listId: string;
+  error: (k: string) => string | undefined;
+  rt: Rt;
+  onChange: (next: OffcutDraft) => void;
+  onRemove: () => void;
+}) {
+  const k = draft.key;
+  const set = (patch: Partial<OffcutDraft>) => onChange({ ...draft, ...patch });
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
+      <div className="flex items-start gap-2">
+        <Field label={rt("f_offcut_material")} required error={error(`om_${k}`)} className="flex-1">
+          <Input list={listId} value={draft.material} placeholder={rt("offcut_material_ph")} onChange={(e) => set({ material: e.target.value })} />
+        </Field>
+        <Button type="button" size="icon" variant="ghost" className="mt-6 shrink-0 text-muted-foreground" aria-label={rt("remove_issue")} onClick={onRemove}>
+          <X className="size-4" />
+        </Button>
+      </div>
+      <div className="grid grid-cols-2 gap-3 min-[480px]:grid-cols-4">
+        <Field label={rt("f_offcut_length")} required error={error(`ol_${k}`)}>
+          <Input inputMode="decimal" value={draft.length} onChange={(e) => set({ length: e.target.value })} />
+        </Field>
+        <Field label={rt("f_offcut_width")} required error={error(`ow_${k}`)}>
+          <Input inputMode="decimal" value={draft.width} onChange={(e) => set({ width: e.target.value })} />
+        </Field>
+        <Field label={rt("f_offcut_thickness")}>
+          <Input inputMode="decimal" value={draft.thickness} onChange={(e) => set({ thickness: e.target.value })} />
+        </Field>
+        <Field label={rt("f_offcut_qty")} required error={error(`oq_${k}`)}>
+          <Input inputMode="numeric" value={draft.qty} onChange={(e) => set({ qty: e.target.value })} />
+        </Field>
+      </div>
+    </div>
+  );
+}
+
+function ReceiveDialog({ delivery, materials, rt, onClose }: { delivery: ReceptionDelivery; materials: string[]; rt: Rt; onClose: () => void }) {
   const r = delivery.reception;
   const [complete, setComplete] = React.useState<"si" | "no">(r ? (r.complete ? "si" : "no") : "si");
   const [retales, setRetales] = React.useState<Retales>(r?.retales ?? "no");
@@ -357,6 +420,8 @@ function ReceiveDialog({ delivery, rt, onClose }: { delivery: ReceptionDelivery;
   const [photos, setPhotos] = React.useState<PickedPhoto[]>(r ? r.photos.map((p) => ({ ...p, preview: null })) : []);
   // Al corregir, los problemas ya anotados siguen en la entrega: aquí solo se agregan nuevos.
   const [issues, setIssues] = React.useState<IssueDraft[]>([]);
+  // Retales nuevos (los ya anotados quedan en el inventario de retales).
+  const [offcuts, setOffcuts] = React.useState<OffcutDraft[]>([]);
   const [saving, setSaving] = React.useState(false);
   const { error, validate, clear } = useFormErrors<string>();
   const dirty = React.useRef(false);
@@ -367,7 +432,15 @@ function ReceiveDialog({ delivery, rt, onClose }: { delivery: ReceptionDelivery;
 
   const save = async () => {
     const active = problems ? issues : [];
+    const newOffcuts = retales === "si" ? offcuts : [];
     const ok = validate([
+      ["offcuts", retales === "si" && newOffcuts.length === 0 && delivery.offcuts.length === 0, rt("err_offcuts")],
+      ...newOffcuts.flatMap((o) => [
+        [`om_${o.key}`, !o.material.trim(), rt("err_offcut_material")] as const,
+        [`ol_${o.key}`, !(num(o.length) > 0), rt("err_offcut_size")] as const,
+        [`ow_${o.key}`, !(num(o.width) > 0), rt("err_offcut_size")] as const,
+        [`oq_${o.key}`, !Number.isInteger(num(o.qty)) || num(o.qty) < 1, rt("err_offcut_qty")] as const,
+      ]),
       ["photos", photos.length === 0, rt("err_photos")],
       ["issues", problems && active.length === 0 && !hasOpenBefore, rt("err_issues")],
       ...active.flatMap((i) => [
@@ -383,6 +456,7 @@ function ReceiveDialog({ delivery, rt, onClose }: { delivery: ReceptionDelivery;
       note: note.trim() || null,
       photos: plainPhotos(photos),
       issues: active.map((i) => ({ kind: i.kind, description: i.description, photos: plainPhotos(i.photos) })),
+      offcuts: newOffcuts.map((o) => ({ material: o.material.trim(), thicknessMm: num(o.thickness) > 0 ? num(o.thickness) : null, lengthMm: num(o.length), widthMm: num(o.width), qty: num(o.qty) })),
     });
     setSaving(false);
     if (!res.ok) return void toast.error(res.error);
@@ -423,6 +497,9 @@ function ReceiveDialog({ delivery, rt, onClose }: { delivery: ReceptionDelivery;
                 onChange={(v) => {
                   touch();
                   setRetales(v);
+                  clear("offcuts");
+                  // Trajo retales: ya aparece el primero para anotar sus medidas.
+                  if (v === "si" && offcuts.length === 0 && delivery.offcuts.length === 0) setOffcuts([newOffcut(1)]);
                 }}
                 fill
                 options={[
@@ -444,6 +521,60 @@ function ReceiveDialog({ delivery, rt, onClose }: { delivery: ReceptionDelivery;
               />
             </Field>
           </FormSection>
+
+          {retales === "si" && (
+            <FormSection
+              icon={Ruler}
+              title={rt("sec_offcuts")}
+              note={rt("offcuts_note")}
+              error={error("offcuts")}
+              action={
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    touch();
+                    setOffcuts((l) => [...l, newOffcut(Math.max(0, ...l.map((o) => o.key)) + 1)]);
+                    clear("offcuts");
+                  }}
+                >
+                  <Plus className="size-4" />
+                  {rt("add_offcut")}
+                </Button>
+              }
+            >
+              {delivery.offcuts.length > 0 && (
+                <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+                  {delivery.offcuts.map((o, i) => (
+                    <li key={i}>
+                      {o.qty} × {o.material} · {offcutSize(o)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <datalist id={`materials-${delivery.supplierRowId}`}>
+                {materials.map((m) => (
+                  <option key={m} value={m} />
+                ))}
+              </datalist>
+              {offcuts.map((o) => (
+                <OffcutFields
+                  key={o.key}
+                  draft={o}
+                  listId={`materials-${delivery.supplierRowId}`}
+                  error={error}
+                  rt={rt}
+                  onChange={(next) => {
+                    touch();
+                    setOffcuts((l) => l.map((x) => (x.key === o.key ? next : x)));
+                    for (const k of ["om", "ol", "ow", "oq"]) clear(`${k}_${o.key}`);
+                  }}
+                  onRemove={() => setOffcuts((l) => l.filter((x) => x.key !== o.key))}
+                />
+              ))}
+            </FormSection>
+          )}
 
           <FormSection icon={Images} title={rt("sec_photos")} note={rt("photos_note")} error={error("photos")} required>
             <PhotoPicker

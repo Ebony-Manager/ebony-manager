@@ -105,6 +105,12 @@ export async function receiveAction(supplierRowId: string, input: ReceptionInput
     const me = await receiver();
     const row = await receivableRow(supplierRowId);
     if (!RETALES.includes(input.retales)) throw new Error("Indica si trajo retales.");
+    if (input.retales !== "si") input = { ...input, offcuts: [] };
+    for (const o of input.offcuts) {
+      if (!o.material.trim()) throw new Error("Escribe el material o color de cada retal.");
+      if (!(o.lengthMm > 0) || !(o.widthMm > 0)) throw new Error("Escribe el largo y el ancho de cada retal.");
+      if (!Number.isInteger(o.qty) || o.qty < 1) throw new Error("La cantidad de cada retal es un número entero.");
+    }
     if (!input.complete && input.issues.length === 0) throw new Error("Anota qué faltó o qué llegó dañado.");
     checkIssues(input.issues);
     const photos = await checkPhotos(row.orderId, input.photos);

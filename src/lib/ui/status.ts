@@ -38,6 +38,9 @@ export const STATUS = {
   order_recibida: { icon: PackageCheck, tone: "ok" },
   order_en_taller: { icon: Hammer, tone: "info" },
   order_cancelada: { icon: CircleX, tone: "muted" },
+  // Retales: usado o descartado (los disponibles no llevan etiqueta).
+  offcut_usado: { icon: CircleCheck, tone: "ok" },
+  offcut_descartado: { icon: CircleX, tone: "muted" },
   // Caja menuda: el saldo de la caja.
   cash_ok: { icon: CircleCheck, tone: "ok" },
   cash_low: { icon: TriangleAlert, tone: "error" },
