@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { NavLink } from "@/components/shared/nav-link";
 import { usePathname } from "next/navigation";
 import { Bell, X } from "lucide-react";
 import { useLang } from "@/context/language-context";
@@ -50,7 +50,7 @@ export function Sidebar({ isOpen, onClose, pending }: { isOpen: boolean; onClose
     if (!first) return null;
     const Icon = panel.icon;
     return (
-      <Link
+      <NavLink
         key={panel.key}
         href={first.href}
         onClick={onClose}
@@ -60,7 +60,7 @@ export function Sidebar({ isOpen, onClose, pending }: { isOpen: boolean; onClose
       >
         <Icon size={23} className="shrink-0" strokeWidth={1.5} />
         <PendingBadge count={panelPending(panel)} className="absolute -top-1 -right-1" title={t(lang, strings.nav.pending)} />
-      </Link>
+      </NavLink>
     );
   }
 
@@ -100,7 +100,7 @@ export function Sidebar({ isOpen, onClose, pending }: { isOpen: boolean; onClose
               const { href, icon: Icon, label } = entry.item!;
               const isActive = pathname === href || pathname.startsWith(`${href}/`);
               return (
-                <Link
+                <NavLink
                   key={href}
                   href={href}
                   onClick={onClose}
@@ -109,14 +109,14 @@ export function Sidebar({ isOpen, onClose, pending }: { isOpen: boolean; onClose
                   className={`${railButton} ${isActive ? railActive : railIdle}`}
                 >
                   <Icon size={23} className="shrink-0" strokeWidth={1.5} />
-                </Link>
+                </NavLink>
               );
             })}
           </nav>
 
           {/* Al pie: Settings (engranaje) y el acceso al perfil. */}
           <div className="mt-auto flex flex-col items-center gap-1.5">
-            <Link
+            <NavLink
                 href="/notificaciones"
                 title={t(lang, strings.nav.notificaciones)}
                 aria-label={t(lang, strings.nav.notificaciones)}
@@ -124,7 +124,7 @@ export function Sidebar({ isOpen, onClose, pending }: { isOpen: boolean; onClose
               >
                 <Bell size={22} strokeWidth={1.6} />
                 <PendingBadge count={pending.notices} className="absolute -top-1 -right-1" title={t(lang, strings.nav.pending)} />
-              </Link>
+              </NavLink>
             {panelLink(settingsPanel)}
             <UserMenu />
           </div>
@@ -144,7 +144,7 @@ export function Sidebar({ isOpen, onClose, pending }: { isOpen: boolean; onClose
                 const { href, icon: Icon, label } = item;
                 const isActive = isNavItemActive(item, pathname);
                 return (
-                  <Link
+                  <NavLink
                     key={href}
                     href={href}
                     onClick={onClose}
@@ -161,7 +161,7 @@ export function Sidebar({ isOpen, onClose, pending }: { isOpen: boolean; onClose
                     <Icon size={18} className="shrink-0" strokeWidth={1.7} />
                     <span>{t(lang, label)}</span>
                     <PendingBadge count={pendingFor(href)} className="ml-auto" title={t(lang, strings.nav.pending)} />
-                  </Link>
+                  </NavLink>
                 );
               })}
             </nav>

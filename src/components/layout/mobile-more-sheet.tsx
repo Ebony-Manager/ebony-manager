@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { NavLink } from "@/components/shared/nav-link";
 import { usePathname } from "next/navigation";
 import toast from "react-hot-toast";
 import { Bell, BellRing, Languages, LogOut, Monitor, Moon, Share2, Sun, X } from "lucide-react";
@@ -118,7 +118,7 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
               {role ? ` · ${t(lang, role === "admin" ? strings.usuarios.role_admin : strings.usuarios.role_user)}` : ""}
             </div>
           </div>
-          <Link
+          <NavLink
             href="/perfil/notificaciones"
             onClick={close}
             aria-label={t(lang, strings.nav.my_notifications)}
@@ -126,7 +126,7 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
             className="flex size-10 items-center justify-center rounded-full text-muted-foreground active:bg-muted"
           >
             <BellRing size={20} />
-          </Link>
+          </NavLink>
           <button
             type="button"
             onClick={close}
@@ -143,7 +143,7 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
               {modulesHere.map((e) => {
                 const Icon = e.icon;
                 return (
-                  <Link
+                  <NavLink
                     key={e.key}
                     href={e.href}
                     onClick={close}
@@ -155,7 +155,7 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
                     </span>
                     <span className={`max-w-full truncate px-0.5 text-[11.5px] leading-tight ${e.active ? "font-semibold text-primary" : "text-foreground"}`}>{e.label}</span>
                     <PendingBadge count={e.pending} className="absolute top-1 right-2" title={t(lang, strings.nav.pending)} />
-                  </Link>
+                  </NavLink>
                 );
               })}
             </nav>

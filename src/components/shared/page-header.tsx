@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { NavLink } from "@/components/shared/nav-link";
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, Bell, ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
@@ -104,10 +104,10 @@ export function PageHeader({
 export function BackLink({ href, label, className }: { href: string; label: string; className?: string }) {
   return (
     <Button asChild variant="ghost" size="sm" className={cn("-ml-2 self-start text-muted-foreground", className)}>
-      <Link href={href} aria-label={label}>
+      <NavLink href={href} aria-label={label}>
         <ArrowLeft className="size-3.5 max-lg:size-5" />
         <span className="max-lg:sr-only">{label}</span>
-      </Link>
+      </NavLink>
     </Button>
   );
 }
@@ -115,14 +115,14 @@ export function BackLink({ href, label, className }: { href: string; label: stri
 /** Celular: la flecha ← al lado del título de una ficha o subpantalla (en la computadora va `BackLink` encima). */
 export function BackArrow({ href, label }: { href: string; label: string }) {
   return (
-    <Link
+    <NavLink
       href={href}
       aria-label={label}
       title={label}
       className="-ml-2 flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground active:bg-muted lg:hidden"
     >
       <ArrowLeft className="size-5" />
-    </Link>
+    </NavLink>
   );
 }
 
@@ -131,7 +131,7 @@ function NoticesBell({ count }: { count: number }) {
   const { lang } = useLang();
   const label = t(lang, strings.nav.notificaciones);
   return (
-    <Link
+    <NavLink
       href="/notificaciones"
       aria-label={label}
       title={label}
@@ -139,7 +139,7 @@ function NoticesBell({ count }: { count: number }) {
     >
       <Bell size={18} strokeWidth={1.8} />
       <PendingBadge count={count} className="absolute -top-1 -right-1" title={t(lang, strings.nav.pending)} />
-    </Link>
+    </NavLink>
   );
 }
 

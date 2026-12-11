@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { NavLink } from "@/components/shared/nav-link";
 import { usePathname } from "next/navigation";
 import { Menu, type LucideIcon } from "lucide-react";
 import { useLang } from "@/context/language-context";
@@ -121,7 +121,7 @@ export function SectionTabsRow({ items, pendingTitle }: { items: { href: string;
     // segmentados grises, ver SegmentedFilter).
     <nav className="flex gap-5 overflow-x-auto border-b border-border px-4 pt-1 [scrollbar-width:none] lg:hidden print:hidden [&::-webkit-scrollbar]:hidden">
       {items.map((item) => (
-        <Link
+        <NavLink
           key={item.href}
           href={item.href}
           aria-current={item.active ? "page" : undefined}
@@ -131,7 +131,7 @@ export function SectionTabsRow({ items, pendingTitle }: { items: { href: string;
         >
           {item.label}
           <PendingBadge count={item.pending} title={pendingTitle} />
-        </Link>
+        </NavLink>
       ))}
     </nav>
   );
@@ -157,13 +157,13 @@ export function MobileBottomNav({ pending, onOpenMenu }: { pending: PendingCount
         {tabs.map((d) => {
           const Icon = d.icon;
           return (
-            <Link key={d.key} href={d.href} onClick={() => haptic()} aria-current={d.active ? "page" : undefined} className={`${item} ${color(d.active)}`}>
+            <NavLink key={d.key} href={d.href} onClick={() => haptic()} aria-current={d.active ? "page" : undefined} className={`${item} ${color(d.active)}`}>
               <span className={`flex h-7 w-12 items-center justify-center rounded-full ${d.active ? "bg-primary/10" : ""}`}>
                 <Icon size={21} strokeWidth={d.active ? 2 : 1.6} />
               </span>
               <span className="max-w-full truncate px-0.5">{d.label}</span>
               <PendingBadge count={d.pending} className="absolute top-1 left-1/2 ml-2" title={t(lang, strings.nav.pending)} />
-            </Link>
+            </NavLink>
           );
         })}
         <button

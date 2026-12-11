@@ -176,3 +176,11 @@ Todo lo que haga la app más barata, más rápida o más estable:
   personal no comercial; un equipo Pro de Vercel puede alojar varios proyectos (Ebony y Bonsai). Corrección (Carlos, 11 dic): el Hobby no tiene ciclo;
   cuenta los últimos 30 días móviles (cada día deja de contar 30 días después). Pendiente: captura de Vercel → Usage para ver la
   tendencia diaria y qué funciones gastan más.
+- **11 dic — captura de Vercel → Usage (últimos 30 días):** Fluid Active CPU 2 h 59 m / 4 h · Function Invocations 288K / 1M
+  (~9,600 al día) · CDN 186K · Fast Origin Transfer 4 GB / 10 GB · Fast Data Transfer 3.06 GB / 100 GB. CPU / invocación ≈ 37 ms:
+  nada pesado, son **muchas** invocaciones. Las pantallas reales son ~1,000–1,500 al día (según Supabase), así que la mayoría eran
+  **precargas del menú**: cada `Link` visible (rail, barra del teléfono, «Volver», campana) precargaba su ruta al aparecer y lo
+  repetía cada pocos minutos con la pantalla abierta. **Arreglo:** `NavLink` (`src/components/shared/nav-link.tsx`) precarga solo al
+  pasar el mouse, enfocar o empezar a tocar; usado en `sidebar`, `mobile-nav`, `mobile-more-sheet` y `page-header`. Las listas ya
+  tenían `prefetch={false}` (`eda0b6f`). Estimado: −50–70 % de invocaciones y del CPU de Vercel. **Verificar** en la captura de
+  Usage en ~1 semana (el total de 30 días baja despacio).
