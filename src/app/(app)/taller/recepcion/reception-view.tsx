@@ -89,7 +89,6 @@ export function ReceptionView({ orders, tabs, initialOpenId = null }: { orders: 
 
 /** La tarjeta de una orden en el tablero: código, proyecto, diseñadora, cuántos proveedores entregaron y lo pendiente. */
 function OrderTile({ order, rt, onOpen }: { order: ReceptionOrder; rt: Rt; onOpen: () => void }) {
-  const { tt } = useTt();
   const issues = order.deliveries.reduce((n, d) => n + d.issues.filter((i) => i.status !== "resuelta").length, 0);
   const delivered = order.deliveries.filter((d) => d.reception).length;
   const next = order.deliveries
@@ -114,7 +113,8 @@ function OrderTile({ order, rt, onOpen }: { order: ReceptionOrder; rt: Rt; onOpe
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         {order.designerName && <span>{order.designerName}</span>}
         <span>{rt("delivered_n", { n: delivered, total: order.deliveries.length })}</span>
-        {next && (daysUntil(next) < 0 ? <OverdueBadge dueDate={next} tt={tt} /> : <DueLabel dueDate={next} tt={tt} />)}
+        {/* La próxima entrega: la pieza común de fecha límite (una entrega: «Atrasada»). */}
+        {next && <DueDate dueDate={next} gender="f" />}
       </span>
     </button>
   );
