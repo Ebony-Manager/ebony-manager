@@ -6,6 +6,7 @@ import { Archive, Plus, X } from "lucide-react";
 
 import { REQUEST_UNITS, type InventoryCategory, type InventoryItem, type RequestUnit, type Supplier } from "@/types/almacen";
 import { Button } from "@/components/ui/button";
+import { RemoveButton } from "@/components/shared/remove-button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -321,9 +322,7 @@ export function RequestDialog({
                       <div className="flex items-center gap-2 [&>*:first-child]:min-w-0 [&>*:first-child]:flex-1">
                         <Combo options={supplierOptions} value={l.supplierId} onChange={(id) => patch(l.key, { supplierId: id })} placeholder={ta("pick_supplier")} />
                         {l.supplierId && (
-                          <Button type="button" variant="ghost" size="sm" onClick={() => patch(l.key, { supplierId: null })}>
-                            {ta("remove")}
-                          </Button>
+                          <RemoveButton label={ta("remove")} onClick={() => patch(l.key, { supplierId: null })} />
                         )}
                       </div>
                     </Field>
@@ -350,9 +349,7 @@ export function RequestDialog({
                   placeholder={ta("pick_project")}
                 />
                 {projectId && (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setProjectId(null)}>
-                    {ta("remove")}
-                  </Button>
+                  <RemoveButton label={ta("remove")} onClick={() => setProjectId(null)} />
                 )}
               </div>
             </Field>

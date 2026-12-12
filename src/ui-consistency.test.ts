@@ -123,13 +123,13 @@ describe("consistencia de la interfaz", () => {
   });
 
   it("quitar algo de un formulario (una fila, una selección) es una X, no la palabra «Quitar»", () => {
-    const BASELINE = 6;
+    const BASELINE = 0;
     const bad = find((l) => /^\s*\{[a-z]+\("remove[a-z_]*"\)\}\s*$/.test(l));
     expect(bad.length, fix("Usa una X roja chica (como «Contacto 1» en Directorio) con aria-label; borrar algo guardado es <ConfirmButton>. Líneas:", bad)).toBeLessThanOrEqual(BASELINE);
   });
 
   it("un estado o aviso en cápsula es <StatusBadge>, no un fondo de color hecho a mano", () => {
-    const BASELINE = 4;
+    const BASELINE = 0;
     const bad = find(
       (l, p) =>
         !p.startsWith("components/ui/") &&

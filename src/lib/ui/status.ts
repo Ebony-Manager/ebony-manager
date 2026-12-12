@@ -1,4 +1,4 @@
-import { Ban, Briefcase, CalendarClock, CalendarX, CircleDashed, CircleDot, CirclePause, Flag, Hammer, PaintBucket, CircleCheck, CircleX, Clock, FilePen, HandHelping, PackageCheck, PackageOpen, PackageX, Send, ShieldAlert, ShoppingCart, UserRound, SearchX, Truck, TriangleAlert, Wrench, type LucideIcon } from "lucide-react";
+import { Ban, Briefcase, CalendarClock, CalendarX, CircleDashed, CircleDot, CirclePause, Flag, Hammer, PaintBucket, CircleCheck, CircleX, Clock, FilePen, HandHelping, PackageCheck, PackageOpen, PackageX, RefreshCw, Send, ShieldAlert, ShoppingCart, UserRound, SearchX, Truck, TriangleAlert, Wrench, type LucideIcon } from "lucide-react";
 
 /**
  * Los estados de la app, cada uno con UN ícono y UN tono (colores del tema),
@@ -24,6 +24,11 @@ export const STATUS = {
   // Inspecciones: un detalle (o una obra/visita con detalles) pendiente o ya resuelto
   insp_pendiente: { icon: Clock, tone: "warn" },
   insp_resuelto: { icon: CircleCheck, tone: "ok" },
+  // Un detalle ya programado para un día (y quién lo atiende).
+  insp_programado: { icon: CalendarClock, tone: "info" },
+  // Planilla: días de asistencia que impiden importar a una persona; la quincena vigente del salario.
+  att_bloqueado: { icon: TriangleAlert, tone: "warn" },
+  salary_actual: { icon: CircleDot, tone: "info" },
   // Diseño: la etapa de cada ítem (mueble) de un proyecto
   item_por_medir: { icon: CircleDashed, tone: "muted" },
   item_en_diseno: { icon: FilePen, tone: "info" },
@@ -58,6 +63,8 @@ export const STATUS = {
   quote_APROBADA: { icon: CircleCheck, tone: "ok" },
   quote_RECHAZADA: { icon: CircleX, tone: "error" },
   // Compras (solicitudes y pedidos)
+  // Compra que la app pidió sola (bajo el mínimo).
+  purchase_auto: { icon: RefreshCw, tone: "info" },
   purchase_pendiente: { icon: Clock, tone: "warn" },
   purchase_pedido: { icon: Truck, tone: "info" },
   purchase_parcial: { icon: PackageOpen, tone: "info" },

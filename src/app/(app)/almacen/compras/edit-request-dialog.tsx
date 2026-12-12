@@ -6,6 +6,7 @@ import { Archive, Camera, ExternalLink, FileText, ImagePlus, Loader2, Paperclip 
 
 import { REQUEST_UNITS, type PurchaseRequest, type RequestUnit, type Supplier } from "@/types/almacen";
 import { Button } from "@/components/ui/button";
+import { RemoveButton } from "@/components/shared/remove-button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -315,9 +316,7 @@ export function EditRequestDialog({
                   <div className="flex items-center gap-2 [&>*:first-child]:min-w-0 [&>*:first-child]:flex-1">
                     <Combo options={supplierOptions} value={supplierId} onChange={setSupplierId} placeholder={ta("pick_supplier")} />
                     {supplierId && (
-                      <Button type="button" variant="ghost" size="sm" onClick={() => setSupplierId(null)}>
-                        {ta("remove")}
-                      </Button>
+                      <RemoveButton label={ta("remove")} onClick={() => setSupplierId(null)} />
                     )}
                   </div>
                 </Field>
@@ -335,9 +334,7 @@ export function EditRequestDialog({
                     placeholder={ta("pick_project")}
                   />
                   {projectId && !special && (
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setProjectId(null)}>
-                      {ta("remove")}
-                    </Button>
+                    <RemoveButton label={ta("remove")} onClick={() => setProjectId(null)} />
                   )}
                 </div>
               </Field>
@@ -473,9 +470,7 @@ export function AttachmentPicker({ fileName, onPick, onClear, busy }: { fileName
         <span className="truncate">{fileName || ta("attachment_add")}</span>
       </Button>
       {fileName && onClear && (
-        <Button type="button" variant="ghost" size="sm" onClick={onClear} disabled={busy}>
-          {ta("remove")}
-        </Button>
+        <RemoveButton label={ta("remove")} onClick={onClear} disabled={busy} />
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Field } from "@/components/shared/field";
 import { EmptyState } from "@/components/shared/page-header";
 import { ICON } from "@/lib/ui/concepts";
@@ -393,8 +394,10 @@ export function AttendanceImportDialog({
                           <td className="px-2 py-1.5 whitespace-nowrap font-medium text-foreground">
                             {p.name}
                             {p.blockingDays > 0 && (
-                              <span className="ml-2 rounded bg-warning/10 px-1.5 py-0.5 text-[11px] font-medium text-warning">
-                                {p.blockingDays} {tg("att_blocked_days")}
+                              <span className="ml-2 inline-flex">
+                                <StatusBadge status="att_bloqueado">
+                                  {p.blockingDays} {tg("att_blocked_days")}
+                                </StatusBadge>
                               </span>
                             )}
                           </td>

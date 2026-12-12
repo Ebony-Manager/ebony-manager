@@ -3,7 +3,7 @@
 import * as React from "react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Camera, Check, CheckSquare, ChevronLeft, ChevronRight, FileDown, ImageOff, MapPinned, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { Camera, Check, CheckSquare, ChevronLeft, ChevronRight, FileDown, ImageOff, MapPinned, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 
 import type { Inspection, InspectionArea, InspectionItem, InspectionPainter, InspectionPhoto } from "@/types/inspections";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -593,11 +593,12 @@ function ItemCard({
         )}
         <DetailTags item={item} className="my-0.5" />
         {!resolved && item.schedule && (
-          <span className="inline-flex items-center gap-1 self-start rounded bg-primary/10 px-1.5 py-0.5 text-[10.5px] leading-none font-medium text-primary capitalize">
-            <CalendarClock className="size-3" />
-            {item.schedule.personName
-              ? ti("sch_scheduled_chip", { day: formatDateCompact(lang, item.schedule.date), name: item.schedule.personName })
-              : formatDateCompact(lang, item.schedule.date)}
+          <span className="inline-flex self-start">
+            <StatusBadge status="insp_programado">
+              {item.schedule.personName
+                ? ti("sch_scheduled_chip", { day: formatDateCompact(lang, item.schedule.date), name: item.schedule.personName })
+                : formatDateCompact(lang, item.schedule.date)}
+            </StatusBadge>
           </span>
         )}
         <span className={`line-clamp-3 text-xs leading-snug ${resolved ? "text-muted-foreground" : "text-foreground"}`}>

@@ -39,3 +39,9 @@ taller de la orden, Recepción, Herramientas (préstamo y ficha: «Se devuelve h
 días»), Programación de inspecciones («Atrasado(s)»: son detalles, masculino), Settings («herramientas atrasadas»).
 Taller usa la misma pieza por dentro (se ve igual). La ficha del trabajo de Taller deja la fecha siempre a la vista
 (aprobado el 3 dic, marcado `ui-allow`).
+
+## Tanda 2 hecha (12 dic): grupos 3 y 4 en cero
+- Pieza común `components/shared/remove-button.tsx` (`RemoveButton`, X roja chica): Compras (nueva y editar solicitud:
+  proveedor, proyecto, adjunto), Herramientas (prestar: proyecto); Directorio y Recepción pasan a usar la misma pieza.
+- Cuatro estados nuevos en `lib/ui/status.ts` con `StatusBadge`: «Automática» (Compras), «Programado: …» (Inspecciones),
+  «n días bloqueados» (importar asistencia) y «Actual» (historial de salario).

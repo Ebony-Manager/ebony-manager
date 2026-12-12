@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusBadge } from "@/components/shared/status-badge";
 import * as React from "react";
 import { LoadingBlock } from "@/components/shared/loading-block";
 import { ICON } from "@/lib/ui/concepts";
@@ -104,8 +105,8 @@ export function SalaryHistorySection({
                     {monthShort(lang, c.effectiveMonth)} {c.effectiveYear} ·{" "}
                     {c.effectiveHalf === 1 ? tt("quincena_1") : tt("quincena_2")}
                     {i === 0 && (
-                      <span className="ml-1 rounded-lg bg-primary/15 px-1 text-[10px] font-medium text-primary">
-                        {tt("current_label")}
+                      <span className="ml-1 inline-flex">
+                        <StatusBadge status="salary_actual">{tt("current_label")}</StatusBadge>
                       </span>
                     )}
                   </td>

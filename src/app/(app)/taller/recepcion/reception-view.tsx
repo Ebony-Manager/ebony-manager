@@ -7,6 +7,7 @@ import { CircleCheck, FileText, Images, PackageCheck, Plus, RotateCcw, TriangleA
 import { strings, t } from "@/lib/i18n";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { Button } from "@/components/ui/button";
+import { RemoveButton } from "@/components/shared/remove-button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -618,16 +619,7 @@ function ReceiveDialog({ delivery, materials, rt, onClose }: { delivery: Recepti
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-muted-foreground">{rt("issue_n", { n: n + 1 })}</span>
                     {(issues.length > 1 || hasOpenBefore) && (
-                      // Como los demás bloques repetidos (Contacto 1 en Directorio): una X roja chica.
-                      <button
-                        type="button"
-                        title={rt("remove_issue")}
-                        aria-label={rt("remove_issue")}
-                        onClick={() => setIssues((l) => l.filter((x) => x.key !== i.key))}
-                        className="flex size-7 shrink-0 items-center justify-center rounded text-destructive hover:bg-destructive/10"
-                      >
-                        <X className="size-4" />
-                      </button>
+                      <RemoveButton label={rt("remove_issue")} onClick={() => setIssues((l) => l.filter((x) => x.key !== i.key))} />
                     )}
                   </div>
                   <IssueFields

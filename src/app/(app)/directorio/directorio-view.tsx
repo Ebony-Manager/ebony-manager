@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
 
 import { ALL_SUPPLIER_RUBROS, SUPPLIER_RUBROS, type Supplier, type SupplierContact, type SupplierKind, type SupplierRubro } from "@/types/almacen";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { RemoveButton } from "@/components/shared/remove-button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -357,15 +358,7 @@ function SupplierDialog({ supplier, canEdit, onClose }: { supplier: Supplier | "
                           {i === 0 && ` · ${ta("contact_main")}`}
                         </span>
                         {!readOnly && (
-                          <button
-                            type="button"
-                            title={ta("remove_contact")}
-                            aria-label={ta("remove_contact")}
-                            onClick={() => set("contacts", form.contacts.filter((_, j) => j !== i))}
-                            className="flex size-7 shrink-0 items-center justify-center rounded text-destructive hover:bg-destructive/10"
-                          >
-                            <X className="size-4" />
-                          </button>
+                          <RemoveButton label={ta("remove_contact")} onClick={() => set("contacts", form.contacts.filter((_, j) => j !== i))} />
                         )}
                       </div>
                       <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">

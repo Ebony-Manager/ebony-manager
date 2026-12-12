@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 
 import type { InventoryPerson, Tool } from "@/types/almacen";
 import { Button } from "@/components/ui/button";
+import { RemoveButton } from "@/components/shared/remove-button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -152,9 +153,7 @@ export function LendDialog({
               <div className="flex items-center gap-2 [&>*:first-child]:min-w-0 [&>*:first-child]:flex-1">
                 <Combo options={projectOptions} value={projectId} onChange={setProjectId} placeholder={ta("pick_project")} />
                 {projectId && (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setProjectId(null)}>
-                    {ta("remove")}
-                  </Button>
+                  <RemoveButton label={ta("remove")} onClick={() => setProjectId(null)} />
                 )}
               </div>
             </Field>

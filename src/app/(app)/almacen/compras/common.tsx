@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, Boxes, Folder, RefreshCw, User } from "lucide-react";
+import { Archive, Boxes, Folder, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { LineDestination, OrderStatus, RequestStatus } from "@/types/almacen";
 import { StatusBadge as SharedStatusBadge } from "@/components/shared/status-badge";
@@ -59,9 +59,8 @@ export function RequestOrigin({ r }: { r: { auto: boolean; createdByName: string
   const { ta } = useTa();
   if (r.auto)
     return (
-      <span title={ta("auto_hint")} className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
-        <RefreshCw className="size-3" />
-        {ta("auto_badge")}
+      <span title={ta("auto_hint")} className="inline-flex shrink-0">
+        <SharedStatusBadge status="purchase_auto">{ta("auto_badge")}</SharedStatusBadge>
       </span>
     );
   if (!r.createdByName) return null;
