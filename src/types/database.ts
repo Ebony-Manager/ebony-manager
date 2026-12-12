@@ -4057,6 +4057,10 @@ export type Database = {
         Args: Record<string, never>
         Returns: { variant_id: string; item_id: string; name: string; variant: string | null; unit: string | null; category: string | null; stock: number; photo_path: string | null }[]
       }
+      my_staff_photo: {
+        Args: Record<string, never>
+        Returns: { bucket: string; path: string }[]
+      }
       production_order_creators: {
         Args: Record<string, never>
         Returns: { order_id: string; name: string }[]

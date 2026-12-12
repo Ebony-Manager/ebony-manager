@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
+import { photoUrl, PHOTO_BUCKETS, THUMB_WIDTH, type PhotoBucket } from "@/lib/photo-url";
 import { hasAnyModule, hasModules, homePathFor, normalizeModules, type AppModule, type AppRole } from "./modules";
 
 // Data Access Layer for auth. Every server-side auth/role check goes
@@ -66,6 +67,21 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
 
   if (!data) return null;
   return { ...data, role: data.role as AppRole, modules: normalizeModules(data.modules ?? []) };
+});
+
+/**
+ * La foto del usuario: la de su ficha enlazada en Personal o Contratistas (nunca la de Google, Carlos 12 dic).
+ * Por una función de la base, porque quien no tiene Planilla no lee las fichas; la regla
+ * `staff_photos_own_read` le deja bajar SU foto por /api/foto.
+ */
+export const getMyStaffPhoto = cache(async (): Promise<string | null> => {
+  const user = await getUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("my_staff_photo");
+  const row = data?.[0];
+  if (!row || !PHOTO_BUCKETS.includes(row.bucket as PhotoBucket)) return null;
+  return photoUrl(row.bucket as PhotoBucket, row.path, THUMB_WIDTH);
 });
 
 /**

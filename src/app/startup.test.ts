@@ -3,7 +3,7 @@ import { PassThrough } from "node:stream";
 import { renderToPipeableStream } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 
-const auth = vi.hoisted(() => ({ getUser: vi.fn(), getProfile: vi.fn() }));
+const auth = vi.hoisted(() => ({ getUser: vi.fn(), getProfile: vi.fn(), getMyStaffPhoto: vi.fn(async () => null) }));
 vi.mock("@/lib/auth/dal", () => auth);
 vi.mock("next/font/google", () => ({ Inter: () => ({ variable: "" }), Merriweather: () => ({ variable: "" }), JetBrains_Mono: () => ({ variable: "" }) }));
 vi.mock("@/components/providers", () => ({ Providers: ({ children }: { children: React.ReactNode }) => children }));

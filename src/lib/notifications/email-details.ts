@@ -89,7 +89,7 @@ async function signed(db: Db, bucket: string, path: string | null | undefined): 
 /** Una persona de la app (su usuario): nombre y la foto de su ficha de empleado o contratista. */
 async function personOfUser(db: Db, userId: string | null | undefined, caption?: string): Promise<Person | null> {
   if (!userId) return null;
-  const { data: p } = await db.from("profiles").select("full_name,email,avatar_url").eq("id", userId).maybeSingle();
+  const { data: p } = await db.from("profiles").select("full_name,email").eq("id", userId).maybeSingle();
   if (!p) return null;
   const { data: link } = await db.from("allowed_emails").select("employee_id,contractor_id").ilike("email", p.email).maybeSingle();
   let photo: string | null = null;
@@ -100,7 +100,7 @@ async function personOfUser(db: Db, userId: string | null | undefined, caption?:
     const { data: c } = await db.from("contractors").select("photo_path").eq("id", link.contractor_id).maybeSingle();
     photo = await signed(db, "contractor-photos", c?.photo_path);
   }
-  return { name: p.full_name?.trim() || p.email, photo: photo ?? p.avatar_url, caption };
+  return { name: p.full_name?.trim() || p.email, photo, caption };
 }
 
 async function projectCard(db: Db, projectId: string | null) {

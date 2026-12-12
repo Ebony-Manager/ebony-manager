@@ -60,7 +60,7 @@ export function UserMenu() {
         >
           {/* ui-allow: el botón de perfil de la barra lateral usa los colores de la barra (sidebar-*), no los de una lista de personas */}
           {user.picture ? (
-            // eslint-disable-next-line @next/next/no-img-element -- external Google avatar URL, not a local/optimizable asset
+            // eslint-disable-next-line @next/next/no-img-element -- foto de su ficha en Personal (/api/foto)
             <img src={user.picture} alt="" className="size-8 rounded-full border border-sidebar-border" />
           ) : (
             <span className="flex size-8 items-center justify-center rounded-full bg-sidebar-primary text-[13px] font-bold text-sidebar-primary-foreground">

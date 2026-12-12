@@ -47,7 +47,8 @@ function toEbonyUser(user: User | null, seed?: EbonyUser | null): EbonyUser | nu
   return {
     name: seed?.name || meta.full_name || meta.name || user.email || "Usuario",
     email: seed?.email || user.email || "",
-    picture: seed?.picture || meta.avatar_url || meta.picture || undefined,
+    // La foto es la de su ficha en Personal (viene del servidor), nunca la de Google.
+    picture: seed?.picture || undefined,
   };
 }
 

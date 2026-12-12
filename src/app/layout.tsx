@@ -3,7 +3,7 @@ import { StartupSplash } from "@/components/brand/startup-splash";
 import type { Metadata, Viewport } from "next";
 import { Inter, Merriweather, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
-import { getUser, getProfile } from "@/lib/auth/dal";
+import { getUser, getProfile, getMyStaffPhoto } from "@/lib/auth/dal";
 import type { EbonyUser } from "@/context/auth-context";
 import type { AppModule, AppRole } from "@/lib/auth/dal";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -56,7 +56,7 @@ async function SessionProviders({ children }: { children: React.ReactNode }) {
   // Seed the client AuthProvider from the verified server session so the
   // shell (profile menu, role-gated bits) renders right on first paint,
   // with no logged-out flash.
-  const [user, profile] = await Promise.all([getUser(), getProfile()]);
+  const [user, profile, photo] = await Promise.all([getUser(), getProfile(), getMyStaffPhoto()]);
 
   const initialUser: EbonyUser | null = user
     ? {
@@ -66,10 +66,8 @@ async function SessionProviders({ children }: { children: React.ReactNode }) {
           user.email ||
           "Usuario",
         email: profile?.email || user.email || "",
-        picture:
-          profile?.avatar_url ||
-          (user.user_metadata?.avatar_url as string | undefined) ||
-          (user.user_metadata?.picture as string | undefined),
+        // La foto de su ficha en Personal / Contratistas (Carlos, 12 dic: nunca la de Google).
+        picture: photo ?? undefined,
       }
     : null;
   const initialRole: AppRole | null = profile?.role ?? null;
