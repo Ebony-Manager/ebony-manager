@@ -1,5 +1,6 @@
 import "server-only";
 
+import { photoUrl, THUMB_WIDTH } from "@/lib/photo-url";
 import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { isOptInModule, normalizeModules, type AppRole } from "@/lib/auth/modules";
@@ -48,8 +49,8 @@ export async function getAppUsers(): Promise<AppUser[]> {
   const [{ data: allowed, error: e1 }, { data: profiles, error: e2 }, { data: staff, error: e3 }, { data: crew, error: e4 }] = await Promise.all([
     supabase.from("allowed_emails").select("*").order("created_at"),
     supabase.from("profiles").select("id, email, full_name, avatar_url, last_sign_in_at"),
-    supabase.from("payroll_employees").select("id, name, position, status"),
-    supabase.from("contractors").select("id, name, contractor_type, status"),
+    supabase.from("payroll_employees").select("id, name, position, status, photo_path"),
+    supabase.from("contractors").select("id, name, contractor_type, status, photo_path"),
   ]);
   if (e1) throw e1;
   if (e2) throw e2;
@@ -61,6 +62,16 @@ export async function getAppUsers(): Promise<AppUser[]> {
   const contractorById = new Map<string, LinkedEmployee>(
     (crew ?? []).map((c) => [c.id, { id: c.id, kind: "contractor", name: c.name, position: contractorLabel(c.contractor_type), active: c.status === "ACTIVE" }])
   );
+
+  // Sin foto de Google, la del empleado o contratista enlazado (Planilla / Contratistas).
+  const employeePhoto = new Map((staff ?? []).map((e) => [e.id, e.photo_path]));
+  const contractorPhoto = new Map((crew ?? []).map((c) => [c.id, c.photo_path]));
+  const linkedPhoto = (employeeId: string | null, contractorId: string | null): string | null => {
+    const ep = employeeId ? employeePhoto.get(employeeId) : null;
+    if (ep) return photoUrl("employee-photos", ep, THUMB_WIDTH);
+    const cp = contractorId ? contractorPhoto.get(contractorId) : null;
+    return cp ? photoUrl("contractor-photos", cp, THUMB_WIDTH) : null;
+  };
 
   const byEmail = new Map((profiles ?? []).map((p) => [p.email.toLowerCase(), p]));
   return (allowed ?? []).map((a) => {
@@ -77,7 +88,7 @@ export async function getAppUsers(): Promise<AppUser[]> {
       invitedAt: a.invited_at,
       profileId: p?.id ?? null,
       fullName: listName || p?.full_name || null,
-      avatarUrl: p?.avatar_url ?? null,
+      avatarUrl: p?.avatar_url ?? linkedPhoto(a.employee_id, a.contractor_id),
       lastSignInAt: p?.last_sign_in_at ?? null,
       employee: (a.employee_id && employeeById.get(a.employee_id)) || (a.contractor_id && contractorById.get(a.contractor_id)) || null,
       tallerKinds: (a.taller_kinds as TallerKind[] | null) ?? null,
