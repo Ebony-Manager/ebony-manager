@@ -45,3 +45,8 @@ Taller usa la misma pieza por dentro (se ve igual). La ficha del trabajo de Tall
   proveedor, proyecto, adjunto), Herramientas (prestar: proyecto); Directorio y Recepción pasan a usar la misma pieza.
 - Cuatro estados nuevos en `lib/ui/status.ts` con `StatusBadge`: «Automática» (Compras), «Programado: …» (Inspecciones),
   «n días bloqueados» (importar asistencia) y «Actual» (historial de salario).
+
+## Tanda 3 hecha (12 dic): grupo 5 en cero
+Plurales con su texto para 1 y para varios: descuento distinto en la cotización, variantes desactivadas (Almacén) y
+«ya en n ítems» (muestras en el selector de color). «empleado(s)» no se usaba en ninguna pantalla: se borró con sus dos
+textos hermanos. **Las seis pruebas de conceptos quedaron en cero.**

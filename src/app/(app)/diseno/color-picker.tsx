@@ -269,7 +269,7 @@ export function ColorPicker({
                                 ) : !ready ? (
                                   <span className="text-xs text-muted-foreground">{td("color_sample_not_ready")}</span>
                                 ) : (
-                                  s.items > 0 && <span className="text-xs text-muted-foreground">{td("color_sample_items", { n: s.items })}</span>
+                                  s.items > 0 && <span className="text-xs text-muted-foreground">{s.items === 1 ? td("color_sample_items_1") : td("color_sample_items", { n: s.items })}</span>
                                 )}
                               </span>
                             </span>

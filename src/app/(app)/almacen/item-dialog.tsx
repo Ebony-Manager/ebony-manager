@@ -256,7 +256,7 @@ export function ItemDialog({
     setSaving(false);
     if (!res.ok) return void toast.error(res.error);
     toast.success(ta("saved"));
-    if (typeof res.data === "number" && res.data > 0) toast(ta("variants_deactivated_toast", { n: res.data }));
+    if (typeof res.data === "number" && res.data > 0) toast(res.data === 1 ? ta("variants_deactivated_toast_1") : ta("variants_deactivated_toast", { n: res.data }));
     onClose();
   }
 

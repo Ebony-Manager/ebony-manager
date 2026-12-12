@@ -146,7 +146,7 @@ describe("consistencia de la interfaz", () => {
   });
 
   it("los textos no usan «(s)» para el plural: van dos textos, uno para 1 y otro para varios", () => {
-    const BASELINE = 4;
+    const BASELINE = 0;
     const text = readFileSync(join(SRC, "lib/i18n.ts"), "utf8").split("\n");
     const bad = text.map((l, i) => (/es: "[^"]*\w\((s|es)\)/.test(l) ? `lib/i18n.ts:${i + 1}` : null)).filter(Boolean) as string[];
     expect(bad.length, fix("Pon dos textos (x_1 y x_n) en lib/i18n.ts. Líneas:", bad)).toBeLessThanOrEqual(BASELINE);

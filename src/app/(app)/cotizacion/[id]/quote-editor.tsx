@@ -319,7 +319,7 @@ export function QuoteEditor({
     if (own.length === 0) return;
     const ok = await confirm({
       title: tt("overwrite_title"),
-      message: tt("overwrite_msg").replace("{n}", String(own.length)).replace("{pct}", String(quote.discountValue)),
+      message: tt(own.length === 1 ? "overwrite_msg_1" : "overwrite_msg").replace("{n}", String(own.length)).replace("{pct}", String(quote.discountValue)),
       confirmLabel: tt("overwrite_yes").replace("{pct}", String(quote.discountValue)),
       cancelLabel: tt("overwrite_no"),
     });
