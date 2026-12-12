@@ -50,3 +50,15 @@ Taller usa la misma pieza por dentro (se ve igual). La ficha del trabajo de Tall
 Plurales con su texto para 1 y para varios: descuento distinto en la cotización, variantes desactivadas (Almacén) y
 «ya en n ítems» (muestras en el selector de color). «empleado(s)» no se usaba en ninguna pantalla: se borró con sus dos
 textos hermanos. **Las seis pruebas de conceptos quedaron en cero.**
+
+## Pruebas de los conceptos que faltaban (12 dic)
+Cuatro pruebas nuevas en `src/ui-consistency.test.ts`, todas en cero:
+- **Persona**: un círculo con foto o inicial es `PersonAvatar`. Arreglados: la lista de Usuarios y la cabecera del
+  menú «Más» (antes tenían su propio círculo). Permitidos: el botón de perfil de la barra lateral (usa los colores de la
+  barra) y el logo de Alegra.
+- **Dinero**: no se arma «$» a mano. Permitidos: los ejes de las tres gráficas mensuales («$5k»).
+- **Documento**: no se arman enlaces a drive.google.com en pantalla. Permitido: «Abrir carpeta» de las actas (es una
+  carpeta, no un archivo).
+- **Botón de agregar** del título: `ADD_BUTTON_CLASS` + `AddLabel`. Arreglado: «Nueva herramienta» (ahora «+» redondo
+  en el teléfono, como los demás).
+- **Historial**: no tiene un patrón fiable en el código; sigue siendo revisión a mano al barrer.

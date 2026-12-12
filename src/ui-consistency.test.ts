@@ -158,4 +158,40 @@ describe("consistencia de la interfaz", () => {
     const bad = text.map((l, i) => (/es: "[^"]*(\b[Vv]encid[oa]s?\b|d[ií]as? tarde)/.test(l) ? `lib/i18n.ts:${i + 1}` : null)).filter(Boolean) as string[];
     expect(bad.length, fix("Usa «Atrasado · n días» (OverdueBadge). Líneas:", bad)).toBeLessThanOrEqual(BASELINE);
   });
+  const screen = (p: string) => /^(app|components)\/.*\.tsx$/.test(p);
+
+  it("una persona se ve con <PersonAvatar> (foto redonda o su inicial), no con un círculo hecho a mano", () => {
+    const BASELINE = 0;
+    const bad = find((l, p) => screen(p) && p !== "components/shared/person-avatar.tsx" && ((l.includes("<img") && l.includes("rounded-full")) || /\b(name|display|nombre)\w*\??\.?\[0\]\??\.toUpperCase\(\)/i.test(l)));
+    expect(bad.length, fix("Usa <PersonAvatar name photoUrl size> de @/components/shared/person-avatar. Líneas:", bad)).toBeLessThanOrEqual(BASELINE);
+  });
+
+  it("el dinero sale de formatCents / formatMoney («$1,703.23»), no se arma a mano con «$»", () => {
+    const BASELINE = 0;
+    const bad = find((l, p) => screen(p) && /`\$\$\{|["'`]\$["'`]\s*\+|minimumFractionDigits/.test(l));
+    expect(bad.length, fix("Usa formatCents (lib/planilla/payroll-period) o formatMoney (lib/cotizador/pricing). Líneas:", bad)).toBeLessThanOrEqual(BASELINE);
+  });
+
+  it("un documento de Drive se abre con <DriveFileLink> / <DriveFiles>, no con un enlace a drive.google.com armado a mano", () => {
+    const BASELINE = 0;
+    const bad = find((l, p) => screen(p) && p !== "components/shared/drive-files.tsx" && l.includes("drive.google.com"));
+    expect(bad.length, fix("Usa <DriveFileLink> (se abre dentro de la app, con «cerrar»). Líneas:", bad)).toBeLessThanOrEqual(BASELINE);
+  });
+
+  it("el botón de agregar del título (un «+») lleva ADD_BUTTON_CLASS + AddLabel: en el teléfono es un «+» redondo", () => {
+    const BASELINE = 0;
+    const bad: string[] = [];
+    for (const f of files.filter((f) => screen(f.path))) {
+      f.lines.forEach((line, i) => {
+        if (!line.includes("<Plus")) return;
+        const b = [i - 1, i - 2, i - 3].find((k) => k >= 0 && f.lines[k].includes("<Button"));
+        if (b === undefined || f.lines[b].includes("ADD_BUTTON_CLASS") || allowed(f.lines, b)) return;
+        const above = f.lines.slice(Math.max(0, b - 14), b).join("\n");
+        if (above.includes("action={") && f.lines.slice(Math.max(0, b - 25), b).join("\n").includes("<PageHeader")) bad.push(`${f.path}:${b + 1}`);
+      });
+    }
+    expect(bad.length, fix("Pon className={ADD_BUTTON_CLASS} y el texto en <AddLabel> (components/shared/page-header). Líneas:", bad)).toBeLessThanOrEqual(BASELINE);
+  });
+
+  // Historial (tarjeta que abre y cierra tocando la cabecera) no tiene un patrón fiable en el código: se revisa a mano al barrer.
 });

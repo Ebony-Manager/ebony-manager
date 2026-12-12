@@ -43,6 +43,7 @@ export function UserMenu() {
   const closePicker = React.useCallback(() => setPicking(null), []);
   if (!user) return null;
 
+  // ui-allow: inicial del botón de perfil (ver abajo)
   const initial = user.name?.[0]?.toUpperCase();
   const roleLabel = role ? t(lang, role === "admin" ? strings.usuarios.role_admin : strings.usuarios.role_user) : null;
 
@@ -57,6 +58,7 @@ export function UserMenu() {
           aria-label={t(lang, strings.nav.profile)}
           className="flex size-11 items-center justify-center rounded-md transition-colors hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent"
         >
+          {/* ui-allow: el botón de perfil de la barra lateral usa los colores de la barra (sidebar-*), no los de una lista de personas */}
           {user.picture ? (
             // eslint-disable-next-line @next/next/no-img-element -- external Google avatar URL, not a local/optimizable asset
             <img src={user.picture} alt="" className="size-8 rounded-full border border-sidebar-border" />

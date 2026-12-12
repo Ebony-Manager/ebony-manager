@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SegmentedFilter } from "@/components/shared/page-breadcrumb";
 import { ListToolbar } from "@/components/shared/search-input";
-import { PAGE_CLASS, ShowToggle } from "@/components/shared/page-header";
+import { ADD_BUTTON_CLASS, AddLabel, PAGE_CLASS, ShowToggle } from "@/components/shared/page-header";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { matchesSearch, normalizeSearchText } from "@/lib/search";
@@ -129,9 +129,9 @@ export function ToolsView({
         action={
           <>
             {canEdit && (
-              <Button size="sm" variant="outline" onClick={() => setEditing("new")} aria-label={ta("new_tool")} title={ta("new_tool")}>
-                <Plus className="size-3.5" />
-                <span className="hidden sm:inline">{ta("new_tool")}</span>
+              <Button size="sm" variant="outline" className={ADD_BUTTON_CLASS} onClick={() => setEditing("new")} aria-label={ta("new_tool")} title={ta("new_tool")}>
+                <Plus className="size-4" />
+                <AddLabel>{ta("new_tool")}</AddLabel>
               </Button>
             )}
             <Button size="sm" onClick={() => setLending([])} disabled={available.length === 0}>

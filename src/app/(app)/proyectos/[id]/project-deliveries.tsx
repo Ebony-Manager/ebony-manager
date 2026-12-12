@@ -18,6 +18,7 @@ import { assignDeliveryAction, getActaUrlAction } from "../delivery-actions";
 import type { DeliveryKind } from "@/lib/deliveries/acta-form";
 import { DriveFileLink } from "@/components/shared/drive-file-link";
 
+// ui-allow: abre la CARPETA de actas en Drive (los archivos se abren con DriveFileLink)
 const folderUrl = (id: string) => `https://drive.google.com/drive/folders/${id}`;
 
 /**

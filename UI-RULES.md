@@ -50,11 +50,11 @@ como tope (no puede crecer).
 | **Borrar** algo ya guardado | `ConfirmButton` | Dos toques, rojo |
 | **Fecha** cualquiera 🛡️ | `formatDateCompact` / `formatDateTimeCompact` | «6-Nov-26». Solo documentos impresos o PDF y calendarios con día de la semana llevan fecha larga (marcados `ui-allow`) |
 | **Plural** 🛡️ | dos textos en `lib/i18n.ts` (`x_1` y `x_n`) | «1 proyecto» / «5 proyectos», nunca «proyecto(s)» |
-| **Persona** | `PersonAvatar` (o `EmployeeAvatar` / `ContractorAvatar`) | Foto redonda; sin foto, la inicial |
-| **Dinero** | `formatCents` | «$1,703.23» |
-| **Documento** de Drive | `DriveFileLink` | Enlace azul con su ícono |
-| **Historial** (reposiciones, entregas pasadas) | Tarjeta que abre y cierra tocando la cabecera, con la flecha a la derecha | Arriba la fecha y la cifra principal; debajo quién y cuánto |
-| **Botón de agregar** del título | `ADD_BUTTON_CLASS` + `AddLabel` | En el teléfono, solo «+» redondo |
+| **Persona** 🛡️ | `PersonAvatar` (o `EmployeeAvatar` / `ContractorAvatar`) | Foto redonda; sin foto, la inicial |
+| **Dinero** 🛡️ | `formatCents` (o `formatMoney` del cotizador, en dólares) | «$1,703.23» |
+| **Documento** de Drive 🛡️ | `DriveFileLink` / `DriveFiles` | Enlace azul con su ícono |
+| **Historial** (reposiciones, entregas pasadas) — sin prueba automática, se revisa a mano | Tarjeta que abre y cierra tocando la cabecera, con la flecha a la derecha | Arriba la fecha y la cifra principal; debajo quién y cuánto |
+| **Botón de agregar** del título 🛡️ | `ADD_BUTTON_CLASS` + `AddLabel` | En el teléfono, solo «+» redondo |
 
 ## 2. Reglas de estilo
 

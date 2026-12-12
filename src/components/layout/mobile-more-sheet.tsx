@@ -10,6 +10,7 @@ import { useLang } from "@/context/language-context";
 import { useTheme, type ThemePref } from "@/context/theme-context";
 import { t, strings } from "@/lib/i18n";
 import { PendingBadge } from "@/components/shared/pending-badge";
+import { PersonAvatar } from "@/components/shared/person-avatar";
 import type { LucideIcon } from "lucide-react";
 import { MOBILE_TABS, orderNavigation, RAIL_ITEMS, ALMACEN_PANEL, PERSONAL_PANEL, SETTINGS_PANEL, canSeeNavItem, isNavItemActive, panelHome, type NavItem } from "./nav-items";
 import type { PendingCounts } from "./sidebar";
@@ -103,14 +104,7 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
         className={`absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col rounded-t-2xl bg-card shadow-2xl transition-transform duration-200 ease-out ${open ? "translate-y-0" : "translate-y-full"}`}
       >
         <div className="flex items-center gap-3 border-b border-border px-4 pt-3 pb-3">
-          {user?.picture ? (
-            // eslint-disable-next-line @next/next/no-img-element -- avatar de Google (URL externa)
-            <img src={user.picture} alt="" className="size-10 rounded-full border border-border" />
-          ) : (
-            <span className="flex size-10 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-              {user?.name?.[0]?.toUpperCase()}
-            </span>
-          )}
+          <PersonAvatar name={user?.name ?? ""} photoUrl={user?.picture ?? null} size="md" />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold">{user?.name}</div>
             <div className="truncate text-xs text-muted-foreground">

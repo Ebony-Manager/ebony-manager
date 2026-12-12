@@ -22,6 +22,7 @@ import { MODULE_LABELS } from "./module-labels";
 import { RemoveUserDialog } from "./remove-user-dialog";
 import { UserFormDialog } from "./user-form-dialog";
 import { EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
+import { PersonAvatar } from "@/components/shared/person-avatar";
 
 function shortDate(lang: Lang, iso: string | null): string {
   return iso ? formatDateCompact(lang, iso.slice(0, 10)) : "";
@@ -88,14 +89,7 @@ export function UsuariosClient({ users, candidates, myEmail }: { users: AppUser[
                 >
                   {/* Usuario */}
                   <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-3">
-                    {u.avatarUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- external Google avatar URL, not a local/optimizable asset
-                      <img src={u.avatarUrl} alt="" className="size-8 shrink-0 rounded-full border border-border" />
-                    ) : (
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-[12px] font-bold text-primary-foreground">
-                        {display[0]?.toUpperCase()}
-                      </div>
-                    )}
+                    <PersonAvatar name={display} photoUrl={u.avatarUrl} size="md" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 truncate text-sm font-medium text-foreground">
                         <span className="truncate">{display}</span>

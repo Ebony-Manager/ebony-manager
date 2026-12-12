@@ -67,6 +67,7 @@ export function MonthlyPayrollChart({ composition, year }: { composition: MonthC
               className="absolute right-2 translate-y-1/2 text-[10px] leading-none tabular-nums text-muted-foreground"
               style={{ bottom: tick * pxPerDollar }}
             >
+              {/* ui-allow: eje de la gráfica en miles («$5k»), no un monto */}
               {tick === 0 ? "$0" : tick >= 1000 ? `$${tick / 1000}k` : `$${tick}`}
             </span>
           ))}
