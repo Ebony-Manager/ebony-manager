@@ -23,7 +23,7 @@ Todo lo que haga la app más barata, más rápida o más estable:
 - Antes de subir: `npx tsc --noEmit`, `npx eslint`, `npx vitest run` y `npx next build`. Seguir `CLAUDE.md` y `UI-RULES.md`.
 - Commits con la línea de coautoría que indique la sesión. Se sube a `main` y se despliega a producción con Vercel
   (`create_deployment`, `gitSource` github `Ebony-Manager/ebony-manager`, `ref: main`, con el `sha` exacto). La compilación tarda ~5 min.
-- **Revisión diaria silenciosa (desde el 11 dic, pedida por Carlos):** 16:35 hora de Panamá, mar/mié/vie/sáb/dom; guarda las cifras
+- **Revisión diaria silenciosa (desde el 11 dic, pedida por Carlos):** 16:35 hora de Panamá, mar/mié/vie (sin fines de semana desde el 13 dic, pedido de Carlos); guarda las cifras
   del día (los registros de Supabase duran ~24 h en el plan gratis) y solo avisa si hay algo que corregir. Lunes y jueves, la completa.
 - Logs de Supabase: `query_logs` en ventanas de ≤ 24 h (la ruta está en `log_attributes['request.path']`; no hay usuario,
   usar `request.headers.cf_connecting_ip` — las IP de Vercel/AWS son el servidor de la app).
