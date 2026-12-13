@@ -1222,3 +1222,28 @@ export async function clearPeriodHours(year: number, month: number, half: 1 | 2)
   if (error) throw new Error(error.message);
   return data?.length ?? 0;
 }
+
+// ============================================================================
+// Décimo en su quincena (1ª de abril, agosto y diciembre)
+// ============================================================================
+
+/** ¿Es la quincena en que se paga el décimo? (la 1ª de abril, agosto o diciembre: cierran el 15). */
+export const isDecimoPeriod = (month: number, half: 1 | 2) => half === 1 && [4, 8, 12].includes(month);
+
+/**
+ * Quién lleva prestaciones y todavía no tiene el décimo puesto en esa quincena (ni la quincena pagada), con su
+ * acumulado: lo mismo que muestra su ficha en Prestaciones.
+ */
+export async function getDecimoToFill(year: number, month: number): Promise<{ employeeId: string; name: string; cents: number }[]> {
+  if (!isDecimoPeriod(month, 1)) return [];
+  const rows = await getRegistroForPeriod(year, month, 1);
+  const pending = rows.filter((r) => r.employee.benefitsEnabled && r.employee.status === "ACTIVE" && !r.total.entry?.paid && !r.total.entry?.decimoPaidCents);
+  const out = await Promise.all(
+    pending.map(async (r) => {
+      const detail = await getEmployeeAnnualDetail(r.employee.id, year);
+      const d = detail.find((x) => x.month === month && x.half === 1);
+      return { employeeId: r.employee.id, name: r.employee.name, cents: d ? (d.decimoAccrualBenefitsCents ?? d.decimoAccrualCents) : 0 };
+    }),
+  );
+  return out.filter((x) => x.cents > 0);
+}

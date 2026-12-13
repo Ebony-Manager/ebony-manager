@@ -36,7 +36,7 @@ import { computeRegistroSimpleTotals } from "@/lib/planilla/payroll-registro-tot
 import { matchesEmployeeQuery, numberEmployees } from "@/lib/planilla/employee-search";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
-import { getRegistroAction, upsertPayrollEntryAction } from "./actions";
+import { fillDecimoAction, getDecimoToFillAction, getRegistroAction, upsertPayrollEntryAction } from "./actions";
 import { LEDGER_CATEGORY_LABEL_KEY } from "./ledger-labels";
 import { PayrollKpiCard } from "./payroll-kpi-card";
 import { EmployeeSearchInput } from "./employee-search-input";
@@ -96,12 +96,20 @@ export function RegistroView({
   // Buscador de empleado: la tabla se queda solo con quien coincida.
   const [query, setQuery] = React.useState("");
 
+  // Quincena de décimo (1ª de abril, agosto, diciembre): quién lleva prestaciones y todavía no lo tiene puesto.
+  const [decimoToFill, setDecimoToFill] = React.useState<{ key: string; list: { name: string; cents: number }[] } | null>(null);
+  const [fillingDecimo, setFillingDecimo] = React.useState(false);
+
   const load = React.useCallback(() => {
     const fetchedFor = period;
     startTransition(async () => {
       const data = await getRegistroAction(fetchedFor.year, fetchedFor.month, fetchedFor.half);
       setRows({ period: fetchedFor, data });
     });
+    if (fetchedFor.half === 1 && [4, 8, 12].includes(fetchedFor.month))
+      void getDecimoToFillAction(fetchedFor.year, fetchedFor.month)
+        .then((list) => setDecimoToFill({ key: `${fetchedFor.year}-${fetchedFor.month}`, list }))
+        .catch(() => setDecimoToFill(null));
   }, [period]);
 
   React.useEffect(() => {
@@ -315,8 +323,40 @@ export function RegistroView({
   // Títulos de columna como en el resto de las tablas (texto normal, tenue), no en MAYÚSCULAS.
   const th = "whitespace-nowrap px-3 py-[11px] text-xs font-medium text-muted-foreground";
 
+  const decimoPending =
+    decimoToFill && decimoToFill.key === `${dataPeriod.year}-${dataPeriod.month}` && dataPeriod.half === 1 ? decimoToFill.list : [];
+  async function fillDecimo() {
+    setFillingDecimo(true);
+    try {
+      const res = await fillDecimoAction(dataPeriod.year, dataPeriod.month);
+      toast.success(tt("decimo_filled").replace("{n}", String(res.filled)).replace("{total}", formatCents(res.cents)));
+      load();
+    } catch {
+      toast.error(tt("load_failed"));
+    } finally {
+      setFillingDecimo(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-3">
+      {decimoPending.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3">
+          <Award className="size-5 shrink-0 text-primary" />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-medium text-foreground">{tt("decimo_banner_title")}</p>
+            <p className="text-xs text-muted-foreground">
+              {tt("decimo_banner_body")
+                .replace("{n}", String(decimoPending.length))
+                .replace("{total}", formatCents(decimoPending.reduce((s, x) => s + x.cents, 0)))}{" "}
+              {decimoPending.map((x) => `${x.name} ${formatCents(x.cents)}`).join(" · ")}
+            </p>
+          </div>
+          <Button size="sm" disabled={fillingDecimo} onClick={() => void fillDecimo()}>
+            {tt("decimo_fill")}
+          </Button>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-[14px] sm:grid-cols-3 lg:grid-cols-5">
         <PayrollKpiCard icon={Wallet} color="var(--payroll-total-due)" label={tt("kpi_total_due")} value={formatCents(totalCents)} sublabel={`${allRows.length} ${tt("kpi_employees_count")}`} />
         <PayrollKpiCard icon={Banknote} category="descuentoPrestamos" label={tt("kpi_loan_installments")} value={formatCents(loansCents)} sublabel={pct(loansCents)} />

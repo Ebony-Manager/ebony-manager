@@ -456,6 +456,13 @@ export const strings = {
   // Módulo Planilla (Fase 2). Solo-admin. Portado de Atlas — todo el
   // texto visible pasa por acá para salir ES/EN.
   planilla: {
+    decimo_banner_title: { es: "Quincena del décimo", en: "Thirteenth-month pay period" },
+    decimo_banner_body: {
+      es: "{n} personas con prestaciones todavía no tienen el décimo puesto ({total}). «Llenar décimo» le pone a cada una su acumulado; después se puede cambiar en su quincena.",
+      en: "{n} people with benefits don't have the thirteenth-month pay yet ({total}). “Fill” sets each one's accrued amount; it can be changed afterwards in their pay period.",
+    },
+    decimo_fill: { es: "Llenar décimo", en: "Fill thirteenth-month" },
+    decimo_filled: { es: "Décimo puesto a {n} personas · {total}", en: "Thirteenth-month set for {n} people · {total}" },
     title: { es: "Planilla", en: "Payroll" },
     subtitle: { es: "Empleados asalariados por quincena", en: "Salaried employees, paid biweekly" },
     tab_registro: { es: "Registro", en: "Register" },

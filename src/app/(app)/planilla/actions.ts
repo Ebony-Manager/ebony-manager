@@ -58,6 +58,20 @@ export async function upsertPayrollEntryAction(input: payroll.UpsertEntryInput) 
   return payroll.upsertEntry(input);
 }
 
+/** Quincena de décimo: quién lleva prestaciones y todavía no tiene el décimo puesto, con su acumulado. */
+export async function getDecimoToFillAction(year: number, month: number) {
+  await requireModule("planilla");
+  return payroll.getDecimoToFill(year, month);
+}
+
+/** «Llenar décimo»: le pone a cada uno su acumulado en la quincena (solo a quien sigue sin él). Devuelve cuántos. */
+export async function fillDecimoAction(year: number, month: number) {
+  await requireModule("planilla");
+  const list = await payroll.getDecimoToFill(year, month);
+  for (const x of list) await payroll.upsertEntry({ employeeId: x.employeeId, periodYear: year, periodMonth: month, periodHalf: 1, decimoPaidCents: x.cents });
+  return { filled: list.length, cents: list.reduce((s, x) => s + x.cents, 0) };
+}
+
 /** Borra las horas/días descontados y las horas extra de la quincena (rehacer una importación). */
 export async function clearPeriodHoursAction(year: number, month: number, half: 1 | 2) {
   await requireModule("planilla", "asistencia");
