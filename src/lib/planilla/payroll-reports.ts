@@ -215,15 +215,18 @@ export function computeUpcomingObligations(
   for (const h of histories) {
     if (h.employee.status !== "ACTIVE") continue;
     const ctx = buildEmployeeContext(h.entries, toLite(h.ledger));
-    const benefitsBase = h.employee.benefitsBaseSalaryCents ?? undefined;
-    decimoPendingCents += computeDecimoAccrualCore(ctx.lookup, asOf, benefitsBase);
-    vacacionPendingCents += computeVacationAccrualCore(
-      ctx.periodsWithEntries,
-      ctx.lastVacationPayout(asOf),
-      ctx.lookup,
-      asOf,
-      benefitsBase
-    );
+    // Décimo y vacaciones solo de quien lleva prestaciones (los demás no las acumulan); los préstamos, de todos.
+    if (h.employee.benefitsEnabled) {
+      const benefitsBase = h.employee.benefitsBaseSalaryCents ?? undefined;
+      decimoPendingCents += computeDecimoAccrualCore(ctx.lookup, asOf, benefitsBase);
+      vacacionPendingCents += computeVacationAccrualCore(
+        ctx.periodsWithEntries,
+        ctx.lastVacationPayout(asOf),
+        ctx.lookup,
+        asOf,
+        benefitsBase
+      );
+    }
     const entryPaidById = new Map(h.entries.map((e) => [e.id, e.paid]));
     const balance = computeLedgerBalance(h.ledger, entryPaidById);
     if (balance > 0) {

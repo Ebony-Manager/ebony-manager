@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PayrollEmployee, PayrollEntry } from "@/types/planilla";
-import { computeLedgerBalance, computeLedgerBalanceToDate, computeMonthlyComposition, type EmployeeHistory, type LedgerRowFull } from "./payroll-reports";
+import { computeLedgerBalance, computeLedgerBalanceToDate, computeMonthlyComposition, computeUpcomingObligations, type EmployeeHistory, type LedgerRowFull } from "./payroll-reports";
 
 function entry(id: string, month: number, half: 1 | 2, over: Partial<PayrollEntry> = {}): PayrollEntry {
   return {
@@ -64,5 +64,21 @@ describe("computeLedgerBalanceToDate", () => {
     // Descuento a terceros (ej. una financiera): no es dinero que se le deba a Ebony.
     expect(computeLedgerBalanceToDate([led("debt", 83097, "2026-09-30", null, "tercero")], NOW)).toBe(0);
     expect(computeLedgerBalance([led("debt", 83097, "2026-09-30", null, "tercero"), led("debt", 1000, "2026-09-30")], new Map())).toBe(1000);
+  });
+});
+
+describe("computeUpcomingObligations", () => {
+  const entries = [entry("a", 1, 1, { basePayCents: 50000 }), entry("b", 1, 2, { basePayCents: 50000 })];
+  const AS_OF = { year: 2026, month: 2, half: 1 as const };
+  it("décimo y vacaciones solo de quien lleva prestaciones; los préstamos, de todos", () => {
+    const sin = { employee: { ...EMP, benefitsEnabled: false }, entries, ledger: [led("debt", 3000, "2026-01-15")] } as EmployeeHistory;
+    const con = { employee: { ...EMP, benefitsEnabled: true }, entries, ledger: [] } as EmployeeHistory;
+    const soloSin = computeUpcomingObligations([sin], AS_OF, "2026-04-15");
+    expect(soloSin.decimoPendingCents).toBe(0);
+    expect(soloSin.vacacionPendingCents).toBe(0);
+    expect(soloSin.prestamosPendingCents).toBe(3000);
+    const conAmbos = computeUpcomingObligations([sin, con], AS_OF, "2026-04-15");
+    expect(conAmbos.decimoPendingCents).toBeGreaterThan(0);
+    expect(conAmbos.vacacionPendingCents).toBeGreaterThan(0);
   });
 });
