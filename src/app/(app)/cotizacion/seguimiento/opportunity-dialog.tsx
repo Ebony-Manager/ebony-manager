@@ -455,7 +455,15 @@ export function OpportunityDialog({
                   />
                 </FormSection>
               )}
-              <NotesLog id={existing.id} />
+              <NotesLog
+                id={existing.id}
+                onFollowUp={(d) => {
+                  // La nota corrió el próximo seguimiento: se refleja aquí (y en la base de «sin cambios»), si no, Guardar
+                  // lo devolvería a la fecha vieja.
+                  setForm((f) => ({ ...f, nextFollowUp: d ?? "" }));
+                  initial.current = JSON.stringify({ ...JSON.parse(initial.current), nextFollowUp: d ?? "" });
+                }}
+              />
             </>
           )}
 
@@ -548,7 +556,7 @@ function LinkedQuotes({ o, lang }: { o: Opportunity; lang: "es" | "en" }) {
 }
 
 /** Bitácora: llamadas, mensajes, lo que dijo el cliente. Lo más nuevo arriba. */
-function NotesLog({ id }: { id: string }) {
+function NotesLog({ id, onFollowUp }: { id: string; onFollowUp: (date: string | null) => void }) {
   const { tv, lang } = useTv();
   const [notes, setNotes] = React.useState<OpportunityNote[] | null>(null);
   const [body, setBody] = React.useState("");
@@ -573,6 +581,7 @@ function NotesLog({ id }: { id: string }) {
     const res = await addOpportunityNoteAction(id, body);
     setSaving(false);
     if (!res.ok) return void toast.error(res.error);
+    onFollowUp(res.data);
     setBody("");
     await load();
   }

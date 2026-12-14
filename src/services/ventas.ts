@@ -256,9 +256,13 @@ export async function getOpportunityNotes(id: string): Promise<OpportunityNote[]
   return (data ?? []).map((n) => ({ id: n.id, opportunityId: n.opportunity_id, body: n.body, createdByName: n.created_by_name, createdAt: n.created_at }));
 }
 
-export async function addOpportunityNote(id: string, body: string): Promise<void> {
+/** Anota en la bitácora. Devuelve el próximo seguimiento como quedó (la nota de una Enviada lo corre 7 días). */
+export async function addOpportunityNote(id: string, body: string): Promise<string | null> {
   const supabase = await createClient();
   fail((await supabase.from("sales_opportunity_notes").insert({ opportunity_id: id, body: body.trim() })).error);
+  const { data, error } = await supabase.from("sales_opportunities").select("next_follow_up").eq("id", id).single();
+  fail(error);
+  return data!.next_follow_up;
 }
 
 export async function getSalesPeople(): Promise<SalesPerson[]> {
