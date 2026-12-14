@@ -14,7 +14,8 @@ import type { DayResolution, RawPunch } from "@/lib/attendance/types";
 export interface AttendanceStatus {
   /** Última ponchada guardada de cada fuente (fecha y minutos), o null. */
   lastReloj: { date: string; minutes: number } | null;
-  lastJotform: { date: string; minutes: number } | null;
+  /** Última ponchada desde el celular (la app «Ponchar»; antes, el Jotform). */
+  lastPhone: { date: string; minutes: number } | null;
 }
 
 export async function getPunches(from: string, to: string): Promise<RawPunch[]> {
@@ -132,11 +133,11 @@ export async function reviewPunch(id: string, approve: boolean, userId: string):
 
 export async function getAttendanceStatus(): Promise<AttendanceStatus> {
   const supabase = await createClient();
-  const last = async (source: "reloj" | "jotform") => {
+  const last = async (sources: ("reloj" | "jotform" | "app")[]) => {
     const { data, error } = await supabase
       .from("attendance_punches")
       .select("punch_date, punch_minutes")
-      .eq("source", source)
+      .in("source", sources)
       .order("punch_date", { ascending: false })
       .order("punch_minutes", { ascending: false })
       .limit(1)
@@ -144,8 +145,8 @@ export async function getAttendanceStatus(): Promise<AttendanceStatus> {
     if (error) throw new Error(error.message);
     return data ? { date: data.punch_date, minutes: data.punch_minutes } : null;
   };
-  const [lastReloj, lastJotform] = await Promise.all([last("reloj"), last("jotform")]);
-  return { lastReloj, lastJotform };
+  const [lastReloj, lastPhone] = await Promise.all([last(["reloj"]), last(["app", "jotform"])]);
+  return { lastReloj, lastPhone };
 }
 
 /** Guarda las marcaciones de un archivo. Devuelve cuántas eran nuevas y cuántas ya estaban. */

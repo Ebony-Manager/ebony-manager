@@ -277,18 +277,21 @@ export function AsistenciaView({ onApplied, canPayroll = true }: { onApplied: ()
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
+        {/* Celular: el período y «Mapa» (solo el ícono) comparten la primera línea; las subidas, la segunda. */}
         <Stepper
           fill
+          className="min-w-0 basis-0 grow sm:basis-auto sm:grow-0"
           label={label}
           onPrev={() => setPeriod((p) => previousPeriod(p.year, p.month, p.half))}
           onNext={() => setPeriod((p) => nextPeriod(p))}
         />
-        <Button size="sm" variant="outline" className="h-9 sm:h-8" onClick={() => setMapOpen(true)}>
-          <MapIcon className="size-3.5" />
-          {tg("att_map_btn")}
+        <Button size="sm" variant="outline" className="h-9 max-sm:w-9 max-sm:px-0 sm:h-8" onClick={() => setMapOpen(true)} aria-label={tg("att_map_btn")} title={tg("att_map_btn")}>
+          <MapIcon className="size-4 sm:size-3.5" />
+          <span className="max-sm:sr-only">{tg("att_map_btn")}</span>
         </Button>
         {mapOpen && <AttendanceMapDialog onClose={() => setMapOpen(false)} />}
-        {/* Celular: las dos subidas lado a lado y "Pasar a la Quincena" a todo el ancho. Solo con Planilla. */}
+        {/* Celular: «Subir reloj» y «Pasar a la Quincena» lado a lado. Solo con Planilla. El Jotform ya no se sube
+            (Carlos, 14 dic: lo reemplaza la app «Ponchar»); el formato del archivo se reconoce por su contenido. */}
         {canPayroll && (
         <div className="grid w-full grid-cols-2 gap-2 sm:ml-auto sm:flex sm:w-auto sm:flex-wrap sm:items-center">
           <label className={`${uploadBtn} ${uploading ? "pointer-events-none opacity-50" : ""}`}>
@@ -296,12 +299,7 @@ export function AsistenciaView({ onApplied, canPayroll = true }: { onApplied: ()
             {tg("att_upload_clock")}
             <input type="file" accept=".csv,.xls,.xlsx" className="sr-only" onChange={(e) => void onFile(e.currentTarget)} />
           </label>
-          <label className={`${uploadBtn} ${uploading ? "pointer-events-none opacity-50" : ""}`}>
-            <Upload className="size-3.5" />
-            {tg("att_upload_jotform")}
-            <input type="file" accept=".xlsx,.xls,.csv" className="sr-only" onChange={(e) => void onFile(e.currentTarget)} />
-          </label>
-          <Button size="sm" className="col-span-2 h-9 sm:h-8" disabled={!ready} onClick={() => setApplyOpen(true)}>
+          <Button size="sm" className="h-9 sm:h-8" disabled={!ready} onClick={() => setApplyOpen(true)}>
             {tg("att_to_quincena")}
           </Button>
         </div>
@@ -356,7 +354,7 @@ export function AsistenciaView({ onApplied, canPayroll = true }: { onApplied: ()
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             <Smartphone className="size-3.5" />
-            {tg("att_last_jotform")}: <span className="font-medium text-foreground">{when(loaded.status.lastJotform)}</span>
+            {tg("att_last_phone")}: <span className="font-medium text-foreground">{when(loaded.status.lastPhone)}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Clock className="size-3.5" />

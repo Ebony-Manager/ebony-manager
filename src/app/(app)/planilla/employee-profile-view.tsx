@@ -9,7 +9,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import Link from "next/link";
-import { KeyRound, LogOut, Pencil, Settings, Trash2, UserCheck } from "lucide-react";
+import { KeyRound, LogOut, Pencil, Settings, Smartphone, Trash2, UserCheck } from "lucide-react";
 
 import type { ComponentProps } from "react";
 
@@ -39,7 +39,7 @@ import { SalaryHistorySection } from "./salary-history-section";
 import { EmployeeBenefitsSection } from "./employee-benefits-section";
 import { EmployeeStatementSection } from "./employee-statement-section";
 import { EmployeeLoansSection } from "./employee-loans-section";
-import { PunchAccessSection } from "./punch-access-section";
+import { PunchAccessDialog } from "./punch-access-section";
 import { ProfilePhotoPicker } from "@/components/shared/profile-photo-picker";
 import { IdDocumentFile } from "@/components/shared/id-document-file";
 import { jotformDocumentUrlFromNotes } from "@/lib/personal/jotform-intake";
@@ -127,6 +127,7 @@ export function EmployeeProfileView({
   const [liqOpen, setLiqOpen] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [giveAccessOpen, setGiveAccessOpen] = React.useState(false);
+  const [punchOpen, setPunchOpen] = React.useState(false);
   const [togglingStatus, setTogglingStatus] = React.useState(false);
   const [photoUrl, setPhotoUrl] = React.useState<string | null>(initialPhotoUrl);
   const [photoPath, setPhotoPath] = React.useState<string | null>(employee.photoPath);
@@ -216,6 +217,19 @@ export function EmployeeProfileView({
                         </DropdownMenuItem>
                       )
                     )}
+                  </>
+                )}
+                {/* Ponchar con el celular: su enlace personal (ventana aparte). */}
+                {punchAccess !== undefined && !isInactive && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => window.setTimeout(() => setPunchOpen(true), 0)}>
+                      <Smartphone className="size-3.5" />
+                      {tt("pa_title")}
+                      <span className="ml-auto text-xs text-muted-foreground">
+                        {!punchAccess ? tt("pa_short_none") : punchAccess.active ? tt("pa_short_on") : tt("pa_short_off")}
+                      </span>
+                    </DropdownMenuItem>
                   </>
                 )}
                 <DropdownMenuSeparator />
@@ -383,7 +397,7 @@ export function EmployeeProfileView({
         )}
 
         {punchAccess !== undefined && !isInactive && (
-          <PunchAccessSection employeeId={employee.id} employeeName={employee.name} phone={employee.phone} status={punchAccess} />
+          <PunchAccessDialog open={punchOpen} onOpenChange={setPunchOpen} employeeId={employee.id} employeeName={employee.name} phone={employee.phone} status={punchAccess} />
         )}
 
         {/* Mismo orden que la ficha del contratista: sueldo, prestaciones, préstamos y, al final, el estado de cuenta. */}

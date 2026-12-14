@@ -370,12 +370,11 @@ export const strings = {
     rates: { es: "Tarifas", en: "Rates" },
     rates_title: { es: "Tarifas de mano de obra", en: "Labor rates" },
     att_upload_clock: { es: "Subir reloj", en: "Upload clock" },
-    att_upload_jotform: { es: "Subir Jotform", en: "Upload Jotform" },
     att_to_quincena: { es: "Pasar a la Quincena", en: "Send to Pay period" },
     att_uploaded: { es: "Ponchadas guardadas", en: "Punches saved" },
     att_new: { es: "nuevas", en: "new" },
     att_already: { es: "ya estaban", en: "already there" },
-    att_last_jotform: { es: "Jotform (llega solo): última ponchada", en: "Jotform (arrives on its own): last punch" },
+    att_last_phone: { es: "Celular (llega solo): última ponchada", en: "Phone (arrives on its own): last punch" },
     att_last_clock: { es: "Reloj (se sube el archivo): última ponchada", en: "Clock (file upload): last punch" },
     att_never: { es: "ninguna todavía", en: "none yet" },
     att_kpi_late: { es: "Llegadas tarde", en: "Late arrivals" },
@@ -481,6 +480,9 @@ export const strings = {
   // texto visible pasa por acá para salir ES/EN.
   planilla: {
     pa_title: { es: "Ponchar con el celular", en: "Punch from phone" },
+    pa_short_none: { es: "Sin enlace", en: "No link" },
+    pa_short_on: { es: "Activo", en: "Active" },
+    pa_short_off: { es: "Desactivado", en: "Disabled" },
     pa_none: { es: "Todavía no tiene enlace", en: "No link yet" },
     pa_off: { es: "Enlace desactivado: no puede ponchar con el celular", en: "Link disabled: can't punch from phone" },
     pa_on: { es: "Enlace activo desde el {date}", en: "Link active since {date}" },

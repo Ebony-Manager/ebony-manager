@@ -8,7 +8,7 @@ import { useLang } from "@/context/language-context";
 import { strings, t } from "@/lib/i18n";
 import { formatDate } from "@/lib/planilla/format";
 import { Button } from "@/components/ui/button";
-import { ProfileCard } from "@/components/shared/profile-card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ConfirmButton } from "@/components/shared/confirm-button";
 import { createPunchLinkAction, setPunchAccessAction } from "./punch-access-actions";
 
@@ -22,13 +22,19 @@ function waNumber(phone: string | null): string | null {
 /**
  * Ficha del empleado · «Ponchar con el celular»: su enlace personal a Mi espacio (sin Google ni contraseña). Al
  * crearlo se ve una sola vez, para copiarlo o mandarlo por WhatsApp; crear otro deja sin efecto el anterior.
+ * Es una ventana que se abre desde el menú del engranaje de la ficha (Carlos, 14 dic: un bloque solo para esto
+ * ocupaba mucho).
  */
-export function PunchAccessSection({
+export function PunchAccessDialog({
+  open,
+  onOpenChange,
   employeeId,
   employeeName,
   phone,
   status,
 }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   employeeId: string;
   employeeName: string;
   phone: string | null;
@@ -67,13 +73,49 @@ export function PunchAccessSection({
       ? tt("pa_off")
       : `${tt("pa_on", { date: formatDate(lang, status.createdAt.slice(0, 10)) })}${status.lastUsedAt ? ` · ${tt("pa_last_used", { date: formatDate(lang, status.lastUsedAt.slice(0, 10)) })}` : ` · ${tt("pa_never_used")}`}`;
 
+  const close = (o: boolean) => {
+    if (!o) setLink(null);
+    onOpenChange(o);
+  };
+
   return (
-    <ProfileCard
-      icon={Smartphone}
-      title={tt("pa_title")}
-      subtitle={subtitle}
-      action={
-        <div className="flex flex-wrap gap-2">
+    // ui-allow: sin-campos (no hay nada que escribir: solo crear, copiar o desactivar el enlace)
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent className="max-w-md" onOpenAutoFocus={(e) => e.preventDefault()}>
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Smartphone className="size-4 text-primary" />
+            {tt("pa_title")}
+          </DialogTitle>
+          <DialogDescription>{subtitle}</DialogDescription>
+        </DialogHeader>
+        {link ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-xs text-muted-foreground">{tt("pa_once")}</p>
+            <p className="break-all rounded-lg bg-muted/50 px-3 py-2 font-mono text-xs text-foreground">{link}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  void navigator.clipboard.writeText(link).then(() => toast.success(tt("pa_copied")));
+                }}
+              >
+                <Copy className="size-4" />
+                {tt("pa_copy")}
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <a href={wa ? `https://wa.me/${wa}?text=${encodeURIComponent(message)}` : `https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">
+                  <MessageCircle className="size-4" />
+                  {tt("pa_whatsapp")}
+                </a>
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">{tt("pa_explain")}</p>
+        )}
+        <DialogFooter className="gap-2">
           {status?.active && <ConfirmButton icon={PowerOff} label={tt("pa_disable")} confirmLabel={tt("pa_disable_confirm")} onConfirm={() => void toggle(false)} disabled={busy} />}
           {status && !status.active && (
             <Button variant="outline" size="sm" disabled={busy} onClick={() => void toggle(true)}>
@@ -84,35 +126,8 @@ export function PunchAccessSection({
             <Link2 className="size-4" />
             {status ? tt("pa_new") : tt("pa_create")}
           </Button>
-        </div>
-      }
-    >
-      {link ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-xs text-muted-foreground">{tt("pa_once")}</p>
-          <p className="break-all rounded-lg bg-muted/50 px-3 py-2 font-mono text-xs text-foreground">{link}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                void navigator.clipboard.writeText(link).then(() => toast.success(tt("pa_copied")));
-              }}
-            >
-              <Copy className="size-4" />
-              {tt("pa_copy")}
-            </Button>
-            <Button asChild variant="outline" size="sm">
-              <a href={wa ? `https://wa.me/${wa}?text=${encodeURIComponent(message)}` : `https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">
-                <MessageCircle className="size-4" />
-                {tt("pa_whatsapp")}
-              </a>
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">{tt("pa_explain")}</p>
-      )}
-    </ProfileCard>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
