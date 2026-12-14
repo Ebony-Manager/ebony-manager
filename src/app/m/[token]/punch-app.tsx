@@ -99,7 +99,8 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
   });
   const [picking, setPicking] = React.useState(false);
   const [geo, setGeo] = React.useState<{ state: "pending" | "ok" | "denied" | "unavailable"; lat?: number; lng?: number; accuracy?: number }>({ state: "pending" });
-  const [now, setNow] = React.useState(() => new Date());
+  // La hora en pantalla es la del celular: arranca vacía y se llena al montar (el servidor no la sabe).
+  const [now, setNow] = React.useState<Date | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [done, setDone] = React.useState<{ kind: "in" | "out"; minutes: number; place: string; offline: boolean; review: boolean } | null>(null);
   const [queued, setQueued] = React.useState(0);
@@ -128,6 +129,8 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
   }, []);
 
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- la hora (y si hay GPS) solo se sabe en el celular, al montar.
+    setNow(new Date());
     const tick = window.setInterval(() => setNow(new Date()), 1000);
     const goOnline = () => {
       setOnline(true);
@@ -158,7 +161,6 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
         (e) => setGeo({ state: e.code === e.PERMISSION_DENIED ? "denied" : "unavailable" }),
         { enableHighAccuracy: true, maximumAge: 30_000, timeout: 20_000 },
       );
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- el navegador no tiene GPS: se sabe al montar.
     else setGeo({ state: "unavailable" });
     return () => {
       window.clearInterval(tick);
@@ -209,7 +211,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
     }
   }
 
-  const today = new Intl.DateTimeFormat(lang === "en" ? "en-US" : "es-PA", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+  const today = new Intl.DateTimeFormat(lang === "en" ? "en-US" : "es-PA", { weekday: "long", day: "numeric", month: "long" }).format(now ?? new Date());
 
   if (done)
     return (
@@ -392,15 +394,15 @@ function Hero({ name, photoUrl, birthday, now, last, today, mt }: {
   name: string;
   photoUrl: string | null;
   birthday: boolean;
-  now: Date;
+  now: Date | null;
   last: PunchContext["last"];
   today: string;
   mt: Mt;
 }) {
   const first = name.split(" ")[0];
-  const h = now.getHours();
+  const h = now?.getHours() ?? 8;
   const greet = birthday ? mt("bday", { name: first }) : mt(h < 12 ? "hello_morning" : h < 18 ? "hello_afternoon" : "hello_evening", { name: first });
-  const secsToday = h * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  const secsToday = now ? h * 3600 + now.getMinutes() * 60 + now.getSeconds() : 0;
   const onShift = last?.kind === "in" ? Math.max(0, secsToday - last.minutes * 60) : null;
   return (
     <section className="relative overflow-hidden rounded-3xl bg-primary px-5 pt-4 pb-5 text-primary-foreground shadow-lg">
@@ -416,28 +418,34 @@ function Hero({ name, photoUrl, birthday, now, last, today, mt }: {
       />
       <div aria-hidden className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-primary-foreground/15 blur-3xl" />
       <div className="relative flex items-center gap-3">
-        <span className="rounded-full ring-2 ring-primary-foreground/40">
+        <span className="rounded-full bg-background ring-2 ring-primary-foreground/40">
           <PersonAvatar name={name} photoUrl={photoUrl} size="md" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-semibold">{greet}</p>
-          <p className="text-xs opacity-80 first-letter:uppercase">{today}</p>
+          <p className="truncate text-base font-semibold">{now ? greet : first}</p>
+          <p className="min-h-4 text-xs opacity-80 first-letter:uppercase">{now ? today : ""}</p>
         </div>
       </div>
-      <div className="relative mt-4 flex items-end gap-1.5 font-mono tabular-nums">
-        <span className="text-6xl leading-none font-semibold tracking-tighter">
-          {((h + 11) % 12) + 1}
-          <span className="animate-pulse">:</span>
-          {pad(now.getMinutes())}
-        </span>
-        <span className="mb-1 flex flex-col text-sm leading-tight opacity-80">
-          <span>{pad(now.getSeconds())}</span>
-          <span>{h < 12 ? "a. m." : "p. m."}</span>
-        </span>
+      <div className="relative mt-4 flex h-15 items-end gap-2">
+        {now && (
+          <>
+            <span className="font-mono text-6xl leading-none font-semibold tracking-tighter tabular-nums">
+              {((h + 11) % 12) + 1}
+              <span className="animate-pulse">:</span>
+              {pad(now.getMinutes())}
+            </span>
+            <span className="mb-1 flex flex-col text-sm leading-tight opacity-80">
+              <span className="font-mono tabular-nums">{pad(now.getSeconds())}</span>
+              <span>{h < 12 ? "a. m." : "p. m."}</span>
+            </span>
+          </>
+        )}
       </div>
       <p className="relative mt-1 text-[11px] tracking-wide uppercase opacity-70">{mt("time_note")}</p>
       <div className="relative mt-4 inline-flex items-center gap-2 rounded-full bg-primary-foreground/15 px-3 py-1.5 text-sm font-medium backdrop-blur">
-        {onShift !== null ? (
+        {!now ? (
+          <span className="h-5" />
+        ) : onShift !== null ? (
           <>
             <span className="relative flex size-2.5">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75" />
