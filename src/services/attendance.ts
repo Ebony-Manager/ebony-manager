@@ -23,7 +23,7 @@ export async function getPunches(from: string, to: string): Promise<RawPunch[]> 
   const rows = await selectAllRows((a, b) =>
     supabase
       .from("attendance_punches")
-      .select("source, raw_name, code, punch_date, punch_minutes, kind, location, photo_path")
+      .select("source, raw_name, code, punch_date, punch_minutes, kind, location, photo_path, employee_id")
       .gte("punch_date", from)
       .lte("punch_date", to)
       // Las de la app por revisar (sin conexión, hora dudosa) no cuentan hasta aprobarlas: ver getPunchesToReview.
@@ -40,6 +40,7 @@ export async function getPunches(from: string, to: string): Promise<RawPunch[]> 
     source: r.source === "jotform" ? "jotform" : r.source === "app" ? "app" : "reloj",
     ...(r.location ? { location: r.location } : {}),
     ...(r.photo_path ? { photoPath: r.photo_path } : {}),
+    ...(r.employee_id ? { employeeId: r.employee_id } : {}),
   }));
 }
 

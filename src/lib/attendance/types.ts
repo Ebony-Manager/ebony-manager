@@ -13,6 +13,8 @@ export interface RawPunch {
   location?: string;
   /** Selfie de la ponchada desde la app (bucket punch-photos). */
   photoPath?: string;
+  /** Empleado ya amarrado (la app, y las de Jotform viejas): no se busca por nombre. */
+  employeeId?: string;
 }
 
 export interface Schedule {

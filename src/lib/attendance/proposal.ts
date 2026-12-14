@@ -104,11 +104,13 @@ export function buildProposal(input: {
 }): { proposals: EmployeeProposal[]; unmatched: string[] } {
   const { from, to, employees } = input;
   const inRange = input.punches.filter((p) => p.date >= from && p.date <= to);
-  const { matched, unmatched } = matchEmployees(inRange.map((p) => p.name), employees, input.links);
+  // Las que ya traen su empleado (la app, y las de Jotform viejas) no se buscan por nombre.
+  const employeeById = new Map(employees.map((e) => [e.id, e]));
+  const { matched, unmatched } = matchEmployees(inRange.filter((p) => !p.employeeId).map((p) => p.name), employees, input.links);
 
   const byEmployee = new Map<string, RawPunch[]>();
   for (const p of inRange) {
-    const e = matched.get(p.name);
+    const e = p.employeeId ? employeeById.get(p.employeeId) : matched.get(p.name);
     if (!e) continue;
     byEmployee.set(e.id, [...(byEmployee.get(e.id) ?? []), p]);
   }

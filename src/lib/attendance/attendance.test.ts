@@ -309,6 +309,22 @@ describe("buildProposal", () => {
     expect(proposals[0].suggested).toMatchObject({ horasDescontadas: 0.33, diasDescontados: 1, extraHours: 1.23 });
   });
 
+  it("una ponchada con su empleado ya amarrado no se busca por nombre (ni sale «sin vincular»)", () => {
+    const { proposals, unmatched } = buildProposal({
+      from: "2026-10-05",
+      to: "2026-10-05",
+      employees: [emp("1", "Edgardo Guerra")],
+      punches: [
+        { ...p("Eee15", "2026-10-05", "07:30", "jotform"), employeeId: "1" },
+        { ...p("Eee15", "2026-10-05", "17:00", "jotform"), employeeId: "1" },
+        p("Nadie Conocido", "2026-10-05", "07:30"),
+      ],
+    });
+    expect(proposals[0].lateMinutes).toBe(0);
+    expect(proposals[0].blockingDays).toBe(0);
+    expect(unmatched).toEqual(["Nadie Conocido"]);
+  });
+
   it("horas descontadas = llegadas tarde + salidas temprano; los días sin salida se cuentan", () => {
     const { proposals } = buildProposal({
       from: "2026-10-05",
