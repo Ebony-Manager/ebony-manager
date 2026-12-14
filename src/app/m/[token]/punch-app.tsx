@@ -255,7 +255,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-background px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[calc(env(safe-area-inset-bottom)+1.25rem)] text-foreground">
       {birthday && <Confetti />}
-      <Hero name={name} photoUrl={photoUrl} birthday={birthday} now={now} last={last} today={today} kind={kind} mt={mt} />
+      <Hero name={name} photoUrl={photoUrl} birthday={birthday} now={now} last={last} today={today} mt={mt} />
 
       <InstallCard mt={mt} />
 
@@ -266,14 +266,31 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
         </div>
       )}
 
-      <div className={`flex items-center justify-between gap-2 rounded-2xl border px-4 py-3 transition-colors duration-500 ${kind === "in" ? "border-success/40 bg-success/5" : "border-warning/40 bg-warning/5"}`}>
-        <p className="text-base font-semibold">
-          {mt("will_mark")} <span className={kind === "in" ? "text-success" : "text-warning"}>{mt(kind === "in" ? "kind_in" : "kind_out")}</span>
-        </p>
-        <Button variant="ghost" className="h-11 px-2 text-primary" onClick={() => setKind(kind === "in" ? "out" : "in")}>
-          {mt("change")}
-        </Button>
-      </div>
+      {/* Entrada o salida: la que toca ya viene escogida; el color solo vive aquí (verde entrada, naranja salida). */}
+      <section className="flex flex-col gap-2" aria-label={mt("will_mark")}>
+        <p className="text-sm font-semibold">{mt("will_mark")}</p>
+        <div role="radiogroup" className="grid grid-cols-2 gap-1.5 rounded-2xl border border-border bg-card p-1.5">
+          {(["in", "out"] as const).map((k) => {
+            const on = kind === k;
+            const Icon = k === "in" ? LogIn : LogOut;
+            return (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setKind(k)}
+                className={`flex h-14 items-center justify-center gap-2 rounded-xl text-base font-bold tracking-wide transition-colors ${
+                  on ? (k === "in" ? "bg-success text-success-foreground shadow-sm" : "bg-warning text-warning-foreground shadow-sm") : "text-muted-foreground hover:bg-muted/50"
+                }`}
+              >
+                <Icon className="size-5" />
+                {mt(k === "in" ? "kind_in" : "kind_out")}
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       <section className="flex flex-col gap-2" aria-label={mt("where")}>
         <p className="text-sm font-semibold">{mt("where")}</p>
@@ -345,11 +362,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
           if (f) void onPhoto(f);
         }}
       />
-      <Button
-        className={`h-15 rounded-full text-[17px] transition-colors duration-500 ${kind === "in" ? "bg-success text-success-foreground hover:bg-success/90" : "bg-warning text-warning-foreground hover:bg-warning/90"}`}
-        disabled={busy || geo.state !== "ok"}
-        onClick={() => fileRef.current?.click()}
-      >
+      <Button className="h-15 rounded-full text-[17px]" disabled={busy || geo.state !== "ok"} onClick={() => fileRef.current?.click()}>
         <Camera className="size-5" />
         {busy ? mt("saving") : mt(kind === "in" ? "selfie_in" : "selfie_out")}
       </Button>
@@ -392,18 +405,16 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
  * Lo de arriba: saludo (o el cumpleaños), la hora en vivo con segundos y cómo va el día: en turno con el tiempo
- * corriendo, ya salió o todavía no poncha. Verde si toca entrada y naranja si toca salida: al cambiar, el color pasa
- * suave y un brillo cruza la tarjeta. Con una cuadrícula y un resplandor que se mueve lento.
+ * corriendo, ya salió o todavía no poncha. Tarjeta del color de la marca con una cuadrícula y un resplandor que se
+ * mueve lento.
  */
-function Hero({ name, photoUrl, birthday, now, last, today, kind, mt }: {
+function Hero({ name, photoUrl, birthday, now, last, today, mt }: {
   name: string;
   photoUrl: string | null;
   birthday: boolean;
   now: Date | null;
   last: PunchContext["last"];
   today: string;
-  /** Lo que se va a marcar: la tarjeta se pinta verde (entrada) o naranja (salida). */
-  kind: "in" | "out";
   mt: Mt;
 }) {
   const first = name.split(" ")[0];
@@ -413,9 +424,9 @@ function Hero({ name, photoUrl, birthday, now, last, today, kind, mt }: {
   const onShift = last?.kind === "in" ? Math.max(0, secsToday - last.minutes * 60) : null;
   return (
     <section
-      className={`relative overflow-hidden rounded-3xl px-5 pt-4 pb-5 shadow-lg transition-colors duration-700 ${kind === "in" ? "bg-success text-success-foreground" : "bg-warning text-warning-foreground"}`}
+      className="relative overflow-hidden rounded-3xl bg-primary px-5 pt-4 pb-5 text-primary-foreground shadow-lg"
     >
-      <style>{`@keyframes ebony-drift{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-90px,50px) scale(1.25)}}@keyframes ebony-sheen{0%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(220%) skewX(-20deg)}}@keyframes ebony-pop{0%{opacity:0;transform:translateY(-6px) scale(.9)}100%{opacity:1;transform:none}}`}</style>
+      <style>{`@keyframes ebony-drift{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-90px,50px) scale(1.25)}}`}</style>
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 opacity-[0.13]"
@@ -427,8 +438,6 @@ function Hero({ name, photoUrl, birthday, now, last, today, kind, mt }: {
         }}
       />
       <div aria-hidden className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-current/20 blur-3xl motion-safe:animate-[ebony-drift_7s_ease-in-out_infinite_alternate]" />
-      {/* Brillo que cruza una vez al cambiar entre entrada y salida. */}
-      <div key={kind} aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-current/20 blur-xl motion-safe:animate-[ebony-sheen_0.9s_ease-out_forwards] motion-reduce:hidden" style={{ transform: "translateX(-120%)" }} />
       <div className="relative flex items-center gap-3">
         <span className="rounded-full bg-background ring-2 ring-current/40">
           <PersonAvatar name={name} photoUrl={photoUrl} size="lg" />
@@ -452,13 +461,6 @@ function Hero({ name, photoUrl, birthday, now, last, today, kind, mt }: {
             </span>
           </>
         )}
-        <span
-          key={kind}
-          className="mb-1 ml-auto inline-flex self-end items-center gap-1 rounded-full bg-current/15 px-2.5 py-1 text-xs font-bold tracking-wider motion-safe:animate-[ebony-pop_0.4s_ease-out]"
-        >
-          {kind === "in" ? <LogIn className="size-3.5" /> : <LogOut className="size-3.5" />}
-          {mt(kind === "in" ? "kind_in" : "kind_out")}
-        </span>
       </div>
       <p className="relative mt-1 text-[11px] tracking-wide uppercase opacity-70">{mt("time_note")}</p>
       <div className="relative mt-4 inline-flex items-center gap-2 rounded-full bg-current/15 px-3 py-1.5 text-sm font-medium backdrop-blur">
