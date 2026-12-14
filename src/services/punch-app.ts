@@ -39,7 +39,7 @@ export async function resolveAccess(token: string): Promise<PunchEmployee | null
   const e = row.payroll_employees;
   let photoUrl: string | null = null;
   if (e.photo_path) {
-    const { data: signed } = await db.storage.from("employee-photos").createSignedUrl(e.photo_path, 86_400, { transform: { width: 160 } });
+    const { data: signed } = await db.storage.from("employee-photos").createSignedUrl(e.photo_path, 86_400);
     photoUrl = signed?.signedUrl ?? null;
   }
   return { id: e.id, name: e.name, photoUrl, birthday: !!e.birth_date && e.birth_date.slice(5) === panamaParts(Date.now()).date.slice(5) };

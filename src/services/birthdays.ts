@@ -27,7 +27,7 @@ export async function getTodayBirthdays(): Promise<BirthdayPerson[]> {
   return Promise.all(
     today.map(async (p) => {
       if (!p.photo_path) return { name: p.name, photoUrl: null };
-      const { data } = await db.storage.from(p.bucket).createSignedUrl(p.photo_path, 86_400, { transform: { width: 240 } });
+      const { data } = await db.storage.from(p.bucket).createSignedUrl(p.photo_path, 86_400);
       return { name: p.name, photoUrl: data?.signedUrl ?? null };
     }),
   );
