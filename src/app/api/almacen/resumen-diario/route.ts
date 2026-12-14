@@ -116,6 +116,19 @@ export async function GET(request: Request) {
       const r = await syncCalendar();
       return r ? `${r.created} nuevos, ${r.updated} cambiados, ${r.deleted} borrados` : "sin configurar";
     });
+    // Fotos de las ponchadas: se guardan 30 días; la ponchada (hora, lugar) queda para la planilla.
+    await step("fotos_ponchadas", async () => {
+      const db = adminClient();
+      const cutoff = new Date(Date.parse(`${todayInPanama()}T12:00:00Z`) - 30 * 86_400_000).toISOString().slice(0, 10);
+      const { data, error } = await db.from("attendance_punches").select("id, photo_path").not("photo_path", "is", null).lt("punch_date", cutoff).limit(500);
+      if (error) throw new Error(error.message);
+      if (!data.length) return "nada que borrar";
+      const { error: rmErr } = await db.storage.from("punch-photos").remove(data.map((p) => p.photo_path!));
+      if (rmErr) throw new Error(rmErr.message);
+      const { error: upErr } = await db.from("attendance_punches").update({ photo_path: null }).in("id", data.map((p) => p.id));
+      if (upErr) throw new Error(upErr.message);
+      return `${data.length} fotos borradas`;
+    });
     await step("push", async () => {
       const r = await dispatchNotices();
       return `${r.push} push · ${r.email} correos`;
