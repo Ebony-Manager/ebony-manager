@@ -11,7 +11,7 @@ export function panamaParts(ms: number): { date: string; minutes: number } {
   return { date: d.toISOString().slice(0, 10), minutes: d.getUTCHours() * 60 + d.getUTCMinutes() };
 }
 
-export type ReviewReason = "hora_no_verificada" | "subida_tarde";
+export type ReviewReason = "hora_no_verificada" | "subida_tarde" | "otro_celular";
 
 /**
  * La hora que vale de una ponchada y si hay que revisarla. En línea manda la hora del servidor. Sin conexión vale

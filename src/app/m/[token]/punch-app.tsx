@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Camera, Check, ChevronLeft, CloudOff, Download, LogIn, LogOut, MapPin, Navigation, Search, Share, SquarePlus, X } from "lucide-react";
+import { Camera, Check, ChevronLeft, CloudOff, Download, LogIn, LogOut, Users, MapPin, Navigation, Search, Share, SquarePlus, X } from "lucide-react";
 
 import { useLang } from "@/context/language-context";
 import { strings, t } from "@/lib/i18n";
@@ -98,11 +98,15 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
     return ctx.recent[0]?.id ?? TALLER;
   });
   const [picking, setPicking] = React.useState(false);
+  // Ponchar a un compañero (con este celular): a nombre de otro, siempre en línea y por revisar.
+  const [mate, setMate] = React.useState<PunchContext["team"][number] | null>(null);
+  const [pickingMate, setPickingMate] = React.useState(false);
+  const ownKind = React.useRef(kind);
   const [geo, setGeo] = React.useState<{ state: "pending" | "ok" | "denied" | "unavailable"; lat?: number; lng?: number; accuracy?: number }>({ state: "pending" });
   // La hora en pantalla es la del celular: arranca vacía y se llena al montar (el servidor no la sabe).
   const [now, setNow] = React.useState<Date | null>(null);
   const [busy, setBusy] = React.useState(false);
-  const [done, setDone] = React.useState<{ kind: "in" | "out"; minutes: number; place: string; offline: boolean; review: boolean } | null>(null);
+  const [done, setDone] = React.useState<{ kind: "in" | "out"; minutes: number; place: string; offline: boolean; review: boolean; mate: string | null } | null>(null);
   const [queued, setQueued] = React.useState(0);
   const [online, setOnline] = React.useState(true);
   // La hora real: la del servidor al abrir con conexión, más lo que corrió desde entonces (no el reloj del teléfono).
@@ -190,15 +194,21 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
           clientAtMs: a ? a.server + (performance.now() - a.perf) : Date.now(),
           offline: false,
           timeVerified: !!a,
+          ...(mate ? { forEmployeeId: mate.id } : {}),
         },
       };
       const r = navigator.onLine ? await send(item) : ({ ok: false, network: true, error: "" } as const);
+      if (mate) {
+        // La de un compañero no se guarda en el celular: sin internet no se puede.
+        if (!r.ok) return void toast.error(r.network ? mt("mate_needs_internet") : r.error, { duration: 8000 });
+        return setDone({ kind, minutes: r.minutes, place: placeName, offline: false, review: true, mate: mate.name });
+      }
       if (r.ok) {
-        setDone({ kind, minutes: r.minutes, place: placeName, offline: false, review: !!r.reviewReason });
+        setDone({ kind, minutes: r.minutes, place: placeName, offline: false, review: !!r.reviewReason, mate: null });
       } else if (r.network) {
         writeQueue([...readQueue(), { ...item, data: { ...item.data, offline: true } }]);
         setQueued(readQueue().length);
-        setDone({ kind, minutes: nowMinutes(), place: placeName, offline: true, review: false });
+        setDone({ kind, minutes: nowMinutes(), place: placeName, offline: true, review: false, mate: null });
       } else {
         toast.error(r.error, { duration: 8000 });
         return;
@@ -221,9 +231,12 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
         </div>
         <h1 className="text-2xl font-semibold text-foreground">{mt(done.kind === "in" ? "done_in" : "done_out")}</h1>
         <p className="text-base text-muted-foreground">
+          {done.mate ? `${done.mate} · ` : ""}
           {hm(done.minutes)} · {done.place}
         </p>
-        {done.offline ? (
+        {done.mate ? (
+          <p className="rounded-xl bg-muted px-3 py-2 text-sm text-foreground">{mt("done_mate")}</p>
+        ) : done.offline ? (
           <p className="rounded-xl bg-warning/15 px-3 py-2 text-sm text-foreground">{mt("done_offline", { n: queued })}</p>
         ) : done.review ? (
           <p className="rounded-xl bg-warning/15 px-3 py-2 text-sm text-foreground">{mt("done_review")}</p>
@@ -234,7 +247,10 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
           variant="outline"
           className="mt-4 h-12 w-full max-w-sm rounded-full text-base"
           onClick={() => {
-            setKind(done.kind === "in" ? "out" : "in");
+            if (done.mate) {
+              setMate(null);
+              setKind(ownKind.current);
+            } else setKind(done.kind === "in" ? "out" : "in");
             setDone(null);
           }}
         >
@@ -244,7 +260,36 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
     );
 
   if (picking)
-    return <ProjectPicker all={ctx.all} mt={mt} onBack={() => setPicking(false)} onPick={(id) => { setPlace(id); setPicking(false); }} />;
+    return (
+      <Picker
+        title={mt("other_project")}
+        placeholder={mt("search_ph")}
+        items={ctx.all}
+        mt={mt}
+        onBack={() => setPicking(false)}
+        onPick={(id) => {
+          setPlace(id);
+          setPicking(false);
+        }}
+      />
+    );
+  if (pickingMate)
+    return (
+      <Picker
+        title={mt("mate_pick_title")}
+        placeholder={mt("mate_search_ph")}
+        items={ctx.team.map((m) => ({ id: m.id, name: m.name, place: m.name }))}
+        mt={mt}
+        onBack={() => setPickingMate(false)}
+        onPick={(id) => {
+          const m = ctx.team.find((x) => x.id === id)!;
+          ownKind.current = kind;
+          setMate(m);
+          setKind(m.kind);
+          setPickingMate(false);
+        }}
+      />
+    );
 
   const options: { id: string; name: string; hint: string }[] = [
     { id: TALLER, name: mt("taller"), hint: "" },
@@ -263,6 +308,26 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
         <div className="flex items-start gap-2 rounded-xl bg-warning/15 px-3 py-2.5 text-sm text-foreground">
           <CloudOff className="mt-0.5 size-4 shrink-0" />
           <span>{!online ? mt("offline_banner") : queued === 1 ? mt("queued_one") : mt("queued_many", { n: queued })}</span>
+        </div>
+      )}
+
+      {mate && (
+        <div className="flex items-center gap-3 rounded-2xl border border-border bg-muted/50 px-4 py-3">
+          <Users className="size-5 shrink-0 text-muted-foreground" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-base font-semibold">{mt("mate_for", { name: mate.name })}</p>
+            <p className="text-xs text-muted-foreground">{mt("mate_hint")}</p>
+          </div>
+          <Button
+            variant="ghost"
+            className="h-11 px-2 text-primary"
+            onClick={() => {
+              setMate(null);
+              setKind(ownKind.current);
+            }}
+          >
+            {mt("mate_cancel")}
+          </Button>
         </div>
       )}
 
@@ -364,13 +429,20 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
       />
       <Button className="h-15 rounded-full text-[17px]" disabled={busy || geo.state !== "ok"} onClick={() => fileRef.current?.click()}>
         <Camera className="size-5" />
-        {busy ? mt("saving") : mt(kind === "in" ? "selfie_in" : "selfie_out")}
+        {busy ? mt("saving") : mate ? mt(kind === "in" ? "mate_selfie_in" : "mate_selfie_out", { name: mate.name.split(" ")[0] }) : mt(kind === "in" ? "selfie_in" : "selfie_out")}
       </Button>
+      {!mate && ctx.team.length > 0 && (
+        <Button variant="ghost" className="-mt-2 h-11 text-muted-foreground" onClick={() => (online ? setPickingMate(true) : toast.error(mt("mate_needs_internet")))}>
+          <Users className="size-4" />
+          {mt("mate_button")}
+        </Button>
+      )}
     </main>
   );
 }
 
-function ProjectPicker({ all, mt, onBack, onPick }: { all: PunchProject[]; mt: Mt; onBack: () => void; onPick: (id: string) => void }) {
+/** Lista con buscador a pantalla completa: para «Otro proyecto» y para escoger al compañero. */
+function Picker({ title, placeholder, items: all, mt, onBack, onPick }: { title: string; placeholder: string; items: PunchProject[]; mt: Mt; onBack: () => void; onPick: (id: string) => void }) {
   const [q, setQ] = React.useState("");
   const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const list = all.filter((p) => !q.trim() || fold(`${p.name} ${p.place}`).includes(fold(q.trim())));
@@ -380,11 +452,11 @@ function ProjectPicker({ all, mt, onBack, onPick }: { all: PunchProject[]; mt: M
         <Button variant="ghost" size="icon" className="size-11" aria-label={mt("back")} onClick={onBack}>
           <ChevronLeft className="size-5" />
         </Button>
-        <h1 className="text-lg font-semibold">{mt("other_project")}</h1>
+        <h1 className="text-lg font-semibold">{title}</h1>
       </div>
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={mt("search_ph")} className="h-12 pl-9" aria-label={mt("other_project")} />
+        <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} className="h-12 pl-9" aria-label={title} />
       </div>
       <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-card">
         {list.map((p) => (

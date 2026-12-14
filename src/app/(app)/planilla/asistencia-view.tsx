@@ -9,6 +9,7 @@ import toast from "react-hot-toast";
 import { BLOCKING_FLAGS, type DayFlag, type DayResult, type RawPunch } from "@/lib/attendance/types";
 import type { AttendanceStatus, PunchToReview, StoredResolution } from "@/services/attendance";
 import { photoUrl } from "@/lib/photo-url";
+import { PersonAvatar } from "@/components/shared/person-avatar";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { parseClockReport, parseCsv, parseJotformPunches } from "@/lib/attendance/parse";
@@ -323,11 +324,13 @@ export function AsistenciaView({ onApplied, canPayroll = true }: { onApplied: ()
                     <img src={photoUrl("punch-photos", r.photoPath, 120)} alt={r.name} className="size-10 rounded-md object-cover" />
                   </a>
                 )}
+                {/* Con el celular de otro: la foto de Personal al lado, para ver que la selfie es de esa persona. */}
+                {r.byName !== null && <PersonAvatar name={r.name} photoUrl={r.profilePhotoPath ? photoUrl("employee-photos", r.profilePhotoPath, 120) : null} size="md" />}
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="font-medium text-foreground">{r.name}</p>
                   <p className="text-xs text-muted-foreground">
                     {formatDateCompact(lang, r.date)} · {hm(r.minutes)} {r.kind === "in" ? tg("att_in_short") : r.kind === "out" ? tg("att_out_short") : ""} ·{" "}
-                    {r.reason === "subida_tarde" ? tg("att_review_late") : tg("att_review_time")}
+                    {r.reason === "otro_celular" ? tg("att_review_mate").replace("{name}", r.byName ?? "") : r.reason === "subida_tarde" ? tg("att_review_late") : tg("att_review_time")}
                     {r.location && (
                       <a href={r.location} target="_blank" rel="noreferrer" className="ml-1.5 inline-flex align-middle text-muted-foreground hover:text-foreground">
                         <MapPin className="size-3.5" />

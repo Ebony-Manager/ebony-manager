@@ -460,6 +460,7 @@ export type Database = {
           review_reason: string | null
           approved_at: string | null
           approved_by: string | null
+          punched_by: string | null
         }
         Insert: {
           code?: string | null
@@ -485,6 +486,7 @@ export type Database = {
           review_reason?: string | null
           approved_at?: string | null
           approved_by?: string | null
+          punched_by?: string | null
         }
         Update: {
           code?: string | null
@@ -510,6 +512,7 @@ export type Database = {
           review_reason?: string | null
           approved_at?: string | null
           approved_by?: string | null
+          punched_by?: string | null
         }
         Relationships: [
           {

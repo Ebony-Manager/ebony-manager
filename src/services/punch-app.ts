@@ -61,13 +61,15 @@ export interface PunchContext {
   recent: (PunchProject & { daysAgo: number })[];
   /** Todas las obras activas (para «Otro proyecto»). */
   all: PunchProject[];
+  /** Los compañeros activos (para «Ponchar a un compañero»), con lo que le toca marcar a cada uno. */
+  team: { id: string; name: string; kind: "in" | "out" }[];
 }
 
 export async function getPunchContext(employeeId: string): Promise<PunchContext> {
   const db = adminClient();
   const today = panamaParts(Date.now()).date;
   const since = panamaParts(Date.now() - 14 * 86_400_000).date;
-  const [{ data: punches }, { data: projects }] = await Promise.all([
+  const [{ data: punches }, { data: projects }, { data: people }, { data: todayAll }] = await Promise.all([
     db
       .from("attendance_punches")
       .select("punch_date, punch_minutes, kind, project_id, at_taller")
@@ -77,7 +79,11 @@ export async function getPunchContext(employeeId: string): Promise<PunchContext>
       .order("punch_date")
       .order("punch_minutes"),
     db.from("projects").select("id, name, building, location").eq("status", "ACTIVE").order("name"),
+    db.from("payroll_employees").select("id, name").eq("status", "ACTIVE").neq("id", employeeId).order("name"),
+    db.from("attendance_punches").select("employee_id, kind").eq("source", "app").eq("punch_date", today).not("employee_id", "is", null).order("punch_minutes"),
   ]);
+  const kindsBy = new Map<string, ("in" | "out" | "unknown")[]>();
+  for (const p of todayAll ?? []) kindsBy.set(p.employee_id!, [...(kindsBy.get(p.employee_id!) ?? []), p.kind as "in" | "out" | "unknown"]);
   const all: PunchProject[] = (projects ?? []).map((p) => ({ id: p.id, name: p.name, place: [p.building, p.location].filter(Boolean).join(", ") || p.name }));
   const byId = new Map(all.map((p) => [p.id, p]));
   const todays = (punches ?? []).filter((p) => p.punch_date === today);
@@ -92,7 +98,15 @@ export async function getPunchContext(employeeId: string): Promise<PunchContext>
       : null,
     recent: [...recentIds].slice(0, 4).map(([id, date]) => ({ ...byId.get(id)!, daysAgo: daysBetween(date, today) })),
     all,
+    team: (people ?? []).map((p) => ({ id: p.id, name: p.name, kind: nextKind(kindsBy.get(p.id) ?? []) })),
   };
+}
+
+/** El compañero por quien se poncha: activo y distinto de quien tiene el celular. */
+export async function resolveMate(owner: PunchEmployee, mateId: string): Promise<{ id: string; name: string } | null> {
+  if (mateId === owner.id || !/^[0-9a-f-]{36}$/.test(mateId)) return null;
+  const { data } = await adminClient().from("payroll_employees").select("id, name").eq("id", mateId).eq("status", "ACTIVE").maybeSingle();
+  return data ?? null;
 }
 
 export interface PunchInput {
@@ -109,10 +123,21 @@ export interface PunchInput {
   timeVerified: boolean;
 }
 
-/** Guarda la ponchada (y su selfie) y avisa. Devuelve la hora que quedó y si se revisará. */
-export async function savePunch(employee: PunchEmployee, input: PunchInput, photo: { bytes: Buffer; type: string }): Promise<{ minutes: number; reviewReason: ReviewReason | null; duplicate: boolean }> {
+/**
+ * Guarda la ponchada (y su selfie) y avisa. Devuelve la hora que quedó y si se revisará. Con `mate`, es la de un
+ * compañero desde el celular de `owner`: queda a nombre del compañero y siempre por revisar.
+ */
+export async function savePunch(
+  owner: PunchEmployee,
+  input: PunchInput,
+  photo: { bytes: Buffer; type: string },
+  mate: { id: string; name: string } | null = null,
+): Promise<{ minutes: number; reviewReason: ReviewReason | null; duplicate: boolean }> {
   const db = adminClient();
-  const { atMs, reviewReason } = decidePunchTime({ nowMs: Date.now(), clientAtMs: input.clientAtMs, offline: input.offline, timeVerified: input.timeVerified });
+  const employee = mate ?? owner;
+  const decided = decidePunchTime({ nowMs: Date.now(), clientAtMs: input.clientAtMs, offline: input.offline, timeVerified: input.timeVerified });
+  const atMs = decided.atMs;
+  const reviewReason: ReviewReason | null = mate ? "otro_celular" : decided.reviewReason;
   const { date, minutes } = panamaParts(atMs);
   const dedupe = `app:${employee.id}:${input.clientId}`;
 
@@ -146,6 +171,7 @@ export async function savePunch(employee: PunchEmployee, input: PunchInput, phot
     photo_path: photoPath,
     offline: input.offline,
     review_reason: reviewReason,
+    punched_by: mate ? owner.id : null,
   });
   if (error) throw new Error(error.message);
 
@@ -154,7 +180,14 @@ export async function savePunch(employee: PunchEmployee, input: PunchInput, phot
     kind: "ponchada",
     type_key: "ponchada",
     title: `${employee.name} · ${input.kind === "in" ? "Entrada" : "Salida"} ${hh}`,
-    body: [input.atTaller ? "Taller" : (project?.name ?? "Sin obra"), input.offline ? "sin conexión" : null, reviewReason ? "por revisar" : null].filter(Boolean).join(" · "),
+    body: [
+      input.atTaller ? "Taller" : (project?.name ?? "Sin obra"),
+      mate ? `desde el celular de ${owner.name}` : null,
+      input.offline ? "sin conexión" : null,
+      reviewReason ? "por revisar" : null,
+    ]
+      .filter(Boolean)
+      .join(" · "),
     href: "/personal/pagos",
   });
   return { minutes, reviewReason, duplicate: false };

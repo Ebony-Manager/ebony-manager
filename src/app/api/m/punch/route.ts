@@ -1,5 +1,5 @@
 import { dispatchNotices } from "@/lib/notifications/dispatch";
-import { resolveAccess, savePunch, type PunchInput } from "@/services/punch-app";
+import { resolveAccess, resolveMate, savePunch, type PunchInput } from "@/services/punch-app";
 
 // Mi espacio · guardar una ponchada (en línea, o la cola que se guardó sin conexión). Sin sesión: manda el enlace
 // personal (`token`); todo lo demás se revisa aquí.
@@ -35,6 +35,14 @@ export async function POST(request: Request) {
   if (raw.kind !== "in" && raw.kind !== "out") return Response.json({ error: "Envío inválido." }, { status: 400 });
   if (lat === null || lng === null || Math.abs(lat) > 90 || Math.abs(lng) > 180) return Response.json({ error: "Falta la ubicación." }, { status: 400 });
   if (clientAtMs === null) return Response.json({ error: "Envío inválido." }, { status: 400 });
+  // Ponchar a un compañero: solo en línea, por alguien activo que no sea el dueño del enlace.
+  const mateId = (raw as { forEmployeeId?: unknown }).forEmployeeId;
+  let mate: { id: string; name: string } | null = null;
+  if (mateId != null) {
+    if (raw.offline === true) return Response.json({ error: "Para ponchar a un compañero necesitas internet." }, { status: 400 });
+    mate = typeof mateId === "string" ? await resolveMate(employee, mateId) : null;
+    if (!mate) return Response.json({ error: "Ese compañero no está en la lista." }, { status: 400 });
+  }
 
   try {
     const res = await savePunch(
@@ -52,6 +60,7 @@ export async function POST(request: Request) {
         timeVerified: raw.timeVerified === true,
       },
       { bytes: Buffer.from(await photo.arrayBuffer()), type: photo.type },
+      mate,
     );
     if (!res.duplicate) await dispatchNotices().catch(() => undefined);
     return Response.json(res);

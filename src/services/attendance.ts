@@ -51,6 +51,9 @@ export interface PunchToReview {
   reason: string;
   location: string | null;
   photoPath: string | null;
+  /** Ponchada con el celular de otro: de quién era el celular, y la foto de Personal para comparar con la selfie. */
+  byName: string | null;
+  profilePhotoPath: string | null;
 }
 
 /** Ponchadas de la app que no cuentan hasta que alguien las apruebe (hora no verificada o subida otro día). */
@@ -58,7 +61,7 @@ export async function getPunchesToReview(from: string, to: string): Promise<Punc
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("attendance_punches")
-    .select("id, raw_name, punch_date, punch_minutes, kind, review_reason, location, photo_path")
+    .select("id, raw_name, punch_date, punch_minutes, kind, review_reason, location, photo_path, employee_id, punched_by")
     .gte("punch_date", from)
     .lte("punch_date", to)
     .not("review_reason", "is", null)
@@ -66,6 +69,9 @@ export async function getPunchesToReview(from: string, to: string): Promise<Punc
     .order("punch_date")
     .order("punch_minutes");
   if (error) throw new Error(error.message);
+  const ids = [...new Set((data ?? []).flatMap((r) => (r.punched_by ? [r.punched_by, r.employee_id!] : [])))];
+  const { data: people } = ids.length ? await supabase.from("payroll_employees").select("id, name, photo_path").in("id", ids) : { data: [] };
+  const byId = new Map((people ?? []).map((p) => [p.id, p]));
   return (data ?? []).map((r) => ({
     id: r.id,
     name: r.raw_name,
@@ -75,6 +81,8 @@ export async function getPunchesToReview(from: string, to: string): Promise<Punc
     reason: r.review_reason!,
     location: r.location,
     photoPath: r.photo_path,
+    byName: r.punched_by ? (byId.get(r.punched_by)?.name ?? "") : null,
+    profilePhotoPath: r.punched_by ? (byId.get(r.employee_id!)?.photo_path ?? null) : null,
   }));
 }
 
