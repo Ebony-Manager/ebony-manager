@@ -32,19 +32,19 @@ if (typeof window !== "undefined") {
 
 type Mode = "hidden" | "prompt" | "ios" | "android";
 
-function dismissedRecently(): boolean {
+function dismissedRecently(key: string, days: number): boolean {
   try {
-    const at = Number(localStorage.getItem(DISMISS_KEY) ?? 0);
-    return Date.now() - at < DISMISS_DAYS * 24 * 60 * 60 * 1000;
+    const at = Number(localStorage.getItem(key) ?? 0);
+    return Date.now() - at < days * 24 * 60 * 60 * 1000;
   } catch {
     return false;
   }
 }
 
 /** Qué mostrar: nada si ya es app instalada, en computadora o si se dijo "Ahora no" hace poco. */
-function currentMode(): Mode {
+function currentMode(key: string, days: number): Mode {
   const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
-  if (standalone || window.matchMedia("(min-width: 1024px)").matches || dismissedRecently()) return "hidden";
+  if (standalone || window.matchMedia("(min-width: 1024px)").matches || dismissedRecently(key, days)) return "hidden";
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1);
   if (ios) return "ios";
@@ -63,6 +63,31 @@ function subscribe(onChange: () => void) {
 }
 
 /**
+ * Si invitar a instalar y cómo (`prompt`: botón del sistema en Android; `ios`/`android`: explicar los toques).
+ * `later` lo esconde `days` días; `install` abre el aviso del sistema. También lo usa Ponchar (con su propia clave).
+ */
+export function useInstallInvite(key = DISMISS_KEY, days = DISMISS_DAYS) {
+  const snapshot = React.useCallback(() => currentMode(key, days), [key, days]);
+  const mode = React.useSyncExternalStore(subscribe, snapshot, () => "hidden" as Mode);
+  const later = React.useCallback(() => {
+    try {
+      localStorage.setItem(key, String(Date.now()));
+    } catch {
+      // Sin almacenamiento (modo privado): se esconde solo por ahora.
+    }
+    window.dispatchEvent(new Event(CHANGE));
+  }, [key]);
+  const install = React.useCallback(async () => {
+    if (!deferred) return;
+    await deferred.prompt();
+    await deferred.userChoice.catch(() => null);
+    deferred = null;
+    window.dispatchEvent(new Event(CHANGE));
+  }, []);
+  return { mode, later, install };
+}
+
+/**
  * Tarjeta flotante abajo (solo celular), como en la mayoría de las páginas,
  * que invita a instalar Ebony Manager como app (abre a pantalla completa, sin
  * la barra del navegador). Sube a los 2 segundos de abrir. En Android con
@@ -72,7 +97,7 @@ function subscribe(onChange: () => void) {
  */
 export function InstallBanner() {
   const { lang } = useLang();
-  const mode = React.useSyncExternalStore(subscribe, currentMode, () => "hidden" as Mode);
+  const { mode, later: hide, install } = useInstallInvite();
   const [shown, setShown] = React.useState(false);
 
   React.useEffect(() => {
@@ -85,19 +110,7 @@ export function InstallBanner() {
 
   const later = () => {
     setShown(false);
-    try {
-      localStorage.setItem(DISMISS_KEY, String(Date.now()));
-    } catch {
-      // Sin almacenamiento (modo privado): se esconde solo por ahora.
-    }
-    setTimeout(() => window.dispatchEvent(new Event(CHANGE)), 250);
-  };
-  const install = async () => {
-    if (!deferred) return;
-    await deferred.prompt();
-    await deferred.userChoice.catch(() => null);
-    deferred = null;
-    window.dispatchEvent(new Event(CHANGE));
+    setTimeout(hide, 250);
   };
 
   const tn = (k: keyof typeof strings.nav) => t(lang, strings.nav[k]);

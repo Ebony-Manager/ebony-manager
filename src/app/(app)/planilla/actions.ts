@@ -94,6 +94,12 @@ export async function getAttendanceAction(from: string, to: string) {
   return { punches, links, status, resolutions, holidays, toReview };
 }
 
+/** «Mapa de hoy» de Asistencia: dónde ponchó cada quien ese día desde la app. */
+export async function getMapPunchesAction(date: string) {
+  await requireModule("asistencia");
+  return attendance.getMapPunches(date);
+}
+
 /** Ponchada de la app por revisar: aprobar (cuenta) o descartar (se borra). */
 export async function reviewPunchAction(id: string, approve: boolean) {
   const profile = await requireModule("asistencia");

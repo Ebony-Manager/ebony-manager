@@ -3,7 +3,7 @@
 import * as React from "react";
 import { LoadingBlock } from "@/components/shared/loading-block";
 import { EmptyState } from "@/components/shared/page-header";
-import { Camera, CalendarX2, ChevronDown, CircleCheck, Clock, TriangleAlert, MapPin, Smartphone, Undo2, Upload } from "lucide-react";
+import { Camera, CalendarX2, Map as MapIcon, ChevronDown, CircleCheck, Clock, TriangleAlert, MapPin, Smartphone, Undo2, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { BLOCKING_FLAGS, type DayFlag, type DayResult, type RawPunch } from "@/lib/attendance/types";
@@ -30,6 +30,7 @@ import {
 } from "./actions";
 import { AttendanceImportDialog } from "./attendance-import-dialog";
 import { AttendanceDayDialog } from "./attendance-day-dialog";
+import { AttendanceMapDialog } from "./attendance-map-dialog";
 import { Stepper } from "@/components/shared/page-header";
 import { KpiCard } from "@/components/shared/kpi-card";
 import { AttendanceSummaryView } from "./attendance-summary-view";
@@ -104,6 +105,7 @@ export function AsistenciaView({ onApplied, canPayroll = true }: { onApplied: ()
   const [period, setPeriod] = React.useState<Period>(() => currentPeriod());
   const [loaded, setLoaded] = React.useState<Loaded | null>(null);
   const [applyOpen, setApplyOpen] = React.useState(false);
+  const [mapOpen, setMapOpen] = React.useState(false);
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
   const [uploading, setUploading] = React.useState(false);
   // Nombre sin vincular → a quién se eligió, esperando la confirmación (un error acá cambiaría las horas de alguien).
@@ -280,6 +282,11 @@ export function AsistenciaView({ onApplied, canPayroll = true }: { onApplied: ()
           onPrev={() => setPeriod((p) => previousPeriod(p.year, p.month, p.half))}
           onNext={() => setPeriod((p) => nextPeriod(p))}
         />
+        <Button size="sm" variant="outline" className="h-9 sm:h-8" onClick={() => setMapOpen(true)}>
+          <MapIcon className="size-3.5" />
+          {tg("att_map_btn")}
+        </Button>
+        {mapOpen && <AttendanceMapDialog onClose={() => setMapOpen(false)} />}
         {/* Celular: las dos subidas lado a lado y "Pasar a la Quincena" a todo el ancho. Solo con Planilla. */}
         {canPayroll && (
         <div className="grid w-full grid-cols-2 gap-2 sm:ml-auto sm:flex sm:w-auto sm:flex-wrap sm:items-center">

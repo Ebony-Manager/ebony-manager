@@ -511,7 +511,15 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "attendance_punches_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       contractor_ledger_entries: {
         Row: {

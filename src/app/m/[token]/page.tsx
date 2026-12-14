@@ -24,5 +24,5 @@ export default async function MiEspacioPage({ params }: { params: Promise<{ toke
       </main>
     );
   const ctx = await getPunchContext(employee.id);
-  return <PunchApp token={token} name={employee.name} photoUrl={employee.photoUrl} ctx={ctx} />;
+  return <PunchApp token={token} name={employee.name} photoUrl={employee.photoUrl} birthday={employee.birthday} ctx={ctx} />;
 }

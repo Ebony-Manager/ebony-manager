@@ -18,6 +18,8 @@ export interface PunchEmployee {
   id: string;
   name: string;
   photoUrl: string | null;
+  /** Hoy es su cumpleaños (hora de Panamá). */
+  birthday: boolean;
 }
 
 /** La persona del enlace (activo, de alguien activo), o null. */
@@ -26,10 +28,10 @@ export async function resolveAccess(token: string): Promise<PunchEmployee | null
   const db = adminClient();
   const { data } = await db
     .from("staff_app_access")
-    .select("employee_id, active, last_used_at, payroll_employees!inner(id, name, status, photo_path)")
+    .select("employee_id, active, last_used_at, payroll_employees!inner(id, name, status, photo_path, birth_date)")
     .eq("token_hash", hashToken(token))
     .maybeSingle();
-  const row = data as unknown as { employee_id: string; active: boolean; last_used_at: string | null; payroll_employees: { id: string; name: string; status: string; photo_path: string | null } } | null;
+  const row = data as unknown as { employee_id: string; active: boolean; last_used_at: string | null; payroll_employees: { id: string; name: string; status: string; photo_path: string | null; birth_date: string | null } } | null;
   if (!row?.active || row.payroll_employees.status !== "ACTIVE") return null;
   // Último uso, a lo sumo una vez por hora.
   if (!row.last_used_at || Date.now() - Date.parse(row.last_used_at) > 3_600_000)
@@ -40,7 +42,7 @@ export async function resolveAccess(token: string): Promise<PunchEmployee | null
     const { data: signed } = await db.storage.from("employee-photos").createSignedUrl(e.photo_path, 86_400, { transform: { width: 160 } });
     photoUrl = signed?.signedUrl ?? null;
   }
-  return { id: e.id, name: e.name, photoUrl };
+  return { id: e.id, name: e.name, photoUrl, birthday: !!e.birth_date && e.birth_date.slice(5) === panamaParts(Date.now()).date.slice(5) };
 }
 
 export interface PunchProject {

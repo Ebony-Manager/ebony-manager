@@ -3,6 +3,7 @@ import { requireProfile } from "@/lib/auth/dal";
 import { hasAnyModule } from "@/lib/auth/modules";
 import { getUnseenNoticeCount } from "@/services/notifications";
 import { getPendingCounts } from "@/services/money-requests";
+import { getTodayBirthdays } from "@/services/birthdays";
 
 /**
  * Auth gate for every real module route. Server-side now: `requireProfile`
@@ -18,13 +19,14 @@ import { getPendingCounts } from "@/services/money-requests";
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireProfile();
-  const [counts, notices] = await Promise.all([
+  const [counts, notices, birthdays] = await Promise.all([
     hasAnyModule(profile, ["planilla", "contratistas"])
       ? getPendingCounts().catch(() => ({ moneyRequests: 0, intakes: 0 }))
       : { moneyRequests: 0, intakes: 0 },
     getUnseenNoticeCount().catch(() => 0),
+    getTodayBirthdays().catch(() => []),
   ]);
   const pending = { ...counts, notices };
 
-  return <AppShell pending={pending}>{children}</AppShell>;
+  return <AppShell pending={pending} birthdays={birthdays}>{children}</AppShell>;
 }

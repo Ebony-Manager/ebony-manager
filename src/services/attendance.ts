@@ -78,6 +78,40 @@ export async function getPunchesToReview(from: string, to: string): Promise<Punc
   }));
 }
 
+export interface MapPunch {
+  id: string;
+  name: string;
+  minutes: number;
+  kind: "in" | "out" | "unknown";
+  lat: number;
+  lng: number;
+  place: string;
+  photoPath: string | null;
+}
+
+/** «Mapa de hoy»: las ponchadas de la app de un día, con su ubicación. */
+export async function getMapPunches(date: string): Promise<MapPunch[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("attendance_punches")
+    .select("id, raw_name, punch_minutes, kind, lat, lng, at_taller, photo_path, projects(name)")
+    .eq("source", "app")
+    .eq("punch_date", date)
+    .not("lat", "is", null)
+    .order("punch_minutes");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    name: r.raw_name,
+    minutes: r.punch_minutes,
+    kind: r.kind === "in" || r.kind === "out" ? r.kind : "unknown",
+    lat: r.lat!,
+    lng: r.lng!,
+    place: r.at_taller ? "Taller" : ((r.projects as { name: string } | null)?.name ?? ""),
+    photoPath: r.photo_path,
+  }));
+}
+
 /** Aprobar (cuenta desde ya) o descartar (se borra) una ponchada por revisar. */
 export async function reviewPunch(id: string, approve: boolean, userId: string): Promise<void> {
   const supabase = await createClient();

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Camera, Check, ChevronLeft, CloudOff, MapPin, Navigation, Search } from "lucide-react";
+import { Camera, Check, ChevronLeft, CloudOff, Download, MapPin, Navigation, Search, Share, SquarePlus, X } from "lucide-react";
 
 import { useLang } from "@/context/language-context";
 import { strings, t } from "@/lib/i18n";
@@ -10,6 +10,9 @@ import { shrinkImage } from "@/lib/ui/shrink-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PersonAvatar } from "@/components/shared/person-avatar";
+import { OsmMap } from "@/components/shared/osm-map";
+import { Confetti } from "@/components/shared/confetti";
+import { useInstallInvite } from "@/components/layout/install-banner";
 import type { PunchContext, PunchProject } from "@/services/punch-app";
 
 type Mt = (k: keyof typeof strings.mi, vars?: Record<string, string | number>) => string;
@@ -81,41 +84,12 @@ async function send(item: Queued): Promise<{ ok: true; minutes: number; reviewRe
   return { ok: true, minutes: body.minutes ?? nowMinutes(), reviewReason: body.reviewReason ?? null };
 }
 
-/** Mapa chico: mosaicos de OpenStreetMap alrededor del punto, con el punto al centro. Sin librerías. */
-function MiniMap({ lat, lng }: { lat: number; lng: number }) {
-  const z = 17;
-  const n = 2 ** z;
-  const x = ((lng + 180) / 360) * n;
-  const rad = (lat * Math.PI) / 180;
-  const y = ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n;
-  const tx = Math.floor(x);
-  const ty = Math.floor(y);
-  const tiles: { key: string; src: string; left: number; top: number }[] = [];
-  for (let dy = -1; dy <= 1; dy++)
-    for (let dx = -1; dx <= 1; dx++)
-      tiles.push({ key: `${dx}${dy}`, src: `https://tile.openstreetmap.org/${z}/${tx + dx}/${ty + dy}.png`, left: (dx + 1) * 256, top: (dy + 1) * 256 });
-  const offX = 256 + (x - tx) * 256;
-  const offY = 256 + (y - ty) * 256;
-  return (
-    <div className="relative h-36 overflow-hidden rounded-2xl border border-border bg-muted" role="img" aria-label="Mapa de tu ubicación">
-      <div className="absolute top-1/2 left-1/2" style={{ transform: `translate(${-offX}px, ${-offY}px)` }}>
-        {tiles.map((tl) => (
-          // eslint-disable-next-line @next/next/no-img-element -- mosaico de OpenStreetMap.
-          <img key={tl.key} src={tl.src} alt="" width={256} height={256} className="absolute max-w-none" style={{ left: tl.left, top: tl.top }} />
-        ))}
-      </div>
-      <span className="absolute top-1/2 left-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-primary shadow" />
-      <span className="absolute right-1 bottom-0.5 rounded bg-background/80 px-1 text-[9px] text-muted-foreground">© OpenStreetMap</span>
-    </div>
-  );
-}
-
 /**
  * Mi espacio · Ponchar. La hora la pone el sistema; la primera del día es entrada y la siguiente salida; se escoge
  * la obra (Taller, las recientes u otra); la ubicación es obligatoria y un toque abre la cámara: la selfie marca.
  * Sin datos se guarda en el celular y se sube sola al volver la conexión.
  */
-export function PunchApp({ token, name, photoUrl, ctx }: { token: string; name: string; photoUrl: string | null; ctx: PunchContext }) {
+export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: string; name: string; photoUrl: string | null; birthday: boolean; ctx: PunchContext }) {
   const { lang, mt } = useMt();
   const [kind, setKind] = React.useState<"in" | "out">(ctx.kind);
   const [last, setLast] = React.useState(ctx.last);
@@ -125,7 +99,7 @@ export function PunchApp({ token, name, photoUrl, ctx }: { token: string; name: 
   });
   const [picking, setPicking] = React.useState(false);
   const [geo, setGeo] = React.useState<{ state: "pending" | "ok" | "denied" | "unavailable"; lat?: number; lng?: number; accuracy?: number }>({ state: "pending" });
-  const [clock, setClock] = React.useState(nowMinutes());
+  const [now, setNow] = React.useState(() => new Date());
   const [busy, setBusy] = React.useState(false);
   const [done, setDone] = React.useState<{ kind: "in" | "out"; minutes: number; place: string; offline: boolean; review: boolean } | null>(null);
   const [queued, setQueued] = React.useState(0);
@@ -154,7 +128,7 @@ export function PunchApp({ token, name, photoUrl, ctx }: { token: string; name: 
   }, []);
 
   React.useEffect(() => {
-    const tick = window.setInterval(() => setClock(nowMinutes()), 15_000);
+    const tick = window.setInterval(() => setNow(new Date()), 1000);
     const goOnline = () => {
       setOnline(true);
       void flush();
@@ -278,13 +252,10 @@ export function PunchApp({ token, name, photoUrl, ctx }: { token: string; name: 
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-background px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[calc(env(safe-area-inset-bottom)+1.25rem)] text-foreground">
-      <header className="flex items-center gap-3">
-        <PersonAvatar name={name} photoUrl={photoUrl} size="md" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-semibold">{name}</p>
-          <p className="text-sm text-muted-foreground first-letter:uppercase">{today}</p>
-        </div>
-      </header>
+      {birthday && <Confetti />}
+      <Hero name={name} photoUrl={photoUrl} birthday={birthday} now={now} last={last} today={today} mt={mt} />
+
+      <InstallCard mt={mt} />
 
       {(!online || queued > 0) && (
         <div className="flex items-start gap-2 rounded-xl bg-warning/15 px-3 py-2.5 text-sm text-foreground">
@@ -293,18 +264,10 @@ export function PunchApp({ token, name, photoUrl, ctx }: { token: string; name: 
         </div>
       )}
 
-      <div className="flex flex-col items-center py-2">
-        <p className="text-5xl font-semibold tracking-tight tabular-nums">{hm(clock).replace(/ [ap]\. m\./, "")}</p>
-        <p className="text-sm text-muted-foreground">{hm(clock).slice(-5)} · {mt("time_note")}</p>
-      </div>
-
       <div className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-card px-4 py-3">
-        <div>
-          <p className="text-xs text-muted-foreground">{last ? mt(last.kind === "in" ? "last_in" : "last_out", { time: hm(last.minutes), place: last.place }) : mt("last_none")}</p>
-          <p className="text-base font-semibold">
-            {mt("will_mark")} <span className={kind === "in" ? "text-success" : "text-warning"}>{mt(kind === "in" ? "kind_in" : "kind_out")}</span>
-          </p>
-        </div>
+        <p className="text-base font-semibold">
+          {mt("will_mark")} <span className={kind === "in" ? "text-success" : "text-warning"}>{mt(kind === "in" ? "kind_in" : "kind_out")}</span>
+        </p>
         <Button variant="ghost" className="h-11 px-2 text-primary" onClick={() => setKind(kind === "in" ? "out" : "in")}>
           {mt("change")}
         </Button>
@@ -350,7 +313,7 @@ export function PunchApp({ token, name, photoUrl, ctx }: { token: string; name: 
 
       {geo.state === "ok" && geo.lat != null && geo.lng != null ? (
         <>
-          <MiniMap lat={geo.lat} lng={geo.lng} />
+          <OsmMap points={[{ id: "yo", lat: geo.lat, lng: geo.lng }]} label={mt("map_label")} />
           <p className="flex items-center gap-1.5 text-sm text-success">
             <MapPin className="size-4" />
             {mt("geo_ok", { m: Math.round(geo.accuracy ?? 0) })}
@@ -416,5 +379,129 @@ function ProjectPicker({ all, mt, onBack, onPick }: { all: PunchProject[]; mt: M
         {list.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">{mt("no_results")}</li>}
       </ul>
     </main>
+  );
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * Lo de arriba: saludo (o el cumpleaños), la hora en vivo con segundos y cómo va el día: en turno con el tiempo
+ * corriendo, ya salió o todavía no poncha. Tarjeta del color de la marca con una cuadrícula suave.
+ */
+function Hero({ name, photoUrl, birthday, now, last, today, mt }: {
+  name: string;
+  photoUrl: string | null;
+  birthday: boolean;
+  now: Date;
+  last: PunchContext["last"];
+  today: string;
+  mt: Mt;
+}) {
+  const first = name.split(" ")[0];
+  const h = now.getHours();
+  const greet = birthday ? mt("bday", { name: first }) : mt(h < 12 ? "hello_morning" : h < 18 ? "hello_afternoon" : "hello_evening", { name: first });
+  const secsToday = h * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  const onShift = last?.kind === "in" ? Math.max(0, secsToday - last.minutes * 60) : null;
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-primary px-5 pt-4 pb-5 text-primary-foreground shadow-lg">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-[0.13]"
+        style={{
+          backgroundImage: "linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px)",
+          backgroundSize: "22px 22px",
+          maskImage: "radial-gradient(ellipse at 80% 0%, black 10%, transparent 75%)",
+          WebkitMaskImage: "radial-gradient(ellipse at 80% 0%, black 10%, transparent 75%)",
+        }}
+      />
+      <div aria-hidden className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-primary-foreground/15 blur-3xl" />
+      <div className="relative flex items-center gap-3">
+        <span className="rounded-full ring-2 ring-primary-foreground/40">
+          <PersonAvatar name={name} photoUrl={photoUrl} size="md" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-base font-semibold">{greet}</p>
+          <p className="text-xs opacity-80 first-letter:uppercase">{today}</p>
+        </div>
+      </div>
+      <div className="relative mt-4 flex items-end gap-1.5 font-mono tabular-nums">
+        <span className="text-6xl leading-none font-semibold tracking-tighter">
+          {((h + 11) % 12) + 1}
+          <span className="animate-pulse">:</span>
+          {pad(now.getMinutes())}
+        </span>
+        <span className="mb-1 flex flex-col text-sm leading-tight opacity-80">
+          <span>{pad(now.getSeconds())}</span>
+          <span>{h < 12 ? "a. m." : "p. m."}</span>
+        </span>
+      </div>
+      <p className="relative mt-1 text-[11px] tracking-wide uppercase opacity-70">{mt("time_note")}</p>
+      <div className="relative mt-4 inline-flex items-center gap-2 rounded-full bg-primary-foreground/15 px-3 py-1.5 text-sm font-medium backdrop-blur">
+        {onShift !== null ? (
+          <>
+            <span className="relative flex size-2.5">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-success" />
+            </span>
+            {mt("on_shift")}
+            <span className="font-mono tabular-nums">
+              {Math.floor(onShift / 3600)}:{pad(Math.floor((onShift % 3600) / 60))}:{pad(onShift % 60)}
+            </span>
+          </>
+        ) : last ? (
+          <>
+            <span className="size-2.5 rounded-full bg-warning" />
+            {mt("last_out", { time: hm(last.minutes), place: last.place })}
+          </>
+        ) : (
+          <>
+            <span className="size-2.5 rounded-full bg-primary-foreground/60" />
+            {mt("last_none")}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Invitación a instalar Ponchar (Android: botón del sistema; iPhone: los toques). «Ahora no» la esconde 3 días. */
+function InstallCard({ mt }: { mt: Mt }) {
+  const { mode, later, install } = useInstallInvite("ebony.punch.install.dismissedAt", 3);
+  if (mode === "hidden") return null;
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+      <div className="flex items-start gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+          <Download className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1 text-sm leading-snug">
+          <p className="font-semibold text-foreground">{mt("install_title")}</p>
+          {mode === "ios" ? (
+            <p className="mt-0.5 text-muted-foreground">
+              {mt("install_ios_1")}{" "}
+              <span className="font-medium whitespace-nowrap text-foreground">
+                <Share className="inline size-3.5 -translate-y-px text-primary" /> {mt("install_share")}
+              </span>{" "}
+              {mt("install_ios_2")}{" "}
+              <span className="font-medium whitespace-nowrap text-foreground">
+                <SquarePlus className="inline size-3.5 -translate-y-px" /> {mt("install_ios_3")}
+              </span>
+              .
+            </p>
+          ) : (
+            <p className="mt-0.5 text-muted-foreground">{mt(mode === "prompt" ? "install_body" : "install_android")}</p>
+          )}
+        </div>
+        <button type="button" onClick={later} aria-label={mt("install_later")} className="-mt-1 -mr-1 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
+          <X className="size-4" />
+        </button>
+      </div>
+      {mode === "prompt" && (
+        <Button className="h-11 rounded-full" onClick={() => void install()}>
+          <Download className="size-4" />
+          {mt("install_btn")}
+        </Button>
+      )}
+    </div>
   );
 }
