@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       ? getPendingCounts().catch(() => ({ moneyRequests: 0, intakes: 0 }))
       : { moneyRequests: 0, intakes: 0 },
     getUnseenNoticeCount().catch(() => 0),
-    getTodayBirthdays().catch(() => []),
+    getTodayBirthdays(profile.email).catch(() => []),
   ]);
   const pending = { ...counts, notices };
 

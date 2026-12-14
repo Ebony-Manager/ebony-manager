@@ -36,6 +36,9 @@ export function BirthdayBanner({ people }: { people: BirthdayPerson[] }) {
   }, [day]);
 
   if (!open) return null;
+  // Si quien cumple es quien usa la app, se le felicita a ella (Carlos, 14 dic); a los demás, «Hoy cumple…».
+  const me = people.find((p) => p.isMe);
+  const shown = me ? [me] : people;
   const names = people.map((p) => p.name);
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} ${lang === "en" ? "and" : "y"} ${names.at(-1)}`;
   return (
@@ -45,16 +48,18 @@ export function BirthdayBanner({ people }: { people: BirthdayPerson[] }) {
       <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
         <DialogContent className="max-w-[min(92vw,24rem)] text-center" onOpenAutoFocus={(e) => e.preventDefault()}>
           <div className="flex justify-center -space-x-3 pt-2">
-            {people.slice(0, 3).map((p) => (
+            {shown.slice(0, 3).map((p) => (
               <span key={p.name} className="rounded-full bg-background ring-4 ring-background">
                 <PersonAvatar name={p.name} photoUrl={p.photoUrl} size="xl" />
               </span>
             ))}
           </div>
-          <DialogTitle className="text-xl">🎂 {tn("bday_today")} {list}</DialogTitle>
-          <DialogDescription className="text-base">{tn("bday_cta")}</DialogDescription>
+          <DialogTitle className="text-xl">
+            {me ? tn("bday_mine").replace("{name}", me.name.trim().split(/\s+/)[0]) : `🎂 ${tn("bday_today")} ${list}`}
+          </DialogTitle>
+          <DialogDescription className="text-base">{me ? tn("bday_mine_cta") : tn("bday_cta")}</DialogDescription>
           <Button className="mt-2 h-11 w-full rounded-full" onClick={() => setOpen(false)}>
-            {tn("bday_ok")}
+            {me ? tn("bday_mine_ok") : tn("bday_ok")}
           </Button>
         </DialogContent>
       </Dialog>

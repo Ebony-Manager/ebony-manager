@@ -137,6 +137,9 @@ export const strings = {
     bday_today: { es: "Hoy cumple", en: "Today is the birthday of" },
     bday_cta: { es: "¡No olvides felicitarle! 🎉", en: "Don't forget to wish them a happy birthday! 🎉" },
     bday_ok: { es: "¡Entendido!", en: "Got it!" },
+    bday_mine: { es: "¡Feliz cumpleaños, {name}! 🎂", en: "Happy birthday, {name}! 🎂" },
+    bday_mine_cta: { es: "Todo el equipo de Ebony te desea un gran día 🎉", en: "Everyone at Ebony wishes you a great day 🎉" },
+    bday_mine_ok: { es: "¡Gracias!", en: "Thank you!" },
     pending: { es: "por revisar", en: "to review" },
   },
 
