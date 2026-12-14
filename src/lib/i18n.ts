@@ -5464,6 +5464,7 @@ export const strings = {
     install_android: { es: "Toca ⋮ (arriba a la derecha) y luego «Instalar app» o «Agregar a la pantalla principal».", en: "Tap ⋮ (top right) and then “Install app” or “Add to Home screen”." },
     install_btn: { es: "Instalar", en: "Install" },
     install_later: { es: "Ahora no", en: "Not now" },
+    pick_place: { es: "Escoge dónde estás", en: "Choose where you are" },
     mate_button: { es: "Ponchar a un compañero", en: "Punch for a coworker" },
     mate_pick_title: { es: "¿A quién vas a ponchar?", en: "Who are you punching for?" },
     mate_search_ph: { es: "Buscar por nombre", en: "Search by name" },

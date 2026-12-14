@@ -93,10 +93,8 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
   const { lang, mt } = useMt();
   const [kind, setKind] = React.useState<"in" | "out">(ctx.kind);
   const [last, setLast] = React.useState(ctx.last);
-  const [place, setPlace] = React.useState<string>(() => {
-    if (ctx.last?.place === "Taller" || (!ctx.last && ctx.recent.length === 0)) return TALLER;
-    return ctx.recent[0]?.id ?? TALLER;
-  });
+  // Sin lugar escogido: cada vez hay que tocar dónde está (si no, todo saldría «Taller»).
+  const [place, setPlace] = React.useState("");
   const [picking, setPicking] = React.useState(false);
   // Ponchar a un compañero (con este celular): a nombre de otro, siempre en línea y por revisar.
   const [mate, setMate] = React.useState<PunchContext["team"][number] | null>(null);
@@ -251,6 +249,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
               setMate(null);
               setKind(ownKind.current);
             } else setKind(done.kind === "in" ? "out" : "in");
+            setPlace("");
             setDone(null);
           }}
         >
@@ -286,6 +285,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
           ownKind.current = kind;
           setMate(m);
           setKind(m.kind);
+          setPlace("");
           setPickingMate(false);
         }}
       />
@@ -427,9 +427,9 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
           if (f) void onPhoto(f);
         }}
       />
-      <Button className="h-15 rounded-full text-[17px]" disabled={busy || geo.state !== "ok"} onClick={() => fileRef.current?.click()}>
+      <Button className="h-15 rounded-full text-[17px]" disabled={busy || geo.state !== "ok" || !place} onClick={() => fileRef.current?.click()}>
         <Camera className="size-5" />
-        {busy ? mt("saving") : mate ? mt(kind === "in" ? "mate_selfie_in" : "mate_selfie_out", { name: mate.name.split(" ")[0] }) : mt(kind === "in" ? "selfie_in" : "selfie_out")}
+        {busy ? mt("saving") : !place ? mt("pick_place") : mate ? mt(kind === "in" ? "mate_selfie_in" : "mate_selfie_out", { name: mate.name.split(" ")[0] }) : mt(kind === "in" ? "selfie_in" : "selfie_out")}
       </Button>
       {!mate && ctx.team.length > 0 && (
         <Button variant="ghost" className="-mt-2 h-11 text-muted-foreground" onClick={() => (online ? setPickingMate(true) : toast.error(mt("mate_needs_internet")))}>
