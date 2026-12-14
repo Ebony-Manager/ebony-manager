@@ -184,3 +184,19 @@ Todo lo que haga la app más barata, más rápida o más estable:
   pasar el mouse, enfocar o empezar a tocar; usado en `sidebar`, `mobile-nav`, `mobile-more-sheet` y `page-header`. Las listas ya
   tenían `prefetch={false}` (`eda0b6f`). Estimado: −50–70 % de invocaciones y del CPU de Vercel. **Verificar** en la captura de
   Usage en ~1 semana (el total de 30 días baja despacio).
+
+### 14 dic 2026 (revisión del lunes; cubre jue 10 22:37 → lun 14 22:37 UTC; cifras de cada día tomadas en su revisión diaria)
+| Día (24 h hasta ~16:35 Panamá) | Consultas | Fotos (HIT) | `save_quote` | `profiles` | `projects` | Taller | ledger / payroll |
+|---|---|---|---|---|---|---|---|
+| Vie 11 | 8,071 | 461 (75 %) | 421 | 1,418 | 260 | 117 | 116 / 55 |
+| Sáb 12 | 3,067 | 214 (86 %) | 0 | 496 | 102 | 32 | 39 / 36 |
+| Dom 13 | 391 | 10 | 0 | 137 | 4 | 0 | 6 / 11 |
+| Lun 14 (hasta 17:37) | 14,435 | 1,454 (73 %) | 603 | 2,297 | 485 | 108 | 183 / 250 |
+- Sin bucles: picos 343/min (jue 10, 10 IP), 213/min (sáb), 104/min (dom), 327/min (lun 19:21 UTC, 6 IP). Sin 5xx; `/auth/v1/user` 0–1.
+- **Lunes:** muchas fotos (1,454) y consultas de personal por la función nueva **Ponchar** (entrada/salida desde el celular con
+  selfie) y los cumpleaños: `payroll_employees` 612, `contractors` 417, `rpc/my_staff_photo` 318, `attendance_punches` 270. Es uso
+  nuevo, no un error; vigilar que no se repita en bucle (ej. la foto de la persona pedida en cada pantalla).
+- Vercel: aviso `url.parse()` (inofensivo) y 4 «Push falló» 410 de un iPhone dado de baja (sáb 12, se limpia solo). La revisión del
+  sáb no pudo ver los errores (permiso denegado esa vez). El cambio de menú `NavLink` (11 dic) está en producción; su efecto en el
+  CPU de Vercel se ve en la captura de Usage (pendiente de Carlos, ~18 dic).
+- Revisión diaria: desde el 13 dic solo mar/mié/vie (Carlos); sábados y domingos se pierden (poco uso).
