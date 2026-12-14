@@ -419,10 +419,10 @@ function Hero({ name, photoUrl, birthday, now, last, today, mt }: {
       <div aria-hidden className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-primary-foreground/15 blur-3xl" />
       <div className="relative flex items-center gap-3">
         <span className="rounded-full bg-background ring-2 ring-primary-foreground/40">
-          <PersonAvatar name={name} photoUrl={photoUrl} size="md" />
+          <PersonAvatar name={name} photoUrl={photoUrl} size="lg" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-semibold">{now ? greet : first}</p>
+          <p className="text-lg leading-tight font-semibold">{now ? greet : first}</p>
           <p className="min-h-4 text-xs opacity-80 first-letter:uppercase">{now ? today : ""}</p>
         </div>
       </div>

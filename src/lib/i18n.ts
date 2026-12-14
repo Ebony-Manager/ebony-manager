@@ -135,8 +135,8 @@ export const strings = {
     install_btn: { es: "Instalar", en: "Install" },
     install_later: { es: "Ahora no", en: "Not now" },
     bday_today: { es: "Hoy cumple", en: "Today is the birthday of" },
-    bday_cta: { es: "¡No olvides felicitarle! 🎉", en: "Don't forget to wish them well! 🎉" },
-    bday_close: { es: "Cerrar por hoy", en: "Close for today" },
+    bday_cta: { es: "¡No olvides felicitarle! 🎉", en: "Don't forget to wish them a happy birthday! 🎉" },
+    bday_ok: { es: "¡Entendido!", en: "Got it!" },
     pending: { es: "por revisar", en: "to review" },
   },
 

@@ -1,53 +1,63 @@
 "use client";
 
 import * as React from "react";
-import { X } from "lucide-react";
 
 import { Confetti } from "@/components/shared/confetti";
+import { PersonAvatar } from "@/components/shared/person-avatar";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
+import type { BirthdayPerson } from "@/services/birthdays";
 
 const KEY = "ebony.bday.seen";
+const AUTO_CLOSE_MS = 10_000;
 
 /**
- * «Hoy cumple …» arriba de la app. El confeti sale la primera vez del día en este equipo; la X lo esconde por hoy.
+ * Aviso de cumpleaños: una sola vez al día en cada equipo, con la foto de la persona y confeti. Se cierra con
+ * «¡Entendido!» o solo a los 10 segundos.
  */
-export function BirthdayBanner({ names }: { names: string[] }) {
+export function BirthdayBanner({ people }: { people: BirthdayPerson[] }) {
   const { lang } = useLang();
-  const day = names.length ? new Date().toDateString() : "";
-  const [state, setState] = React.useState<"hidden" | "confetti" | "shown">("hidden");
+  const tn = (k: keyof typeof strings.nav) => t(lang, strings.nav[k]);
+  const [open, setOpen] = React.useState(false);
+  const day = people.length ? new Date().toDateString() : "";
+
   React.useEffect(() => {
     if (!day) return;
-    let seen: string | null = null;
     try {
-      seen = localStorage.getItem(KEY);
-      if (seen !== day && seen !== `${day}:x`) localStorage.setItem(KEY, day);
+      if (localStorage.getItem(KEY) === day) return;
+      localStorage.setItem(KEY, day);
     } catch {}
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- lo guardado en el navegador solo se lee al montar.
-    setState(seen === `${day}:x` ? "hidden" : seen === day ? "shown" : "confetti");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- si ya se vio hoy solo se sabe en el navegador, al montar.
+    setOpen(true);
+    const id = window.setTimeout(() => setOpen(false), AUTO_CLOSE_MS);
+    return () => window.clearTimeout(id);
   }, [day]);
-  if (state === "hidden") return null;
-  const close = () => {
-    try {
-      localStorage.setItem(KEY, `${day}:x`);
-    } catch {}
-    setState("hidden");
-  };
+
+  if (!open) return null;
+  const names = people.map((p) => p.name);
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} ${lang === "en" ? "and" : "y"} ${names.at(-1)}`;
   return (
     <>
-      {state === "confetti" && <Confetti />}
-      <div className="mx-3 mt-3 flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm text-foreground sm:mx-6 print:hidden">
-        <span className="text-xl" aria-hidden>
-          🎂
-        </span>
-        <p className="min-w-0 flex-1">
-          {t(lang, strings.nav.bday_today)} <span className="font-semibold">{list}</span>. {t(lang, strings.nav.bday_cta)}
-        </p>
-        <button type="button" onClick={close} aria-label={t(lang, strings.nav.bday_close)} className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
-          <X className="size-4" />
-        </button>
-      </div>
+      <Confetti />
+      {/* ui-allow: sin-campos (es un aviso: no hay nada que escribir) */}
+      <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
+        <DialogContent className="max-w-[min(92vw,24rem)] text-center" onOpenAutoFocus={(e) => e.preventDefault()}>
+          <div className="flex justify-center -space-x-3 pt-2">
+            {people.slice(0, 3).map((p) => (
+              <span key={p.name} className="rounded-full bg-background ring-4 ring-background">
+                <PersonAvatar name={p.name} photoUrl={p.photoUrl} size="xl" />
+              </span>
+            ))}
+          </div>
+          <DialogTitle className="text-xl">🎂 {tn("bday_today")} {list}</DialogTitle>
+          <DialogDescription className="text-base">{tn("bday_cta")}</DialogDescription>
+          <Button className="mt-2 h-11 w-full rounded-full" onClick={() => setOpen(false)}>
+            {tn("bday_ok")}
+          </Button>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
