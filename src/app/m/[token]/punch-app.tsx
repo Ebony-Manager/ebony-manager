@@ -1,0 +1,420 @@
+"use client";
+
+import * as React from "react";
+import toast from "react-hot-toast";
+import { Camera, Check, ChevronLeft, CloudOff, MapPin, Navigation, Search } from "lucide-react";
+
+import { useLang } from "@/context/language-context";
+import { strings, t } from "@/lib/i18n";
+import { shrinkImage } from "@/lib/ui/shrink-image";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PersonAvatar } from "@/components/shared/person-avatar";
+import type { PunchContext, PunchProject } from "@/services/punch-app";
+
+type Mt = (k: keyof typeof strings.mi, vars?: Record<string, string | number>) => string;
+function useMt() {
+  const { lang } = useLang();
+  const mt: Mt = React.useCallback(
+    (k, vars) => {
+      let s = t(lang, strings.mi[k]);
+      for (const [key, v] of Object.entries(vars ?? {})) s = s.replace(`{${key}}`, String(v));
+      return s;
+    },
+    [lang],
+  );
+  return { lang, mt };
+}
+
+const TALLER = "taller";
+const QUEUE_KEY = "ebony.punch.queue.v1";
+
+interface Queued {
+  token: string;
+  data: Record<string, unknown>;
+  photo: string;
+}
+
+const readQueue = (): Queued[] => {
+  try {
+    return JSON.parse(localStorage.getItem(QUEUE_KEY) ?? "[]") as Queued[];
+  } catch {
+    return [];
+  }
+};
+const writeQueue = (q: Queued[]) => {
+  try {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+  } catch {}
+};
+const fileToDataUrl = (f: Blob) => new Promise<string>((ok, bad) => {
+  const r = new FileReader();
+  r.onload = () => ok(String(r.result));
+  r.onerror = () => bad(r.error);
+  r.readAsDataURL(f);
+});
+const dataUrlToBlob = (u: string) => fetch(u).then((r) => r.blob());
+
+function hm(minutes: number) {
+  const h = Math.floor(minutes / 60);
+  return `${((h + 11) % 12) + 1}:${String(minutes % 60).padStart(2, "0")} ${h < 12 ? "a. m." : "p. m."}`;
+}
+const nowMinutes = () => {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+};
+
+/** Envía una ponchada. `network` = no hubo conexión (se guarda en la cola); si no, el error del servidor. */
+async function send(item: Queued): Promise<{ ok: true; minutes: number; reviewReason: string | null } | { ok: false; network: boolean; error: string }> {
+  const fd = new FormData();
+  fd.set("token", item.token);
+  fd.set("data", JSON.stringify(item.data));
+  fd.set("photo", await dataUrlToBlob(item.photo), "selfie.jpg");
+  let res: Response;
+  try {
+    res = await fetch("/api/m/punch", { method: "POST", body: fd });
+  } catch {
+    return { ok: false, network: true, error: "" };
+  }
+  const body = (await res.json().catch(() => ({}))) as { minutes?: number; reviewReason?: string | null; error?: string };
+  if (!res.ok) return { ok: false, network: res.status >= 500, error: body.error ?? "Error" };
+  return { ok: true, minutes: body.minutes ?? nowMinutes(), reviewReason: body.reviewReason ?? null };
+}
+
+/** Mapa chico: mosaicos de OpenStreetMap alrededor del punto, con el punto al centro. Sin librerías. */
+function MiniMap({ lat, lng }: { lat: number; lng: number }) {
+  const z = 17;
+  const n = 2 ** z;
+  const x = ((lng + 180) / 360) * n;
+  const rad = (lat * Math.PI) / 180;
+  const y = ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n;
+  const tx = Math.floor(x);
+  const ty = Math.floor(y);
+  const tiles: { key: string; src: string; left: number; top: number }[] = [];
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++)
+      tiles.push({ key: `${dx}${dy}`, src: `https://tile.openstreetmap.org/${z}/${tx + dx}/${ty + dy}.png`, left: (dx + 1) * 256, top: (dy + 1) * 256 });
+  const offX = 256 + (x - tx) * 256;
+  const offY = 256 + (y - ty) * 256;
+  return (
+    <div className="relative h-36 overflow-hidden rounded-2xl border border-border bg-muted" role="img" aria-label="Mapa de tu ubicación">
+      <div className="absolute top-1/2 left-1/2" style={{ transform: `translate(${-offX}px, ${-offY}px)` }}>
+        {tiles.map((tl) => (
+          // eslint-disable-next-line @next/next/no-img-element -- mosaico de OpenStreetMap.
+          <img key={tl.key} src={tl.src} alt="" width={256} height={256} className="absolute max-w-none" style={{ left: tl.left, top: tl.top }} />
+        ))}
+      </div>
+      <span className="absolute top-1/2 left-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-primary shadow" />
+      <span className="absolute right-1 bottom-0.5 rounded bg-background/80 px-1 text-[9px] text-muted-foreground">© OpenStreetMap</span>
+    </div>
+  );
+}
+
+/**
+ * Mi espacio · Ponchar. La hora la pone el sistema; la primera del día es entrada y la siguiente salida; se escoge
+ * la obra (Taller, las recientes u otra); la ubicación es obligatoria y un toque abre la cámara: la selfie marca.
+ * Sin datos se guarda en el celular y se sube sola al volver la conexión.
+ */
+export function PunchApp({ token, name, photoUrl, ctx }: { token: string; name: string; photoUrl: string | null; ctx: PunchContext }) {
+  const { lang, mt } = useMt();
+  const [kind, setKind] = React.useState<"in" | "out">(ctx.kind);
+  const [last, setLast] = React.useState(ctx.last);
+  const [place, setPlace] = React.useState<string>(() => {
+    if (ctx.last?.place === "Taller" || (!ctx.last && ctx.recent.length === 0)) return TALLER;
+    return ctx.recent[0]?.id ?? TALLER;
+  });
+  const [picking, setPicking] = React.useState(false);
+  const [geo, setGeo] = React.useState<{ state: "pending" | "ok" | "denied" | "unavailable"; lat?: number; lng?: number; accuracy?: number }>({ state: "pending" });
+  const [clock, setClock] = React.useState(nowMinutes());
+  const [busy, setBusy] = React.useState(false);
+  const [done, setDone] = React.useState<{ kind: "in" | "out"; minutes: number; place: string; offline: boolean; review: boolean } | null>(null);
+  const [queued, setQueued] = React.useState(0);
+  const [online, setOnline] = React.useState(true);
+  // La hora real: la del servidor al abrir con conexión, más lo que corrió desde entonces (no el reloj del teléfono).
+  const anchor = React.useRef<{ server: number; perf: number } | null>(null);
+  const fileRef = React.useRef<HTMLInputElement>(null);
+
+  const extra = React.useMemo(() => {
+    const ids = new Set(ctx.recent.map((r) => r.id));
+    return ctx.all.find((p) => p.id === place && !ids.has(p.id)) ?? null;
+  }, [ctx, place]);
+  const placeName = place === TALLER ? mt("taller") : (ctx.all.find((p) => p.id === place)?.name ?? "");
+  const placeProject: PunchProject | null = place === TALLER ? null : (ctx.all.find((p) => p.id === place) ?? null);
+
+  const flush = React.useCallback(async () => {
+    const q = readQueue();
+    if (!q.length) return setQueued(0);
+    const left: Queued[] = [];
+    for (const item of q) {
+      const r = await send(item);
+      if (!r.ok && r.network) left.push(item);
+    }
+    writeQueue(left);
+    setQueued(left.length);
+  }, []);
+
+  React.useEffect(() => {
+    const tick = window.setInterval(() => setClock(nowMinutes()), 15_000);
+    const goOnline = () => {
+      setOnline(true);
+      void flush();
+    };
+    const goOffline = () => setOnline(false);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    // El service worker guarda esta pantalla para que abra sin datos.
+    void navigator.serviceWorker?.register("/sw.js").catch(() => undefined);
+    void (async () => {
+      setOnline(navigator.onLine);
+      setQueued(readQueue().length);
+      try {
+        const r = await fetch("/api/m/time", { cache: "no-store" });
+        const { now } = (await r.json()) as { now: number };
+        anchor.current = { server: now, perf: performance.now() };
+        setOnline(true);
+        void flush();
+      } catch {
+        setOnline(false);
+      }
+    })();
+    let watch: number | null = null;
+    if ("geolocation" in navigator)
+      watch = navigator.geolocation.watchPosition(
+        (p) => setGeo({ state: "ok", lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
+        (e) => setGeo({ state: e.code === e.PERMISSION_DENIED ? "denied" : "unavailable" }),
+        { enableHighAccuracy: true, maximumAge: 30_000, timeout: 20_000 },
+      );
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- el navegador no tiene GPS: se sabe al montar.
+    else setGeo({ state: "unavailable" });
+    return () => {
+      window.clearInterval(tick);
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+      if (watch !== null) navigator.geolocation.clearWatch(watch);
+    };
+  }, [flush]);
+
+  async function onPhoto(file: File) {
+    if (geo.state !== "ok" || geo.lat == null || geo.lng == null) return;
+    setBusy(true);
+    try {
+      const small = await shrinkImage(file, 720);
+      const a = anchor.current;
+      const item: Queued = {
+        token,
+        photo: await fileToDataUrl(small),
+        data: {
+          clientId: crypto.randomUUID(),
+          kind,
+          projectId: place === TALLER ? null : place,
+          atTaller: place === TALLER,
+          lat: geo.lat,
+          lng: geo.lng,
+          accuracy: geo.accuracy ?? null,
+          clientAtMs: a ? a.server + (performance.now() - a.perf) : Date.now(),
+          offline: false,
+          timeVerified: !!a,
+        },
+      };
+      const r = navigator.onLine ? await send(item) : ({ ok: false, network: true, error: "" } as const);
+      if (r.ok) {
+        setDone({ kind, minutes: r.minutes, place: placeName, offline: false, review: !!r.reviewReason });
+      } else if (r.network) {
+        writeQueue([...readQueue(), { ...item, data: { ...item.data, offline: true } }]);
+        setQueued(readQueue().length);
+        setDone({ kind, minutes: nowMinutes(), place: placeName, offline: true, review: false });
+      } else {
+        toast.error(r.error, { duration: 8000 });
+        return;
+      }
+      setLast({ kind, minutes: nowMinutes(), place: placeName });
+    } catch {
+      toast.error(mt("err_generic"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const today = new Intl.DateTimeFormat(lang === "en" ? "en-US" : "es-PA", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+
+  if (done)
+    return (
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-6 text-center">
+        <div className="flex size-20 items-center justify-center rounded-full bg-success/15 text-success">
+          <Check className="size-10" />
+        </div>
+        <h1 className="text-2xl font-semibold text-foreground">{mt(done.kind === "in" ? "done_in" : "done_out")}</h1>
+        <p className="text-base text-muted-foreground">
+          {hm(done.minutes)} · {done.place}
+        </p>
+        {done.offline ? (
+          <p className="rounded-xl bg-warning/15 px-3 py-2 text-sm text-foreground">{mt("done_offline", { n: queued })}</p>
+        ) : done.review ? (
+          <p className="rounded-xl bg-warning/15 px-3 py-2 text-sm text-foreground">{mt("done_review")}</p>
+        ) : (
+          <p className="text-sm text-muted-foreground">{mt("done_ok")}</p>
+        )}
+        <Button
+          variant="outline"
+          className="mt-4 h-12 w-full max-w-sm rounded-full text-base"
+          onClick={() => {
+            setKind(done.kind === "in" ? "out" : "in");
+            setDone(null);
+          }}
+        >
+          {mt("done_button")}
+        </Button>
+      </main>
+    );
+
+  if (picking)
+    return <ProjectPicker all={ctx.all} mt={mt} onBack={() => setPicking(false)} onPick={(id) => { setPlace(id); setPicking(false); }} />;
+
+  const options: { id: string; name: string; hint: string }[] = [
+    { id: TALLER, name: mt("taller"), hint: "" },
+    ...ctx.recent.map((r) => ({ id: r.id, name: r.name, hint: r.daysAgo === 0 ? mt("hint_today") : r.daysAgo === 1 ? mt("hint_yesterday") : mt("hint_days", { n: r.daysAgo }) })),
+    ...(extra ? [{ id: extra.id, name: extra.name, hint: "" }] : []),
+  ];
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-background px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[calc(env(safe-area-inset-bottom)+1.25rem)] text-foreground">
+      <header className="flex items-center gap-3">
+        <PersonAvatar name={name} photoUrl={photoUrl} size="md" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-lg font-semibold">{name}</p>
+          <p className="text-sm text-muted-foreground first-letter:uppercase">{today}</p>
+        </div>
+      </header>
+
+      {(!online || queued > 0) && (
+        <div className="flex items-start gap-2 rounded-xl bg-warning/15 px-3 py-2.5 text-sm text-foreground">
+          <CloudOff className="mt-0.5 size-4 shrink-0" />
+          <span>{!online ? mt("offline_banner") : queued === 1 ? mt("queued_one") : mt("queued_many", { n: queued })}</span>
+        </div>
+      )}
+
+      <div className="flex flex-col items-center py-2">
+        <p className="text-5xl font-semibold tracking-tight tabular-nums">{hm(clock).replace(/ [ap]\. m\./, "")}</p>
+        <p className="text-sm text-muted-foreground">{hm(clock).slice(-5)} · {mt("time_note")}</p>
+      </div>
+
+      <div className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-card px-4 py-3">
+        <div>
+          <p className="text-xs text-muted-foreground">{last ? mt(last.kind === "in" ? "last_in" : "last_out", { time: hm(last.minutes), place: last.place }) : mt("last_none")}</p>
+          <p className="text-base font-semibold">
+            {mt("will_mark")} <span className={kind === "in" ? "text-success" : "text-warning"}>{mt(kind === "in" ? "kind_in" : "kind_out")}</span>
+          </p>
+        </div>
+        <Button variant="ghost" className="h-11 px-2 text-primary" onClick={() => setKind(kind === "in" ? "out" : "in")}>
+          {mt("change")}
+        </Button>
+      </div>
+
+      <section className="flex flex-col gap-2" aria-label={mt("where")}>
+        <p className="text-sm font-semibold">{mt("where")}</p>
+        {options.map((o) => {
+          const on = o.id === place;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              onClick={() => setPlace(o.id)}
+              aria-pressed={on}
+              className={`flex min-h-12 items-center gap-3 rounded-2xl border px-4 text-left text-[15px] transition-colors hover:bg-muted/40 ${on ? "border-primary bg-primary/5" : "border-border bg-card"}`}
+            >
+              <span className={`size-[18px] shrink-0 rounded-full ${on ? "border-[6px] border-primary" : "border-2 border-muted-foreground/40"}`} />
+              <span className="flex-1">{o.name}</span>
+              {o.hint && <span className="text-xs text-muted-foreground">{o.hint}</span>}
+            </button>
+          );
+        })}
+        <div className="flex items-center justify-between px-1">
+          <Button variant="ghost" className="h-11 px-1 text-primary" onClick={() => setPicking(true)}>
+            + {mt("other_project")}
+          </Button>
+          {placeProject && (
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${placeProject.place}, Panamá`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex min-h-11 items-center gap-1 text-sm font-medium text-primary"
+            >
+              <Navigation className="size-4" />
+              {mt("directions")}
+            </a>
+          )}
+        </div>
+      </section>
+
+      <div className="flex-1" />
+
+      {geo.state === "ok" && geo.lat != null && geo.lng != null ? (
+        <>
+          <MiniMap lat={geo.lat} lng={geo.lng} />
+          <p className="flex items-center gap-1.5 text-sm text-success">
+            <MapPin className="size-4" />
+            {mt("geo_ok", { m: Math.round(geo.accuracy ?? 0) })}
+          </p>
+        </>
+      ) : geo.state === "pending" ? (
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <MapPin className="size-4" />
+          {mt("geo_pending")}
+        </p>
+      ) : (
+        <div className="rounded-xl bg-destructive/10 px-3 py-2.5 text-sm text-foreground">
+          <p className="font-semibold">{mt("geo_off_title")}</p>
+          <p className="text-muted-foreground">{mt(/iPhone|iPad/.test(navigator.userAgent) ? "geo_off_ios" : "geo_off_android")}</p>
+        </div>
+      )}
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        capture="user"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void onPhoto(f);
+        }}
+      />
+      <Button className="h-15 rounded-full text-[17px]" disabled={busy || geo.state !== "ok"} onClick={() => fileRef.current?.click()}>
+        <Camera className="size-5" />
+        {busy ? mt("saving") : mt(kind === "in" ? "selfie_in" : "selfie_out")}
+      </Button>
+    </main>
+  );
+}
+
+function ProjectPicker({ all, mt, onBack, onPick }: { all: PunchProject[]; mt: Mt; onBack: () => void; onPick: (id: string) => void }) {
+  const [q, setQ] = React.useState("");
+  const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const list = all.filter((p) => !q.trim() || fold(`${p.name} ${p.place}`).includes(fold(q.trim())));
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-3 bg-background px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-6 text-foreground">
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" size="icon" className="size-11" aria-label={mt("back")} onClick={onBack}>
+          <ChevronLeft className="size-5" />
+        </Button>
+        <h1 className="text-lg font-semibold">{mt("other_project")}</h1>
+      </div>
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={mt("search_ph")} className="h-12 pl-9" aria-label={mt("other_project")} />
+      </div>
+      <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-card">
+        {list.map((p) => (
+          <li key={p.id}>
+            <button type="button" className="flex min-h-12 w-full flex-col justify-center px-4 py-2 text-left hover:bg-muted/40" onClick={() => onPick(p.id)}>
+              <span className="text-[15px]">{p.name}</span>
+              {p.place !== p.name && <span className="text-xs text-muted-foreground">{p.place}</span>}
+            </button>
+          </li>
+        ))}
+        {list.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">{mt("no_results")}</li>}
+      </ul>
+    </main>
+  );
+}

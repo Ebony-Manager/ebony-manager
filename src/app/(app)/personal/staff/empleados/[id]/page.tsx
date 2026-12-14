@@ -12,6 +12,7 @@ import { getAppUsers } from "@/services/app-users";
 import { getSalaryChanges } from "@/services/payroll-salary";
 import { getEmployeeAnnualDetail, getLedgerEntries, getLoansForEmployee } from "@/services/payroll";
 import { parseEmployeeFrom } from "@/lib/personal/paths";
+import { getAccessStatus } from "@/services/punch-app";
 import { EmployeeProfileView } from "@/app/(app)/planilla/employee-profile-view";
 
 // Ficha del empleado, dentro de Personal → Staff. Entra quien tiene el
@@ -51,11 +52,12 @@ export default async function EmployeeDetailPage({
   ]);
   if (!employee) notFound();
 
-  const [photoUrls, documentUrl, access] = await Promise.all([
+  const [photoUrls, documentUrl, access, punchAccess] = await Promise.all([
     getEmployeePhotoUrls([employee]),
     signedDocumentUrl(employee.idDocumentPath),
     // Solo el administrador ve (y maneja) el acceso a la app de esta persona.
     profile.role === "admin" ? getAppUsers().then((all) => all.find((u) => u.employee?.id === id) ?? null) : Promise.resolve(undefined),
+    getAccessStatus(id).catch(() => null),
   ]);
 
   return (
@@ -68,6 +70,7 @@ export default async function EmployeeDetailPage({
       initial={{ detail: { year, rows: detail }, ledger, salaryChanges }}
       loans={loans}
       access={access}
+      punchAccess={punchAccess}
     />
   );
 }

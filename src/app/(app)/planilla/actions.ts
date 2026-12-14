@@ -83,14 +83,21 @@ export async function clearPeriodHoursAction(year: number, month: number, half: 
 // juego); subir el reloj, vincular nombres y pasar a la Quincena piden las dos.
 export async function getAttendanceAction(from: string, to: string) {
   await requireModule("asistencia");
-  const [punches, links, status, resolutions, holidays] = await Promise.all([
+  const [punches, links, status, resolutions, holidays, toReview] = await Promise.all([
     attendance.getPunches(from, to),
     attendance.getNameLinks(),
     attendance.getAttendanceStatus(),
     attendance.getResolutions(from, to),
     getConfirmedHolidays(from, to),
+    attendance.getPunchesToReview(from, to).catch(() => []),
   ]);
-  return { punches, links, status, resolutions, holidays };
+  return { punches, links, status, resolutions, holidays, toReview };
+}
+
+/** Ponchada de la app por revisar: aprobar (cuenta) o descartar (se borra). */
+export async function reviewPunchAction(id: string, approve: boolean) {
+  const profile = await requireModule("asistencia");
+  await attendance.reviewPunch(id, approve, profile.id);
 }
 
 /** Deshace un vínculo nombre → empleado (vuelve a salir como "sin vincular"). */

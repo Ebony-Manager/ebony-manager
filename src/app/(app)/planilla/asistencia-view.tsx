@@ -3,11 +3,12 @@
 import * as React from "react";
 import { LoadingBlock } from "@/components/shared/loading-block";
 import { EmptyState } from "@/components/shared/page-header";
-import { CalendarX2, ChevronDown, CircleCheck, Clock, TriangleAlert, MapPin, Smartphone, Undo2, Upload } from "lucide-react";
+import { Camera, CalendarX2, ChevronDown, CircleCheck, Clock, TriangleAlert, MapPin, Smartphone, Undo2, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { BLOCKING_FLAGS, type DayFlag, type DayResult, type RawPunch } from "@/lib/attendance/types";
-import type { AttendanceStatus, StoredResolution } from "@/services/attendance";
+import type { AttendanceStatus, PunchToReview, StoredResolution } from "@/services/attendance";
+import { photoUrl } from "@/lib/photo-url";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { parseClockReport, parseCsv, parseJotformPunches } from "@/lib/attendance/parse";
@@ -19,6 +20,7 @@ import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
 import {
   getAttendanceAction,
+  reviewPunchAction,
   getAttendanceRosterAction,
   getRegistroAction,
   importPunchesAction,
@@ -44,6 +46,8 @@ interface Loaded {
   resolutions: StoredResolution[];
   /** Feriados confirmados de la quincena (fecha → nombre). */
   holidays: Record<string, string>;
+  /** Ponchadas de la app que no cuentan hasta aprobarlas. */
+  toReview: PunchToReview[];
 }
 
 const hm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
@@ -199,6 +203,17 @@ export function AsistenciaView({ onApplied, canPayroll = true }: { onApplied: ()
     }
   }
 
+  async function review(id: string, approve: boolean) {
+    try {
+      await reviewPunchAction(id, approve);
+      toast.success(tg(approve ? "att_review_approved" : "att_review_discarded"));
+      load();
+    } catch (err) {
+      console.error("Asistencia: no se pudo revisar la ponchada", err);
+      toast.error(tp("save_failed"));
+    }
+  }
+
   async function unresolve(employeeId: string, date: string) {
     try {
       await unresolveAttendanceDayAction(employeeId, date);
@@ -284,6 +299,48 @@ export function AsistenciaView({ onApplied, canPayroll = true }: { onApplied: ()
         </div>
         )}
       </div>
+
+      {ready && loaded.toReview.length > 0 && (
+        <section className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning/5 p-3">
+          <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+            <TriangleAlert className="size-4 text-warning" />
+            {tg("att_review_title")}
+          </p>
+          <p className="text-xs text-muted-foreground">{tg("att_review_hint")}</p>
+          <ul className="flex flex-col divide-y divide-border">
+            {loaded.toReview.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-3 py-2">
+                {r.photoPath && (
+                  <a href={photoUrl("punch-photos", r.photoPath)} target="_blank" rel="noreferrer" className="shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- miniatura propia /api/foto. */}
+                    <img src={photoUrl("punch-photos", r.photoPath, 120)} alt={r.name} className="size-10 rounded-md object-cover" />
+                  </a>
+                )}
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="font-medium text-foreground">{r.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatDateCompact(lang, r.date)} · {hm(r.minutes)} {r.kind === "in" ? tg("att_in_short") : r.kind === "out" ? tg("att_out_short") : ""} ·{" "}
+                    {r.reason === "subida_tarde" ? tg("att_review_late") : tg("att_review_time")}
+                    {r.location && (
+                      <a href={r.location} target="_blank" rel="noreferrer" className="ml-1.5 inline-flex align-middle text-muted-foreground hover:text-foreground">
+                        <MapPin className="size-3.5" />
+                      </a>
+                    )}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="ghost" className="h-8" onClick={() => void review(r.id, false)}>
+                    {tg("att_review_discard")}
+                  </Button>
+                  <Button size="sm" className="h-8" onClick={() => void review(r.id, true)}>
+                    {tg("att_review_approve")}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {ready && (
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
@@ -552,7 +609,7 @@ function DayTable({
                     <span
                       key={i}
                       className="inline-flex items-center gap-1 rounded border border-border bg-background px-1.5 py-0.5 tabular-nums"
-                      title={x.source === "reloj" ? tg("att_src_clock") : tg("att_src_jotform")}
+                      title={x.source === "reloj" ? tg("att_src_clock") : x.source === "app" ? tg("att_src_app") : tg("att_src_jotform")}
                     >
                       {x.source === "reloj" ? <Clock className="size-3 text-muted-foreground" /> : <Smartphone className="size-3 text-muted-foreground" />}
                       {hm(x.minutes)}
@@ -560,6 +617,11 @@ function DayTable({
                       {x.location && (
                         <a href={x.location} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground" onClick={(e) => e.stopPropagation()}>
                           <MapPin className="size-3" />
+                        </a>
+                      )}
+                      {x.photoPath && (
+                        <a href={photoUrl("punch-photos", x.photoPath)} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground" onClick={(e) => e.stopPropagation()}>
+                          <Camera className="size-3" />
                         </a>
                       )}
                     </span>

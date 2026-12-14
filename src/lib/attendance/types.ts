@@ -8,9 +8,11 @@ export interface RawPunch {
   minutes: number;
   /** Lo que dice el archivo; no se confía en él (a veces marcan "entrada" al salir). */
   kind: "in" | "out" | "unknown";
-  source: "reloj" | "jotform";
-  /** Ubicación que detectó el Jotform (enlace de Google Maps), si la hay. */
+  source: "reloj" | "jotform" | "app";
+  /** Ubicación (enlace de Google Maps): la que detectó el Jotform, o la de la app (siempre). */
   location?: string;
+  /** Selfie de la ponchada desde la app (bucket punch-photos). */
+  photoPath?: string;
 }
 
 export interface Schedule {
@@ -74,7 +76,7 @@ export interface DayResult {
   lateMinutes: number;
   earlyLeaveMinutes: number;
   flags: DayFlag[];
-  sources: ("reloj" | "jotform")[];
+  sources: ("reloj" | "jotform" | "app")[];
   /** El día se revisó a mano (ver `DayResolution`). */
   resolution?: DayResolution;
   /** Feriado (confirmado en Settings → Feriados): su nombre. */

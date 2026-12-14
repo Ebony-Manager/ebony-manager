@@ -22,9 +22,11 @@ export async function getPunches(from: string, to: string): Promise<RawPunch[]> 
   const rows = await selectAllRows((a, b) =>
     supabase
       .from("attendance_punches")
-      .select("source, raw_name, code, punch_date, punch_minutes, kind, location")
+      .select("source, raw_name, code, punch_date, punch_minutes, kind, location, photo_path")
       .gte("punch_date", from)
       .lte("punch_date", to)
+      // Las de la app por revisar (sin conexión, hora dudosa) no cuentan hasta aprobarlas: ver getPunchesToReview.
+      .or("review_reason.is.null,approved_at.not.is.null")
       .order("id")
       .range(a, b)
   );
@@ -34,9 +36,56 @@ export async function getPunches(from: string, to: string): Promise<RawPunch[]> 
     date: r.punch_date,
     minutes: r.punch_minutes,
     kind: r.kind === "in" || r.kind === "out" ? r.kind : "unknown",
-    source: r.source === "jotform" ? "jotform" : "reloj",
+    source: r.source === "jotform" ? "jotform" : r.source === "app" ? "app" : "reloj",
     ...(r.location ? { location: r.location } : {}),
+    ...(r.photo_path ? { photoPath: r.photo_path } : {}),
   }));
+}
+
+export interface PunchToReview {
+  id: string;
+  name: string;
+  date: string;
+  minutes: number;
+  kind: "in" | "out" | "unknown";
+  reason: string;
+  location: string | null;
+  photoPath: string | null;
+}
+
+/** Ponchadas de la app que no cuentan hasta que alguien las apruebe (hora no verificada o subida otro día). */
+export async function getPunchesToReview(from: string, to: string): Promise<PunchToReview[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("attendance_punches")
+    .select("id, raw_name, punch_date, punch_minutes, kind, review_reason, location, photo_path")
+    .gte("punch_date", from)
+    .lte("punch_date", to)
+    .not("review_reason", "is", null)
+    .is("approved_at", null)
+    .order("punch_date")
+    .order("punch_minutes");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    name: r.raw_name,
+    date: r.punch_date,
+    minutes: r.punch_minutes,
+    kind: r.kind === "in" || r.kind === "out" ? r.kind : "unknown",
+    reason: r.review_reason!,
+    location: r.location,
+    photoPath: r.photo_path,
+  }));
+}
+
+/** Aprobar (cuenta desde ya) o descartar (se borra) una ponchada por revisar. */
+export async function reviewPunch(id: string, approve: boolean, userId: string): Promise<void> {
+  const supabase = await createClient();
+  const q = approve
+    ? supabase.from("attendance_punches").update({ approved_at: new Date().toISOString(), approved_by: userId }).eq("id", id)
+    : supabase.from("attendance_punches").delete().eq("id", id).not("review_reason", "is", null);
+  const { error } = await q;
+  if (error) throw new Error(error.message);
 }
 
 export async function getAttendanceStatus(): Promise<AttendanceStatus> {
@@ -69,7 +118,7 @@ export async function importPunches(punches: RawPunch[], userId: string): Promis
       Number.isInteger(p.minutes) &&
       p.minutes >= 0 &&
       p.minutes < 1440 &&
-      (p.source === "reloj" || p.source === "jotform") &&
+      (p.source === "reloj" || p.source === "jotform") && // las de la app no se suben por archivo
       ["in", "out", "unknown"].includes(p.kind) &&
       typeof p.name === "string" &&
       p.name.trim() !== "";

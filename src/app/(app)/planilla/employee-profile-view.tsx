@@ -39,6 +39,7 @@ import { SalaryHistorySection } from "./salary-history-section";
 import { EmployeeBenefitsSection } from "./employee-benefits-section";
 import { EmployeeStatementSection } from "./employee-statement-section";
 import { EmployeeLoansSection } from "./employee-loans-section";
+import { PunchAccessSection } from "./punch-access-section";
 import { ProfilePhotoPicker } from "@/components/shared/profile-photo-picker";
 import { IdDocumentFile } from "@/components/shared/id-document-file";
 import { jotformDocumentUrlFromNotes } from "@/lib/personal/jotform-intake";
@@ -93,6 +94,7 @@ export function EmployeeProfileView({
   loans,
   from,
   access,
+  punchAccess,
 }: {
   employee: PayrollEmployee;
   positions: PayrollPosition[];
@@ -112,6 +114,8 @@ export function EmployeeProfileView({
   loans: PayrollLoanWithSchedule[];
   /** Su acceso a la app (solo para el administrador): null = todavía no tiene; sin esta propiedad, no se muestra la tarjeta. */
   access?: AppUser | null;
+  /** Su enlace para ponchar con el celular (Mi espacio): null = no tiene; sin esta propiedad, no se muestra. */
+  punchAccess?: { active: boolean; createdAt: string; lastUsedAt: string | null } | null;
 }) {
   usePageTitle([employee.name, titleT(useLang().lang, titleStrings.titles.employee)]);
   const { lang } = useLang();
@@ -376,6 +380,10 @@ export function EmployeeProfileView({
             <span className="font-medium text-foreground">{tt("liq_notes_title")}: </span>
             <span className="whitespace-pre-wrap">{employee.liquidationNotes}</span>
           </div>
+        )}
+
+        {punchAccess !== undefined && !isInactive && (
+          <PunchAccessSection employeeId={employee.id} employeeName={employee.name} phone={employee.phone} status={punchAccess} />
         )}
 
         {/* Mismo orden que la ficha del contratista: sueldo, prestaciones, préstamos y, al final, el estado de cuenta. */}

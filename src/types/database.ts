@@ -449,6 +449,17 @@ export type Database = {
           raw_name: string
           source: string
           submission_id: string | null
+          employee_id: string | null
+          photo_path: string | null
+          lat: number | null
+          lng: number | null
+          accuracy_m: number | null
+          project_id: string | null
+          at_taller: boolean
+          offline: boolean
+          review_reason: string | null
+          approved_at: string | null
+          approved_by: string | null
         }
         Insert: {
           code?: string | null
@@ -463,6 +474,17 @@ export type Database = {
           raw_name: string
           source: string
           submission_id?: string | null
+          employee_id?: string | null
+          photo_path?: string | null
+          lat?: number | null
+          lng?: number | null
+          accuracy_m?: number | null
+          project_id?: string | null
+          at_taller?: boolean
+          offline?: boolean
+          review_reason?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
         }
         Update: {
           code?: string | null
@@ -477,6 +499,17 @@ export type Database = {
           raw_name?: string
           source?: string
           submission_id?: string | null
+          employee_id?: string | null
+          photo_path?: string | null
+          lat?: number | null
+          lng?: number | null
+          accuracy_m?: number | null
+          project_id?: string | null
+          at_taller?: boolean
+          offline?: boolean
+          review_reason?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
         }
         Relationships: []
       }
@@ -3846,6 +3879,12 @@ export type Database = {
           { foreignKeyName: "inventory_offcuts_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "production_orders"; referencedColumns: ["id"] },
           { foreignKeyName: "inventory_offcuts_used_project_id_fkey"; columns: ["used_project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] },
         ]
+      }
+      staff_app_access: {
+        Row: { employee_id: string; token_hash: string; active: boolean; created_by: string | null; created_at: string; last_used_at: string | null }
+        Insert: { employee_id: string; token_hash: string; active?: boolean; created_by?: string | null; created_at?: string; last_used_at?: string | null }
+        Update: { employee_id?: string; token_hash?: string; active?: boolean; created_by?: string | null; created_at?: string; last_used_at?: string | null }
+        Relationships: []
       }
       production_receptions: {
         Row: { id: string; order_id: string; supplier_row_id: string; complete: boolean; retales: string; note: string | null; photos: Json; received_by: string | null; received_at: string }
