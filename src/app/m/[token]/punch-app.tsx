@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Camera, Check, ChevronLeft, CloudOff, Download, MapPin, Navigation, Search, Share, SquarePlus, X } from "lucide-react";
+import { Camera, Check, ChevronLeft, CloudOff, Download, LogIn, LogOut, MapPin, Navigation, Search, Share, SquarePlus, X } from "lucide-react";
 
 import { useLang } from "@/context/language-context";
 import { strings, t } from "@/lib/i18n";
@@ -216,7 +216,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
   if (done)
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-6 text-center">
-        <div className="flex size-20 items-center justify-center rounded-full bg-success/15 text-success">
+        <div className={`flex size-20 items-center justify-center rounded-full ${done.kind === "in" ? "bg-success/15 text-success" : "bg-warning/15 text-warning"}`}>
           <Check className="size-10" />
         </div>
         <h1 className="text-2xl font-semibold text-foreground">{mt(done.kind === "in" ? "done_in" : "done_out")}</h1>
@@ -255,7 +255,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-background px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[calc(env(safe-area-inset-bottom)+1.25rem)] text-foreground">
       {birthday && <Confetti />}
-      <Hero name={name} photoUrl={photoUrl} birthday={birthday} now={now} last={last} today={today} mt={mt} />
+      <Hero name={name} photoUrl={photoUrl} birthday={birthday} now={now} last={last} today={today} kind={kind} mt={mt} />
 
       <InstallCard mt={mt} />
 
@@ -266,7 +266,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-card px-4 py-3">
+      <div className={`flex items-center justify-between gap-2 rounded-2xl border px-4 py-3 transition-colors duration-500 ${kind === "in" ? "border-success/40 bg-success/5" : "border-warning/40 bg-warning/5"}`}>
         <p className="text-base font-semibold">
           {mt("will_mark")} <span className={kind === "in" ? "text-success" : "text-warning"}>{mt(kind === "in" ? "kind_in" : "kind_out")}</span>
         </p>
@@ -345,7 +345,11 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
           if (f) void onPhoto(f);
         }}
       />
-      <Button className="h-15 rounded-full text-[17px]" disabled={busy || geo.state !== "ok"} onClick={() => fileRef.current?.click()}>
+      <Button
+        className={`h-15 rounded-full text-[17px] transition-colors duration-500 ${kind === "in" ? "bg-success text-success-foreground hover:bg-success/90" : "bg-warning text-warning-foreground hover:bg-warning/90"}`}
+        disabled={busy || geo.state !== "ok"}
+        onClick={() => fileRef.current?.click()}
+      >
         <Camera className="size-5" />
         {busy ? mt("saving") : mt(kind === "in" ? "selfie_in" : "selfie_out")}
       </Button>
@@ -388,15 +392,18 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
  * Lo de arriba: saludo (o el cumpleaños), la hora en vivo con segundos y cómo va el día: en turno con el tiempo
- * corriendo, ya salió o todavía no poncha. Tarjeta del color de la marca con una cuadrícula suave.
+ * corriendo, ya salió o todavía no poncha. Verde si toca entrada y naranja si toca salida: al cambiar, el color pasa
+ * suave y un brillo cruza la tarjeta. Con una cuadrícula y un resplandor que se mueve lento.
  */
-function Hero({ name, photoUrl, birthday, now, last, today, mt }: {
+function Hero({ name, photoUrl, birthday, now, last, today, kind, mt }: {
   name: string;
   photoUrl: string | null;
   birthday: boolean;
   now: Date | null;
   last: PunchContext["last"];
   today: string;
+  /** Lo que se va a marcar: la tarjeta se pinta verde (entrada) o naranja (salida). */
+  kind: "in" | "out";
   mt: Mt;
 }) {
   const first = name.split(" ")[0];
@@ -405,7 +412,10 @@ function Hero({ name, photoUrl, birthday, now, last, today, mt }: {
   const secsToday = now ? h * 3600 + now.getMinutes() * 60 + now.getSeconds() : 0;
   const onShift = last?.kind === "in" ? Math.max(0, secsToday - last.minutes * 60) : null;
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-primary px-5 pt-4 pb-5 text-primary-foreground shadow-lg">
+    <section
+      className={`relative overflow-hidden rounded-3xl px-5 pt-4 pb-5 shadow-lg transition-colors duration-700 ${kind === "in" ? "bg-success text-success-foreground" : "bg-warning text-warning-foreground"}`}
+    >
+      <style>{`@keyframes ebony-drift{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-90px,50px) scale(1.25)}}@keyframes ebony-sheen{0%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(220%) skewX(-20deg)}}@keyframes ebony-pop{0%{opacity:0;transform:translateY(-6px) scale(.9)}100%{opacity:1;transform:none}}`}</style>
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 opacity-[0.13]"
@@ -416,9 +426,11 @@ function Hero({ name, photoUrl, birthday, now, last, today, mt }: {
           WebkitMaskImage: "radial-gradient(ellipse at 80% 0%, black 10%, transparent 75%)",
         }}
       />
-      <div aria-hidden className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-primary-foreground/15 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-current/20 blur-3xl motion-safe:animate-[ebony-drift_7s_ease-in-out_infinite_alternate]" />
+      {/* Brillo que cruza una vez al cambiar entre entrada y salida. */}
+      <div key={kind} aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-current/20 blur-xl motion-safe:animate-[ebony-sheen_0.9s_ease-out_forwards] motion-reduce:hidden" style={{ transform: "translateX(-120%)" }} />
       <div className="relative flex items-center gap-3">
-        <span className="rounded-full bg-background ring-2 ring-primary-foreground/40">
+        <span className="rounded-full bg-background ring-2 ring-current/40">
           <PersonAvatar name={name} photoUrl={photoUrl} size="lg" />
         </span>
         <div className="min-w-0 flex-1">
@@ -440,16 +452,23 @@ function Hero({ name, photoUrl, birthday, now, last, today, mt }: {
             </span>
           </>
         )}
+        <span
+          key={kind}
+          className="mb-1 ml-auto inline-flex self-end items-center gap-1 rounded-full bg-current/15 px-2.5 py-1 text-xs font-bold tracking-wider motion-safe:animate-[ebony-pop_0.4s_ease-out]"
+        >
+          {kind === "in" ? <LogIn className="size-3.5" /> : <LogOut className="size-3.5" />}
+          {mt(kind === "in" ? "kind_in" : "kind_out")}
+        </span>
       </div>
       <p className="relative mt-1 text-[11px] tracking-wide uppercase opacity-70">{mt("time_note")}</p>
-      <div className="relative mt-4 inline-flex items-center gap-2 rounded-full bg-primary-foreground/15 px-3 py-1.5 text-sm font-medium backdrop-blur">
+      <div className="relative mt-4 inline-flex items-center gap-2 rounded-full bg-current/15 px-3 py-1.5 text-sm font-medium backdrop-blur">
         {!now ? (
           <span className="h-5" />
         ) : onShift !== null ? (
           <>
             <span className="relative flex size-2.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-success" />
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-current opacity-75" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-current" />
             </span>
             {mt("on_shift")}
             <span className="font-mono tabular-nums">
@@ -458,12 +477,12 @@ function Hero({ name, photoUrl, birthday, now, last, today, mt }: {
           </>
         ) : last ? (
           <>
-            <span className="size-2.5 rounded-full bg-warning" />
+            <span className="size-2.5 rounded-full bg-current opacity-70" />
             {mt("last_out", { time: hm(last.minutes), place: last.place })}
           </>
         ) : (
           <>
-            <span className="size-2.5 rounded-full bg-primary-foreground/60" />
+            <span className="size-2.5 rounded-full bg-current opacity-60" />
             {mt("last_none")}
           </>
         )}
