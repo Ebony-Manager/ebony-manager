@@ -122,6 +122,8 @@ export function EmployeeBenefitsSection({
   const current = rows?.find((r) => r.month === now.month && r.half === now.half) ?? null;
 
   async function toggleEnabled(next: boolean) {
+    // Apagarlas esconde todo el bloque (y se vuelven a prender solo desde «Editar datos»): que no pase sin querer.
+    if (!next && !(await confirm({ title: tt("benefits_off_title"), message: tt("benefits_off_confirm"), confirmLabel: tt("benefits_off_ok") }))) return;
     setEnabled(next);
     try {
       await updateEmployeeAction(employee.id, { benefitsEnabled: next });
