@@ -2,15 +2,13 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Palmtree, Plus } from "lucide-react";
+import { Palmtree } from "lucide-react";
 
 import type { PayrollEmployee } from "@/types/planilla";
 import type { VacationSummary } from "@/services/vacations";
 import { vacationByQuincena, type VacationDay } from "@/lib/planilla/vacations";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmButton } from "@/components/shared/confirm-button";
-import { LoadingBlock } from "@/components/shared/loading-block";
 import { formatCents } from "@/lib/planilla/payroll-period";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
@@ -32,11 +30,20 @@ function planLines(detail: VacationDay[], paidUpfront: boolean, tv: (k: keyof ty
 }
 
 /**
- * Vacaciones por días en la ficha: lo que tiene por gozar (de qué período y a qué valor), cuándo cumple otros 30 días,
- * el historial y «Registrar vacaciones»: del–al; la app parte los días en las quincenas que tocan (restan del sueldo y
- * se pagan como vacación).
+ * Vacaciones por días en la ficha, como una línea más del bloque de Prestaciones (Carlos, 15 dic): los días y lo que
+ * valen a la derecha; debajo, de qué período, cuándo cumple otros 30 días y las vacaciones ya registradas (con su X
+ * para borrar). «Registrar vacaciones» está en el menú «···» del bloque: del–al; la app parte los días en las
+ * quincenas que tocan (restan del sueldo y se pagan como vacación).
  */
-export function VacationsCard({ employee }: { employee: PayrollEmployee }) {
+export function VacationsRow({
+  employee,
+  registering,
+  onRegisteringChange,
+}: {
+  employee: PayrollEmployee;
+  registering: boolean;
+  onRegisteringChange: (open: boolean) => void;
+}) {
   const { lang } = useLang();
   const tv = (k: keyof typeof strings.planilla, vars?: Record<string, string | number>) => {
     let s = t(lang, strings.planilla[k]);
@@ -44,7 +51,6 @@ export function VacationsCard({ employee }: { employee: PayrollEmployee }) {
     return s;
   };
   const [data, setData] = React.useState<VacationSummary | null>(null);
-  const [open, setOpen] = React.useState(false);
 
   const load = React.useCallback(() => {
     void getVacationSummaryAction(employee.id)
@@ -61,73 +67,60 @@ export function VacationsCard({ employee }: { employee: PayrollEmployee }) {
     load();
   }
 
+  const notes = data
+    ? [
+        ...data.periods.map((p) => tv("vac_period_line", { n: p.days, date: formatDateCompact(lang, p.due), day: formatCents(p.dayCents) })),
+        data.nextDue ? tv("vac_next", { date: formatDateCompact(lang, data.nextDue) }) : null,
+      ].filter(Boolean)
+    : [];
+
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-          <Palmtree className="size-4 text-muted-foreground" />
-          {tv("vac_title")}
+    <li className="flex flex-col gap-1.5 py-2 last:pb-0">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-foreground">{tv("vac_title")}</p>
+          {notes.length > 0 && <p className="text-xs text-muted-foreground">{notes.join(" · ")}</p>}
+          {data && data.extraDays > 0 && <p className="text-xs text-warning">{tv("vac_extra", { n: data.extraDays })}</p>}
+        </div>
+        <p className="shrink-0 font-medium tabular-nums text-foreground">
+          {data ? `${tv(data.daysLeft === 1 ? "vac_days_one" : "vac_days", { n: data.daysLeft })} · ${formatCents(data.centsLeft)}` : "—"}
         </p>
-        <Button size="sm" variant="outline" className="h-8" onClick={() => setOpen(true)} disabled={!data}>
-          <Plus className="size-3.5" />
-          {tv("vac_register")}
-        </Button>
       </div>
-      {!data ? (
-        <LoadingBlock rows={2} />
-      ) : (
-        <>
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p className="text-2xl font-semibold tabular-nums text-foreground">{tv(data.daysLeft === 1 ? "vac_days_one" : "vac_days", { n: data.daysLeft })}</p>
-            <p className="text-sm text-muted-foreground">{formatCents(data.centsLeft)}</p>
-          </div>
-          {data.periods.length > 0 && (
-            <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
-              {data.periods.map((p) => (
-                <li key={p.due}>{tv("vac_period_line", { n: p.days, date: formatDateCompact(lang, p.due), day: formatCents(p.dayCents) })}</li>
-              ))}
-            </ul>
-          )}
-          {data.extraDays > 0 && <p className="text-xs text-warning">{tv("vac_extra", { n: data.extraDays })}</p>}
-          {data.nextDue && <p className="text-xs text-muted-foreground">{tv("vac_next", { date: formatDateCompact(lang, data.nextDue) })}</p>}
-          {data.leaves.length > 0 && (
-            <ul className="flex flex-col divide-y divide-border border-t border-border">
-              {[...data.leaves].reverse().map((l) => {
-                const value = l.detail.reduce((s, x) => s + x.c, 0);
-                const days = Math.round((Date.parse(l.toDate) - Date.parse(l.fromDate)) / 86_400_000) + 1;
-                return (
-                  <li key={l.id} className="flex items-start gap-2 py-2 text-sm">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-foreground">
-                        {formatDateCompact(lang, l.fromDate)} – {formatDateCompact(lang, l.toDate)} · {tv(days === 1 ? "vac_days_one" : "vac_days", { n: days })}
-                        {!l.inOpening && ` · ${formatCents(value)}`}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {l.inOpening
-                          ? tv("vac_hist")
-                          : planLines(l.detail, l.paidUpfront, tv).join(" · ")}
-                        {l.notes ? ` · ${l.notes}` : ""}
-                      </p>
-                    </div>
-                    <ConfirmButton iconOnly label={tv("vac_delete")} confirmLabel={tv("vac_delete_confirm")} onConfirm={() => void remove(l.id)} />
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </>
+      {data && data.leaves.length > 0 && (
+        <ul className="flex flex-col gap-1 rounded-lg bg-muted/40 px-3 py-2">
+          {[...data.leaves].reverse().map((l) => {
+            const value = l.detail.reduce((s, x) => s + x.c, 0);
+            const days = Math.round((Date.parse(l.toDate) - Date.parse(l.fromDate)) / 86_400_000) + 1;
+            return (
+              <li key={l.id} className="flex items-start gap-2 text-xs">
+                <Palmtree className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-foreground">
+                    {formatDateCompact(lang, l.fromDate)} – {formatDateCompact(lang, l.toDate)} · {tv(days === 1 ? "vac_days_one" : "vac_days", { n: days })}
+                    {!l.inOpening && ` · ${formatCents(value)}`}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {l.inOpening ? tv("vac_hist") : planLines(l.detail, l.paidUpfront, tv).join(" · ")}
+                    {l.notes ? ` · ${l.notes}` : ""}
+                  </p>
+                </div>
+                <ConfirmButton iconOnly label={tv("vac_delete")} confirmLabel={tv("vac_delete_confirm")} onConfirm={() => void remove(l.id)} />
+              </li>
+            );
+          })}
+        </ul>
       )}
-      {open && data && (
+      {registering && (
         <LeaveDialog
           employee={employee}
-          onOpenChange={setOpen}
+          onOpenChange={onRegisteringChange}
           onSaved={() => {
-            setOpen(false);
+            onRegisteringChange(false);
             load();
           }}
         />
       )}
-    </div>
+    </li>
   );
 }
 

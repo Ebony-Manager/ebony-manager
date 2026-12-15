@@ -2,15 +2,25 @@
 
 import * as React from "react";
 import { LoadingBlock } from "@/components/shared/loading-block";
-import { BadgeCheck, Undo2 } from "lucide-react";
+import { BadgeCheck, MoreHorizontal, Palmtree, PiggyBank, Undo2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 import type { PayrollEmployee } from "@/types/planilla";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ProfileCard } from "@/components/shared/profile-card";
+import { useConfirm } from "@/components/shared/confirm-dialog";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { currentPeriod, formatCents, periodOrdinal, type Period } from "@/lib/planilla/payroll-period";
-import { VacationsCard } from "./vacations-card";
+import { VacationsRow } from "./vacations-card";
 import { monthShort, shortPeriodLabel } from "@/lib/planilla/format";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
@@ -18,7 +28,6 @@ import { getEmployeeAnnualDetailAction, updateEmployeeAction, upsertPayrollEntry
 import { FormDialog, Field } from "./form-dialog";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { ICON } from "@/lib/ui/concepts";
-import { ConfirmButton } from "@/components/shared/confirm-button";
 
 type DetailRow = Awaited<ReturnType<typeof getEmployeeAnnualDetailAction>>[number];
 type Concept = "decimo" | "vacacion" | "prima";
@@ -46,7 +55,7 @@ const CONCEPTS: {
   },
   {
     key: "prima",
-    title: "br_prima_note",
+    title: "benefits_prima",
     paid: (r) => r.entry?.primaAntiguedadPaidCents ?? 0,
     accrued: (r) => r.primaAntiguedadAccrualCents,
     field: "primaAntiguedadPaidCents",
@@ -68,6 +77,9 @@ function nextDecimoDate(now: Period): { month: number; year: number } {
  * pagado, no sobre el sueldo base) y deja marcarla como pagada en una
  * quincena: al pagarla, el acumulado vuelve a empezar. También se puede
  * apagar por completo para quien no las lleva.
+ *
+ * Se usan una o dos veces al año (Carlos, 15 dic): una línea por concepto con su cifra a la derecha, y todas las
+ * acciones (marcar pagado, deshacer, registrar vacaciones, «Lleva prestaciones») en el menú «···».
  */
 export function EmployeeBenefitsSection({
   employee,
@@ -84,6 +96,13 @@ export function EmployeeBenefitsSection({
   const [enabled, setEnabled] = React.useState(employee.benefitsEnabled);
   const [paying, setPaying] = React.useState<Concept | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [registering, setRegistering] = React.useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
+  const tv = (k: keyof typeof strings.planilla, vars?: Record<string, string>) => {
+    let s = tt(k);
+    for (const [key, v] of Object.entries(vars ?? {})) s = s.replace(`{${key}}`, v);
+    return s;
+  };
 
   const load = React.useCallback(() => {
     getEmployeeAnnualDetailAction(employee.id, now.year)
@@ -116,6 +135,12 @@ export function EmployeeBenefitsSection({
   }
 
   async function undoPayment(c: (typeof CONCEPTS)[number], r: DetailRow) {
+    const ok = await confirm({
+      title: tv("benefits_undo_concept", { c: tt(c.title) }),
+      message: tt("benefits_undo_confirm"),
+      confirmLabel: t(lang, strings.nav.confirm_undo),
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       await upsertPayrollEntryAction({
@@ -139,78 +164,84 @@ export function EmployeeBenefitsSection({
   // Sin prestaciones (la mayoría): no hay bloque. Se activan desde «Editar datos».
   if (!enabled) return null;
 
+  // Último pago de cada concepto en el año (hasta hoy).
+  const lastPaidOf = (c: (typeof CONCEPTS)[number]) =>
+    rows ? [...rows].filter((r) => periodOrdinal(r.year, r.month, r.half) <= nowOrd && c.paid(r) > 0).pop() ?? null : null;
+  const nd = nextDecimoDate(now);
+
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold text-foreground">{tt("benefits_title")}</h2>
-          <p className="text-xs text-muted-foreground">{tt("benefits_desc")}</p>
-        </div>
-        <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
-          <input type="checkbox" checked={enabled} onChange={(e) => void toggleEnabled(e.target.checked)} />
-          {tt("f_benefits_enabled")}
-        </label>
-      </div>
-
-      {enabled && employee.benefitsExternalCompany && (
-        <p className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-          {tt("benefits_external_note")}{" "}
-          <span className="font-medium text-foreground">{employee.benefitsExternalCompany}</span>{" "}
-          {tt("benefits_external_note2")}
-        </p>
-      )}
-
+    <ProfileCard
+      icon={PiggyBank}
+      title={tt("benefits_title")}
+      subtitle={
+        employee.benefitsExternalCompany ? (
+          <>
+            {tt("benefits_external_note")} <span className="font-medium text-foreground">{employee.benefitsExternalCompany}</span>{" "}
+            {tt("benefits_external_note2")}
+          </>
+        ) : undefined
+      }
+      action={
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={tt("benefits_options")} title={tt("benefits_options")}>
+              <MoreHorizontal className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-64">
+            {CONCEPTS.map((c) => (
+              <DropdownMenuItem key={c.key} disabled={!rows} onSelect={() => window.setTimeout(() => setPaying(c.key), 0)}>
+                <BadgeCheck className="size-3.5" />
+                {tv("benefits_pay_concept", { c: tt(c.title) })}
+              </DropdownMenuItem>
+            ))}
+            {CONCEPTS.map((c) => {
+              const lp = lastPaidOf(c);
+              return lp ? (
+                <DropdownMenuItem key={`undo-${c.key}`} disabled={busy} onSelect={() => window.setTimeout(() => void undoPayment(c, lp), 0)}>
+                  <Undo2 className="size-3.5" />
+                  {tv("benefits_undo_concept", { c: tt(c.title) })}
+                </DropdownMenuItem>
+              ) : null;
+            })}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => window.setTimeout(() => setRegistering(true), 0)}>
+              <Palmtree className="size-3.5" />
+              {tt("vac_register")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuCheckboxItem checked={enabled} onCheckedChange={(v) => void toggleEnabled(v === true)}>
+              {tt("f_benefits_enabled")}
+            </DropdownMenuCheckboxItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      }
+    >
       {rows === null ? (
-        <LoadingBlock variant="cards" />
+        <LoadingBlock rows={4} />
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <ul className="flex flex-col divide-y divide-border text-sm">
           {CONCEPTS.map((c) => {
-            const accrued = current ? c.accrued(current) : 0;
-            // Último pago de este concepto en el año (hasta hoy).
-            const lastPaid = [...rows]
-              .filter((r) => periodOrdinal(r.year, r.month, r.half) <= nowOrd && c.paid(r) > 0)
-              .pop();
-            const nd = c.key === "decimo" ? nextDecimoDate(now) : null;
+            const lp = lastPaidOf(c);
+            const notes = [
+              c.key === "decimo" ? `${tt("benefits_next_pay")} 15 ${monthShort(lang, nd.month)}` : null,
+              c.key === "prima" ? tt("benefits_prima_hint") : null,
+              lp ? tv("benefits_last_paid_line", { p: shortPeriodLabel(lang, lp), amount: formatCents(c.paid(lp)) }) : null,
+            ].filter(Boolean);
             return (
-              <div key={c.key} className="flex flex-col gap-2 rounded-lg border border-border p-3">
-                <p className="text-xs font-medium text-muted-foreground">{tt(c.title)}</p>
-                <p className="text-2xl font-semibold tabular-nums text-foreground">{formatCents(accrued)}</p>
-                <p className="text-xs text-muted-foreground">
-                  {tt("benefits_accrued")}
-                  {nd && (
-                    <>
-                      {" "}
-                      · {tt("benefits_next_pay")} 15 {monthShort(lang, nd.month)}
-                    </>
-                  )}
-                </p>
-                {lastPaid ? (
-                  <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <BadgeCheck className="size-3.5 shrink-0" />
-                    {tt("benefits_last_paid")}: {shortPeriodLabel(lang, lastPaid)} · {formatCents(c.paid(lastPaid))}
-                    <ConfirmButton
-                      iconOnly
-                      icon={Undo2}
-                      className="ml-auto p-1"
-                      label={tt("benefits_undo")}
-                      confirmLabel={t(lang, strings.nav.confirm_undo)}
-                      disabled={busy}
-                      onConfirm={() => void undoPayment(c, lastPaid)}
-                    />
-                  </p>
-                ) : (
-                  <p className="text-xs text-muted-foreground">{tt("benefits_never_paid")}</p>
-                )}
-                <Button variant="outline" size="sm" className="mt-auto" onClick={() => setPaying(c.key)}>
-                  {tt("benefits_mark_paid")}
-                </Button>
-              </div>
+              <li key={c.key} className="flex items-start justify-between gap-3 py-2 first:pt-0">
+                <div className="min-w-0">
+                  <p className="text-foreground">{tt(c.title)}</p>
+                  {notes.length > 0 && <p className="text-xs text-muted-foreground">{notes.join(" · ")}</p>}
+                </div>
+                <p className="shrink-0 font-medium tabular-nums text-foreground">{formatCents(current ? c.accrued(current) : 0)}</p>
+              </li>
             );
           })}
-        </div>
+          <VacationsRow employee={employee} registering={registering} onRegisteringChange={setRegistering} />
+        </ul>
       )}
-
-      {enabled && <VacationsCard employee={employee} />}
+      {confirmDialog}
 
       {payingConcept && rows && (
         <PayDialog
@@ -225,7 +256,7 @@ export function EmployeeBenefitsSection({
           }}
         />
       )}
-    </section>
+    </ProfileCard>
   );
 }
 
@@ -293,7 +324,7 @@ function PayDialog({
         if (!o) onClose();
       }}
       title={`${tt("benefits_mark_paid")} · ${tt(concept.title)}`}
-      description={tt("benefits_pay_desc")}
+      description={`${tt("benefits_pay_desc")} ${tt("benefits_desc")}`}
       onSubmit={onSubmit}
       submitting={submitting}
       submitLabel={tt("action_save")}
