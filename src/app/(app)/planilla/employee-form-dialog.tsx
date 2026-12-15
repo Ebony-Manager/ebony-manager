@@ -24,8 +24,6 @@ import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
 import { createEmployeeAction, updateEmployeeAction } from "./actions";
 import { ManagePositionsDialog } from "./manage-positions-dialog";
-import { SalaryRaiseDialog } from "./salary-raise-dialog";
-import { formatCents } from "@/lib/planilla/payroll-period";
 import { FormSection } from "@/components/shared/form-section";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
@@ -194,13 +192,6 @@ export function EmployeeFormDialog({
   const { error, validate, clear, reset } = useFormErrors<"name">();
   const initial = React.useRef("");
   const [managePositionsOpen, setManagePositionsOpen] = React.useState(false);
-  const [raiseOpen, setRaiseOpen] = React.useState(false);
-  // Sueldo mostrado en modo edición: parte del que trae el empleado y se
-  // actualiza al toque cuando se registra uno desde acá.
-  const [salaryShown, setSalaryShown] = React.useState<{ monthly: number; benefits: number | null }>({
-    monthly: 0,
-    benefits: null,
-  });
 
   // Copia local del catálogo, sembrada de la prop (que viene del server)
   // pero actualizable al toque desde ManagePositionsDialog — así el Select
@@ -229,7 +220,6 @@ export function EmployeeFormDialog({
     const seed = mode === "edit" && employee ? fromEmployee(employee, activePositions) : { ...EMPTY, ...prefill };
     setForm(seed);
     initial.current = JSON.stringify(seed);
-    setSalaryShown({ monthly: employee?.baseSalaryCents ?? 0, benefits: employee?.benefitsBaseSalaryCents ?? null });
     reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ver comentario arriba: catálogo solo importa al abrir.
   }, [open, mode, employee, prefill]);
@@ -393,68 +383,37 @@ export function EmployeeFormDialog({
               </div>
             </FormSection>
 
-            <FormSection
-              icon={Wallet}
-              title={tt("salary_section_title")}
-              action={
-                mode === "edit" ? (
-                  <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => setRaiseOpen(true)}>
-                    {salaryShown.monthly > 0 ? tt("register_raise") : tt("set_salary")}
-                  </Button>
-                ) : undefined
-              }
-            >
-              {mode === "add" ? (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field label={tt("f_base_salary")}>
-                    <MoneyInput value={form.baseSalary} onValueChange={(v) => set("baseSalary", v)} />
-                  </Field>
-                  <Field label={tt("f_benefits_salary")} hint={tt("f_benefits_hint")}>
-                    <MoneyInput value={form.benefitsBaseSalary} onValueChange={(v) => set("benefitsBaseSalary", v)} />
-                  </Field>
-                </div>
-              ) : (
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">{tt("current_salary")}</p>
-                  {salaryShown.monthly > 0 ? (
-                    <p className="text-sm font-medium text-foreground">
-                      {formatCents(salaryShown.monthly)} {tt("per_month")}
-                      {salaryShown.benefits != null && salaryShown.benefits !== salaryShown.monthly && (
-                        <span className="ml-2 text-xs font-normal text-muted-foreground">
-                          · {tt("f_benefits_salary")}: {formatCents(salaryShown.benefits)}
-                        </span>
-                      )}
-                    </p>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">{tt("salary_not_set")}</p>
-                  )}
-                  {form.benefitsExternalCompany.trim() && (
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {tt("raise_f_external")} {form.benefitsExternalCompany.trim()}:{" "}
-                      <span className="font-medium text-foreground">
-                        {salaryShown.benefits != null ? `${formatCents(salaryShown.benefits)} ${tt("per_month")}` : tt("external_salary_missing")}
-                      </span>
-                    </p>
-                  )}
-                </div>
-              )}
-            </FormSection>
+            {/* Al editar, el sueldo (aumentos) y las prestaciones se manejan en sus propios bloques de la ficha. */}
+            {mode === "add" && (
+              <>
+                <FormSection icon={Wallet} title={tt("salary_section_title")}>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Field label={tt("f_base_salary")}>
+                      <MoneyInput value={form.baseSalary} onValueChange={(v) => set("baseSalary", v)} />
+                    </Field>
+                    <Field label={tt("f_benefits_salary")} hint={tt("f_benefits_hint")}>
+                      <MoneyInput value={form.benefitsBaseSalary} onValueChange={(v) => set("benefitsBaseSalary", v)} />
+                    </Field>
+                  </div>
+                </FormSection>
 
-            <FormSection icon={Gift} title={tt("f_benefits_enabled")} note={tt("f_benefits_enabled_hint")}>
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-                <input type="checkbox" checked={form.benefitsEnabled} onChange={(e) => set("benefitsEnabled", e.target.checked)} />
-                {tt("f_benefits_enabled")}
-              </label>
-              {form.benefitsEnabled && (
-                <Field label={tt("f_benefits_external")} hint={tt("f_benefits_external_hint")}>
-                  <Input
-                    value={form.benefitsExternalCompany}
-                    onChange={(e) => set("benefitsExternalCompany", e.target.value)}
-                    placeholder={tt("f_benefits_external_ph")}
-                  />
-                </Field>
-              )}
-            </FormSection>
+                <FormSection icon={Gift} title={tt("f_benefits_enabled")} note={tt("f_benefits_enabled_hint")}>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                    <input type="checkbox" checked={form.benefitsEnabled} onChange={(e) => set("benefitsEnabled", e.target.checked)} />
+                    {tt("f_benefits_enabled")}
+                  </label>
+                  {form.benefitsEnabled && (
+                    <Field label={tt("f_benefits_external")} hint={tt("f_benefits_external_hint")}>
+                      <Input
+                        value={form.benefitsExternalCompany}
+                        onChange={(e) => set("benefitsExternalCompany", e.target.value)}
+                        placeholder={tt("f_benefits_external_ph")}
+                      />
+                    </Field>
+                  )}
+                </FormSection>
+              </>
+            )}
 
             <FormSection icon={ICON.phone} title={tt("sec_contact")}>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -553,25 +512,6 @@ export function EmployeeFormDialog({
         {discardDialog}
       </Dialog>
 
-      {mode === "edit" && employee && (
-        <SalaryRaiseDialog
-          employeeId={employee.id}
-          externalCompany={form.benefitsExternalCompany.trim() || employee.benefitsExternalCompany}
-          currentMonthlyCents={salaryShown.monthly}
-          currentBenefitsCents={salaryShown.benefits}
-          defaultFrom={
-            salaryShown.monthly === 0 && employee.startDate
-              ? (() => {
-                  const [y, m, d] = employee.startDate.split("-").map(Number);
-                  return { year: y, month: m, half: d <= 15 ? (1 as const) : (2 as const) };
-                })()
-              : undefined
-          }
-          open={raiseOpen}
-          onOpenChange={setRaiseOpen}
-          onSaved={(saved) => setSalaryShown({ monthly: saved.monthlySalaryCents, benefits: saved.benefitsBaseSalaryCents })}
-        />
-      )}
 
       <ManagePositionsDialog
         open={managePositionsOpen}

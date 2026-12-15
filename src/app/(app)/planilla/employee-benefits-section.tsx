@@ -7,7 +7,9 @@ import toast from "react-hot-toast";
 
 import type { PayrollEmployee } from "@/types/planilla";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { FormDialog, Field } from "./form-dialog";
 import { ProfileCard } from "@/components/shared/profile-card";
 import { useConfirm } from "@/components/shared/confirm-dialog";
 import { currentPeriod, formatCents, type Period } from "@/lib/planilla/payroll-period";
@@ -55,6 +57,24 @@ export function EmployeeBenefitsSection({
   const [rows, setRows] = React.useState<DetailRow[] | null>(initialDetail?.year === now.year ? initialDetail.rows : null);
   const [enabled, setEnabled] = React.useState(employee.benefitsEnabled);
   const { confirm, dialog: confirmDialog } = useConfirm();
+  const [external, setExternal] = React.useState(employee.benefitsExternalCompany ?? "");
+  const [externalOpen, setExternalOpen] = React.useState(false);
+  const [externalDraft, setExternalDraft] = React.useState("");
+  const [savingExternal, setSavingExternal] = React.useState(false);
+
+  async function saveExternal() {
+    setSavingExternal(true);
+    try {
+      await updateEmployeeAction(employee.id, { benefitsExternalCompany: externalDraft.trim() || null });
+      setExternal(externalDraft.trim());
+      setExternalOpen(false);
+      toast.success(tt("benefits_external_saved"));
+    } catch {
+      toast.error(tt("load_failed"));
+    } finally {
+      setSavingExternal(false);
+    }
+  }
 
   const load = React.useCallback(() => {
     getEmployeeAnnualDetailAction(employee.id, now.year)
@@ -87,8 +107,22 @@ export function EmployeeBenefitsSection({
     }
   }
 
-  // Sin prestaciones (la mayoría): no hay bloque. Se activan desde «Editar datos».
-  if (!enabled) return null;
+  // Sin prestaciones: una línea para activarlas (ya no están en «Editar datos»).
+  if (!enabled)
+    return (
+      <ProfileCard
+        icon={PiggyBank}
+        title={tt("benefits_title")}
+        subtitle={tt("benefits_none")}
+        action={
+          <Button size="sm" variant="outline" className="h-8" onClick={() => void toggleEnabled(true)}>
+            {tt("benefits_turn_on")}
+          </Button>
+        }
+      >
+        {null}
+      </ProfileCard>
+    );
 
   const nd = nextDecimoDate(now);
 
@@ -97,9 +131,9 @@ export function EmployeeBenefitsSection({
       icon={PiggyBank}
       title={tt("benefits_title")}
       subtitle={
-        employee.benefitsExternalCompany ? (
+        external ? (
           <>
-            {tt("benefits_external_note")} <span className="font-medium text-foreground">{employee.benefitsExternalCompany}</span>{" "}
+            {tt("benefits_external_note")} <span className="font-medium text-foreground">{external}</span>{" "}
             {tt("benefits_external_note2")}
           </>
         ) : undefined
@@ -121,6 +155,12 @@ export function EmployeeBenefitsSection({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-64">
+            <DropdownMenuItem onSelect={() =>
+                window.setTimeout(() => {
+                  setExternalDraft(external);
+                  setExternalOpen(true);
+                }, 0)
+              }>{tt("f_benefits_external")}…</DropdownMenuItem>
             <DropdownMenuCheckboxItem checked={enabled} onCheckedChange={(v) => void toggleEnabled(v === true)}>
               {tt("f_benefits_enabled")}
             </DropdownMenuCheckboxItem>
@@ -152,6 +192,22 @@ export function EmployeeBenefitsSection({
         </ul>
       )}
       {confirmDialog}
+      {externalOpen && (
+        <FormDialog
+          open
+          onOpenChange={setExternalOpen}
+          title={tt("f_benefits_external")}
+          description={tt("f_benefits_external_hint")}
+          onSubmit={saveExternal}
+          submitting={savingExternal}
+          submitLabel={tt("action_save")}
+          dirty={() => externalDraft.trim() !== external}
+        >
+          <Field label={tt("benefits_external_company")}>
+            <Input value={externalDraft} onChange={(e) => setExternalDraft(e.target.value)} placeholder={tt("f_benefits_external_ph")} />
+          </Field>
+        </FormDialog>
+      )}
 
     </ProfileCard>
   );
