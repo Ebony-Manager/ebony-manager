@@ -1267,8 +1267,6 @@ export const strings = {
     vac_notes: { es: "Nota", en: "Note" },
     vac_need_dates: { es: "Pon desde cuándo.", en: "Enter the start date." },
     vac_need_order: { es: "La fecha final va después de la inicial.", en: "The end date goes after the start." },
-    vac_in_opening: { es: "Ya se pagó antes (solo para el historial)", en: "Already paid before (history only)" },
-    vac_in_opening_hint: { es: "Vacaciones de antes de la app que ya están descontadas del saldo: no cambia la planilla.", en: "Vacation from before the app, already deducted: payroll doesn't change." },
     vac_preview_hint: { es: "Así quedará en la planilla de cada quincena.", en: "This is how it goes into each pay period." },
     benefits_external_note2: {
       es: "y se reembolsan en el arqueo de cuentas; cuentan en el total de la planilla pero no salen en el archivo del banco de Ebony.",

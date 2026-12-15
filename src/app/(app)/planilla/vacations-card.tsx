@@ -140,7 +140,6 @@ function LeaveDialog({ employee, onOpenChange, onSaved }: { employee: PayrollEmp
   };
   const [from, setFrom] = React.useState("");
   const [to, setTo] = React.useState("");
-  const [inOpening, setInOpening] = React.useState(false);
   const [paidUpfront, setPaidUpfront] = React.useState(true);
   const [notes, setNotes] = React.useState("");
   const [preview, setPreview] = React.useState<VacationDay[]>([]);
@@ -148,19 +147,19 @@ function LeaveDialog({ employee, onOpenChange, onSaved }: { employee: PayrollEmp
   const { error, validate, clear } = useFormErrors<"from" | "to">();
 
   React.useEffect(() => {
-    if (!from || !to || to < from || inOpening) return;
+    if (!from || !to || to < from) return;
     let live = true;
     void previewLeaveAction(employee.id, from, to).then((d) => live && setPreview(d));
     return () => {
       live = false;
     };
-  }, [employee.id, from, to, inOpening]);
-  const shown = from && to && to >= from && !inOpening ? preview : [];
+  }, [employee.id, from, to]);
+  const shown = from && to && to >= from ? preview : [];
 
   async function submit() {
     if (!validate([["from", !from, tv("vac_need_dates")], ["to", !to || to < from, tv("vac_need_order")]])) return;
     setSaving(true);
-    const r = await createLeaveAction({ employeeId: employee.id, fromDate: from, toDate: to, inOpening, paidUpfront, notes });
+    const r = await createLeaveAction({ employeeId: employee.id, fromDate: from, toDate: to, inOpening: false, paidUpfront, notes });
     setSaving(false);
     if (!r.ok) return void toast.error(r.error, { duration: 8000 });
     toast.success(tv("vac_saved"));
@@ -200,20 +199,11 @@ function LeaveDialog({ employee, onOpenChange, onSaved }: { employee: PayrollEmp
           />
         </Field>
       </div>
-      {!inOpening && (
-        <label className="flex items-start gap-2 text-sm text-foreground">
-          <input type="checkbox" className="mt-1" checked={paidUpfront} onChange={(e) => setPaidUpfront(e.target.checked)} />
-          <span>
-            {tv("vac_upfront")}
-            <span className="block text-xs text-muted-foreground">{tv("vac_upfront_hint")}</span>
-          </span>
-        </label>
-      )}
       <label className="flex items-start gap-2 text-sm text-foreground">
-        <input type="checkbox" className="mt-1" checked={inOpening} onChange={(e) => setInOpening(e.target.checked)} />
+        <input type="checkbox" className="mt-1" checked={paidUpfront} onChange={(e) => setPaidUpfront(e.target.checked)} />
         <span>
-          {tv("vac_in_opening")}
-          <span className="block text-xs text-muted-foreground">{tv("vac_in_opening_hint")}</span>
+          {tv("vac_upfront")}
+          <span className="block text-xs text-muted-foreground">{tv("vac_upfront_hint")}</span>
         </span>
       </label>
       <Field label={tv("vac_notes")}>
