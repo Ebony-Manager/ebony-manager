@@ -24,6 +24,7 @@ import {
   computeAnnualDetail,
   computeDecimoAccrualCore,
   computeVacationAccrualCore,
+  vacationOpeningOf,
   periodFromDateString,
   PERIODS_IN_YEAR,
   type EmployeeAccrualContext,
@@ -221,7 +222,7 @@ export function computeUpcomingObligations(
       decimoPendingCents += computeDecimoAccrualCore(ctx.lookup, asOf, benefitsBase);
       vacacionPendingCents += computeVacationAccrualCore(
         ctx.periodsWithEntries,
-        ctx.lastVacationPayout(asOf),
+        vacationOpeningOf(h.employee),
         ctx.lookup,
         asOf,
         benefitsBase

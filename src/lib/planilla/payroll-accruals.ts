@@ -195,44 +195,56 @@ export function computeDecimoAccrualCore(
 // Vacación Proporcional
 // ============================================================================
 
+/** Saldo de vacaciones traído de antes de la app (lo cumplido y no gozado), y desde qué quincena se acumula lo nuevo. */
+export interface VacationOpening {
+  cents: number;
+  from: Period;
+}
+
 /**
- * Vacaciones proporcionales — 9.09% (1/11) de todo lo pagado desde la
- * última vez que se pagó vacación de verdad (no un año calendario fijo,
- * y no todo el historial), evaluado a cualquier período. Reinicia la
- * quincena justo después de un pago real y vuelve a acumular. Pasar
- * `benefitsBaseCents` para la pista alterna de "prestaciones".
+ * Vacaciones pendientes — un saldo corriente: el saldo inicial (si lo hay), más 9.09% (1/11) de lo ganado en cada
+ * quincena desde `opening.from` (o desde el inicio), menos lo pagado de vacación en las quincenas ANTERIORES a
+ * `asOf` (en la quincena del pago se ve lo que se debía, el monto que ese pago cubre). Un pago parcial (15 de 30
+ * días) solo resta lo pagado. Nunca baja de 0. Pasar `benefitsBaseCents` para la pista alterna de "prestaciones".
  */
 export function computeVacationAccrualCore(
   periodsWithEntries: Period[],
-  lastPayout: Period | null,
+  opening: VacationOpening | null,
   lookup: PeriodTotalLookup,
   asOf: Period,
   benefitsBaseCents?: number,
   projectFutureBaseCents?: number
 ): number {
-  const lastPayoutOrd = lastPayout ? periodOrdinal(lastPayout.year, lastPayout.month, lastPayout.half) : -Infinity;
+  const startOrd = opening ? periodOrdinal(opening.from.year, opening.from.month, opening.from.half) : -Infinity;
   const asOfOrd = periodOrdinal(asOf.year, asOf.month, asOf.half);
   const realPeriods = periodsWithEntries.filter((p) => {
     const ord = periodOrdinal(p.year, p.month, p.half);
-    return ord > lastPayoutOrd && ord <= asOfOrd;
+    return ord >= startOrd && ord <= asOfOrd;
   });
   let total = realPeriods.reduce((sum, p) => sum + accrualAmountForPeriod(lookup, p, benefitsBaseCents), 0);
+  const paid = realPeriods.reduce((sum, p) => (periodOrdinal(p.year, p.month, p.half) < asOfOrd ? sum + (lookup(p).entry?.vacationPaidCents ?? 0) : sum), 0);
 
   // Las quincenas reales solo existen hasta "hoy" — un asOf futuro (el
   // toggle de proyección mirando Sep-Dic, digamos) si no, dejaría de
   // crecer justo en la última entry real. Se agrega medio mes plano por
-  // quincena proyectada desde ahí (o desde el último pago, o desde
+  // quincena proyectada desde ahí (o desde el saldo inicial, o desde
   // "ahora", lo que sea más tarde) hasta asOf.
   if (projectFutureBaseCents !== undefined) {
     const current = currentPeriod();
     const currentOrd = periodOrdinal(current.year, current.month, current.half);
     const last = realPeriods[realPeriods.length - 1];
-    const lastCountedOrd = last ? periodOrdinal(last.year, last.month, last.half) : lastPayoutOrd;
+    const lastCountedOrd = last ? periodOrdinal(last.year, last.month, last.half) : startOrd - 1;
     for (let ord = Math.max(lastCountedOrd, currentOrd) + 1; ord <= asOfOrd; ord++) {
       total += Math.round(projectFutureBaseCents / 2);
     }
   }
-  return Math.round(total * 0.0909);
+  return Math.max(0, (opening?.cents ?? 0) + Math.round(total * 0.0909) - paid);
+}
+
+/** El saldo inicial de vacaciones de la ficha, si tiene. */
+export function vacationOpeningOf(e: { vacationOpeningCents?: number | null; vacationOpeningFrom?: string | null }): VacationOpening | null {
+  const from = e.vacationOpeningCents != null && e.vacationOpeningFrom ? periodFromDateString(e.vacationOpeningFrom) : null;
+  return from ? { cents: e.vacationOpeningCents!, from } : null;
 }
 
 // ============================================================================
@@ -497,12 +509,13 @@ export function computeVacationAccrual(
   entries: PayrollEntry[],
   asOf: Period,
   benefitsBaseCents?: number,
-  projectFutureBaseCents?: number
+  projectFutureBaseCents?: number,
+  opening: VacationOpening | null = null
 ): number {
   const ctx = buildEmployeeContext(entries, []);
   return computeVacationAccrualCore(
     ctx.periodsWithEntries,
-    ctx.lastVacationPayout(asOf),
+    opening,
     ctx.lookup,
     asOf,
     benefitsBaseCents,
@@ -579,7 +592,6 @@ export function computeAnnualDetail(
     const asOf: Period = { year, month, half };
     const total = context.lookup(asOf);
     runningBalance += total.ledgerDebtCents - total.ledgerPaymentCents;
-    const lastPayout = context.lastVacationPayout(asOf);
     const asOfOrd = periodOrdinal(year, month, half);
     const pastLiquidation = liquidationOrd !== null && asOfOrd > liquidationOrd;
     const hasResumedByHere =
@@ -613,7 +625,7 @@ export function computeAnnualDetail(
         ? 0
         : computeVacationAccrualCore(
             context.periodsWithEntries,
-            lastPayout,
+            vacationOpeningOf(employee),
             context.lookup,
             asOf,
             undefined,
@@ -629,7 +641,7 @@ export function computeAnnualDetail(
           ? 0
           : computeVacationAccrualCore(
               context.periodsWithEntries,
-              lastPayout,
+              vacationOpeningOf(employee),
               context.lookup,
               asOf,
               employee.benefitsBaseSalaryCents!,

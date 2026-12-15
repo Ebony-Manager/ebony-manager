@@ -1250,6 +1250,8 @@ export type Database = {
           benefits_base_salary_cents: number | null
           benefits_enabled: boolean
           benefits_external_company: string | null
+          vacation_opening_cents: number | null
+          vacation_opening_from: string | null
           categoria: string
           contract_info: string | null
           created_at: string
@@ -1284,6 +1286,8 @@ export type Database = {
           benefits_base_salary_cents?: number | null
           benefits_enabled?: boolean
           benefits_external_company?: string | null
+          vacation_opening_cents?: number | null
+          vacation_opening_from?: string | null
           categoria?: string
           contract_info?: string | null
           created_at?: string
@@ -1318,6 +1322,8 @@ export type Database = {
           benefits_base_salary_cents?: number | null
           benefits_enabled?: boolean
           benefits_external_company?: string | null
+          vacation_opening_cents?: number | null
+          vacation_opening_from?: string | null
           categoria?: string
           contract_info?: string | null
           created_at?: string

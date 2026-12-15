@@ -202,9 +202,21 @@ describe("computeVacationAccrual", () => {
     // período — 6 quincenas (Ene1..Mar2).
     expect(computeVacationAccrual(entries, { year: 2026, month: 3, half: 2 })).toBe(Math.round(6 * 37_500 * 0.0909));
 
-    // Al 2a mitad de abril: reinicia limpio justo después del pago — dos
-    // quincenas (Abr 1a, Abr 2a) de salario real desde entonces.
-    expect(computeVacationAccrual(entries, { year: 2026, month: 4, half: 2 })).toBe(Math.round(2 * 37_500 * 0.0909));
+    // Al 2a mitad de abril: el pago se resta (saldo corriente) — 8 quincenas acumuladas menos lo pagado.
+    expect(computeVacationAccrual(entries, { year: 2026, month: 4, half: 2 })).toBe(Math.round(8 * 37_500 * 0.0909) - 12_345);
+  });
+
+  it("un pago parcial solo resta lo pagado y el saldo nunca baja de 0", () => {
+    const entries = bothHalves(2026, 2, 37_500);
+    entries[1] = entry({ year: 2026, month: 1, half: 2, basePayCents: 37_500, vacationPaidCents: 999_999 });
+    expect(computeVacationAccrual(entries, { year: 2026, month: 2, half: 2 })).toBe(0);
+  });
+
+  it("con saldo inicial: suma lo traído de antes y acumula solo desde su fecha", () => {
+    const entries = bothHalves(2026, 4, 37_500); // Ene..Abr
+    const opening = { cents: 22_500, from: { year: 2026, month: 3, half: 1 as const } };
+    // Mar 1a, Mar 2a, Abr 1a, Abr 2a = 4 quincenas; lo de Ene–Feb ya va dentro del saldo inicial.
+    expect(computeVacationAccrual(entries, { year: 2026, month: 4, half: 2 }, undefined, undefined, opening)).toBe(22_500 + Math.round(4 * 37_500 * 0.0909));
   });
 
   it("sigue creciendo más allá de la última quincena real cuando se da una base de proyección, para un asOf futuro", () => {

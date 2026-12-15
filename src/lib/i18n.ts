@@ -1240,6 +1240,7 @@ export const strings = {
       en: "They are recorded and count toward total payroll cost, but are left out of Ebony's transfer file.",
     },
     benefits_external_note: { es: "Las paga", en: "Paid by" },
+    vac_opening_note: { es: "Las vacaciones incluyen un saldo inicial de {amount} (lo cumplido y no gozado antes de la app); lo nuevo se acumula desde el {date}.", en: "Vacation includes an opening balance of {amount} (earned and not taken before the app); new vacation accrues from {date}." },
     benefits_external_note2: {
       es: "y se reembolsan en el arqueo de cuentas; cuentan en el total de la planilla pero no salen en el archivo del banco de Ebony.",
       en: "and are reimbursed in the account reconciliation; they count toward total payroll cost but are left out of Ebony's bank file.",

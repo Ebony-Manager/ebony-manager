@@ -42,6 +42,8 @@ function mapEmployee(r: Row): PayrollEmployee {
     // Columna nueva (migración 20261014120000): `?? true` mantiene la app andando sin ella.
     benefitsEnabled: r.benefits_enabled ?? true,
     benefitsExternalCompany: r.benefits_external_company ?? null,
+    vacationOpeningCents: r.vacation_opening_cents ?? null,
+    vacationOpeningFrom: r.vacation_opening_from ?? null,
     notes: r.notes,
     liquidationNotes: r.liquidation_notes,
     sortOrder: r.sort_order,

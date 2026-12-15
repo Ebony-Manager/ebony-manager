@@ -45,6 +45,9 @@ export interface PayrollEmployee {
   benefitsEnabled: boolean;
   /** Empresa que paga sus prestaciones en lugar de Ebony (null = las paga Ebony). */
   benefitsExternalCompany: string | null;
+  /** Saldo de vacaciones traído de antes de la app (cumplido y no gozado) y desde cuándo se acumula lo nuevo. */
+  vacationOpeningCents?: number | null;
+  vacationOpeningFrom?: string | null;
   notes: string | null;
   /** Se setea junto con `endDate` al liquidar — aclaraciones/disputas/
    *  ajustes sobre ESA liquidación, aparte de `notes`. */
