@@ -53,7 +53,7 @@ export interface RunRow {
 
 export interface ConnectionsData {
   runs: Record<string, RunRow>;
-  /** Último envío recibido por formulario: registro, dinero, ponchadas. */
+  /** Último envío recibido por formulario: registro y dinero (las ponchadas ya van por la app). */
   jotform: Record<string, string | null>;
   holidaysPending: number;
   env: {
@@ -234,10 +234,6 @@ export function ConexionesClient({ data }: { data: ConnectionsData }) {
         >
           <Fact label={tc("jf_registro")} value={ago(data.jotform.registro)} />
           <Fact label={tc("jf_dinero")} value={ago(data.jotform.dinero)} />
-          <Fact
-            label={tc("jf_ponchadas")}
-            value={ago(data.jotform.ponchadas)}
-          />
           {failing(r["jotform:webhook"]) && (
             <ErrorLine run={r["jotform:webhook"]!} when={when} />
           )}

@@ -12,7 +12,7 @@ import { photoUrl } from "@/lib/photo-url";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { parseClockReport, parseCsv, parseJotformPunches } from "@/lib/attendance/parse";
+import { parseClockReport, parseCsv } from "@/lib/attendance/parse";
 import { buildProposal, periodDateRange, type EmployeeProposal, type ProposalEmployee } from "@/lib/attendance/proposal";
 import { currentPeriod, monthLabel, nextPeriod, previousPeriod, type Period } from "@/lib/planilla/payroll-period";
 import { formatDateCompact } from "@/lib/planilla/format";
@@ -164,10 +164,13 @@ export function AsistenciaView({ onApplied, canPayroll = true }: { onApplied: ()
     setUploading(true);
     try {
       const data = await readRows(file);
-      // El formato se reconoce por el contenido, no por el botón: el reloj a veces exporta en Excel (.xls) y
-      // el archivo terminaba en el botón del Jotform. El reporte del reloj trae bloques "Employee".
+      // Solo el reporte del reloj (trae bloques "Employee"); desde el 15 dic el celular poncha por la app, sin archivos.
       const isClock = data.some((r) => (r[0] ?? "").toString().trim() === "Employee");
-      const punches = isClock ? parseClockReport(data) : parseJotformPunches(data);
+      if (!isClock) {
+        toast.error(tg("att_not_clock"));
+        return;
+      }
+      const punches = parseClockReport(data);
       if (punches.length === 0) {
         toast.error(tp("att_file_empty"));
         return;

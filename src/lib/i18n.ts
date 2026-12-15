@@ -373,6 +373,7 @@ export const strings = {
     rates: { es: "Tarifas", en: "Rates" },
     rates_title: { es: "Tarifas de mano de obra", en: "Labor rates" },
     att_upload_clock: { es: "Subir reloj", en: "Upload clock" },
+    att_not_clock: { es: "Ese archivo no es el reporte del reloj. Las ponchadas del celular ya llegan solas por la app.", en: "That file isn't the clock report. Phone punches now arrive on their own through the app." },
     att_to_quincena: { es: "Pasar a la Quincena", en: "Send to Pay period" },
     att_uploaded: { es: "Ponchadas guardadas", en: "Punches saved" },
     att_new: { es: "nuevas", en: "new" },
@@ -4313,8 +4314,8 @@ export const strings = {
     step_feriados: { es: "Feriados de feriados.io", en: "Holidays from feriados.io" },
     step_push: { es: "Envío de notificaciones pendientes", en: "Sending pending notifications" },
     jotform_desc: {
-      es: "Llegan por el webhook: el Registro de empleado (Personal → Nuevos registros), la Solicitud de dinero (Pagos → Préstamos) y el Punch In/Out (Asistencia en proyectos). La clave se usa para leer los envíos, copiar documentos subidos y el catálogo y fotos del almacén.",
-      en: "Arriving through the webhook: Employee registration (Staff → New registrations), Money request (Payments → Loans) and Punch In/Out (project attendance). The key is used to read submissions, copy uploaded documents and the warehouse catalog and photos.",
+      es: "Llegan por el webhook: el Registro de empleado (Personal → Nuevos registros), y la Solicitud de dinero (Pagos → Préstamos); el ponchado ya va por la app. La clave se usa para leer los envíos, copiar documentos subidos y el catálogo y fotos del almacén.",
+      en: "Arriving through the webhook: Employee registration (Staff → New registrations), Money request (Payments → Loans); punching now goes through the app. The key is used to read submissions, copy uploaded documents and the warehouse catalog and photos.",
     },
     jf_registro: { es: "Último registro de empleado", en: "Last employee registration" },
     jf_dinero: { es: "Última solicitud de dinero", en: "Last money request" },

@@ -163,7 +163,11 @@ export const NAME_ALIASES: Record<string, string> = {
   "jhon jader": "Jhon Pena",
   "alexis canto": "Sebastian Canto",
   "jhosep soto": "Joseph Guevara",
+  "jonathan alvares": "Jonathan Alvarez",
 };
+
+/** Nombres del reloj que no son empleados (marcan pero no van a planilla): no se reclaman ni salen «sin vincular». */
+export const IGNORED_NAMES = new Set(["breiner zarate", "carlos hafeitz"]);
 
 /**
  * Empareja los nombres de las marcaciones con los empleados de la app: primero
@@ -183,6 +187,7 @@ export function matchEmployees(
   const unmatched: string[] = [];
   for (const name of new Set(names)) {
     const f = foldName(name);
+    if (IGNORED_NAMES.has(f)) continue;
     if (links.has(f)) {
       const linked = links.get(f);
       const e = linked ? byId.get(linked) : undefined;

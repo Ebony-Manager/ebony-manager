@@ -46,7 +46,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const JOTFORM_API = process.env.JOTFORM_API_URL ?? "https://api.jotform.com";
-const FORMS = new Set([EMPLOYEE_FORM_ID, MONEY_FORM_ID, PUNCH_FORM_ID, ...Object.values(DELIVERY_FORMS).map((f) => f.formId)]);
+// El ponchado de Jotform (PUNCH_FORM_ID) ya no entra: desde el 15 dic se poncha con la app (Mi espacio).
+const FORMS = new Set([EMPLOYEE_FORM_ID, MONEY_FORM_ID, ...Object.values(DELIVERY_FORMS).map((f) => f.formId)]);
 
 /** Respuestas de un envío, desde la API de JotForm. null si no hay API key o falla. */
 async function answersFromJotformApi(submissionId: string, formId: string): Promise<AnswersByName | null> {

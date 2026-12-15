@@ -231,6 +231,14 @@ describe("parseJotformPunches", () => {
 });
 
 describe("matchEmployees", () => {
+  it("ignora a quienes no son empleados y reconoce los alias del reloj", () => {
+    const emps = [{ id: "j", name: "Jonathan Alvarez" }];
+    const { matched, unmatched } = matchEmployees(["Breiner Zarate", "Carlos Hafeitz", "Jonathan Alvares"], emps);
+    expect(matched.get("Jonathan Alvares")?.id).toBe("j");
+    expect(matched.has("Breiner Zarate")).toBe(false);
+    expect(unmatched).toEqual([]);
+  });
+
   const emps = [
     { id: "1", name: "Hector Berrio Benedetti" },
     { id: "2", name: "Nabil Massiel Soriano" },
