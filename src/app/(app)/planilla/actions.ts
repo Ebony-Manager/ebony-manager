@@ -8,6 +8,7 @@ import { PAGOS_PATH, STAFF_PATH } from "@/lib/personal/paths";
 import * as employees from "@/services/payroll-employees";
 import * as payroll from "@/services/payroll";
 import * as attendance from "@/services/attendance";
+import * as vacations from "@/services/vacations";
 import { dispatchNotices } from "@/lib/notifications/dispatch";
 import * as salary from "@/services/payroll-salary";
 import * as positions from "@/services/payroll-positions";
@@ -83,15 +84,16 @@ export async function clearPeriodHoursAction(year: number, month: number, half: 
 // juego); subir el reloj, vincular nombres y pasar a la Quincena piden las dos.
 export async function getAttendanceAction(from: string, to: string) {
   await requireModule("asistencia");
-  const [punches, links, status, resolutions, holidays, toReview] = await Promise.all([
+  const [punches, links, status, resolutions, holidays, toReview, vacationDays] = await Promise.all([
     attendance.getPunches(from, to),
     attendance.getNameLinks(),
     attendance.getAttendanceStatus(),
     attendance.getResolutions(from, to),
     getConfirmedHolidays(from, to),
     attendance.getPunchesToReview(from, to).catch(() => []),
+    vacations.getVacationDays(from, to).catch(() => []),
   ]);
-  return { punches, links, status, resolutions, holidays, toReview };
+  return { punches, links, status, resolutions, holidays, toReview, vacationDays };
 }
 
 /** «Mapa de hoy» de Asistencia: dónde ponchó cada quien ese día desde la app. */
@@ -328,4 +330,39 @@ export async function deleteEmployeeAction(id: string) {
   await requireModule("planilla");
   await employees.deletePayrollEmployee(id);
   revalidatePlanilla();
+}
+
+// ── Vacaciones (por días) ──
+// Sin revalidatePath (misma razón que Registro): la ficha y la quincena vuelven a pedir sus datos.
+
+export async function getVacationSummaryAction(employeeId: string) {
+  await requireModule("planilla");
+  return vacations.getVacationSummary(employeeId);
+}
+
+/** Cuántos días y cuánto vale una vacación, antes de guardarla. */
+export async function previewLeaveAction(employeeId: string, fromDate: string, toDate: string) {
+  await requireModule("planilla");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fromDate) || !/^\d{4}-\d{2}-\d{2}$/.test(toDate) || toDate < fromDate) return [];
+  return vacations.previewLeave(employeeId, fromDate, toDate);
+}
+
+export async function createLeaveAction(input: { employeeId: string; fromDate: string; toDate: string; inOpening: boolean; notes: string | null }): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireModule("planilla");
+  try {
+    await vacations.createLeave({ ...input, notes: input.notes?.trim() || null });
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "No se pudo guardar." };
+  }
+}
+
+export async function deleteLeaveAction(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireModule("planilla");
+  try {
+    await vacations.deleteLeave(id);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "No se pudo borrar." };
+  }
 }

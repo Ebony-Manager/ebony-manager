@@ -67,6 +67,7 @@ export function AttendanceImportDialog({
   links,
   resolutions,
   holidays,
+  vacations,
   clockUntil,
   onApplied,
 }: {
@@ -74,6 +75,8 @@ export function AttendanceImportDialog({
   clockUntil: string | null;
   /** Feriados confirmados (fecha → nombre). */
   holidays: Record<string, string>;
+  /** Días de vacación (no son falta). */
+  vacations?: { employeeId: string; date: string }[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   period: Period;
@@ -127,8 +130,8 @@ export function AttendanceImportDialog({
   const rowById = React.useMemo(() => new Map(rows.map((r) => [r.employee.id, r])), [rows]);
 
   const { proposals, unmatched } = React.useMemo(
-    () => buildProposal({ from: range.from, to: range.to, punches, employees, overtime, links, resolutions, holidays, clockUntil, today: todayInPanama() }),
-    [range, punches, employees, overtime, links, resolutions, holidays, clockUntil]
+    () => buildProposal({ from: range.from, to: range.to, punches, employees, overtime, links, resolutions, holidays, vacations, clockUntil, today: todayInPanama() }),
+    [range, punches, employees, overtime, links, resolutions, holidays, vacations, clockUntil]
   );
 
   // Cada vez que cambia la propuesta se re-siembran los campos editables y se marcan todos.

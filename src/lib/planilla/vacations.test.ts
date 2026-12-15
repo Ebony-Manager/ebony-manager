@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+
+import { allocateLeave, completionDates, inQuincena, nextCompletion, vacationBalance } from "./vacations";
+
+describe("períodos de vacaciones", () => {
+  it("se cumplen cada año en la misma fecha: ingreso + 11 meses", () => {
+    expect(completionDates("2024-01-15", null, "2026-12-31")).toEqual(["2024-12-15", "2025-12-15", "2026-12-15"]);
+    expect(completionDates("2024-07-15", "2026-06-15", "2026-12-15")).toEqual([]);
+    expect(nextCompletion("2024-07-15", "2026-12-15")).toBe("2027-06-15");
+  });
+
+  it("Karina: le quedan 15 días a $1,000 y hoy cumple 30 más a $1,200; una vacación gasta primero los viejos", () => {
+    const setup = { startDate: "2024-01-15", monthlyCents: 120_000, openingDays: 15, openingCents: 50_000, openingFrom: "2025-12-15" };
+    const before = vacationBalance(setup, [], "2026-12-15");
+    expect(before.periods).toEqual([
+      { due: "2025-12-15", days: 15, dayCents: 3_333 },
+      { due: "2026-12-15", days: 30, dayCents: 4_000 },
+    ]);
+    // 24-dic al 11-ene = 19 días: 15 a $33.33 y 4 a $40.
+    const detail = allocateLeave(before.periods, "2026-12-24", "2027-01-11", 4_000);
+    expect(detail).toHaveLength(19);
+    expect(detail.filter((x) => x.c === 3_333)).toHaveLength(15);
+    expect(inQuincena(detail, "2026-12-16", "2026-12-31")).toEqual({ days: 8, cents: 8 * 3_333 });
+    const after = vacationBalance(setup, [{ fromDate: "2026-12-24", toDate: "2027-01-11", inOpening: false, detail }], "2027-01-15");
+    expect(after.periods).toEqual([{ due: "2026-12-15", days: 26, dayCents: 4_000 }]);
+  });
+
+  it("lo registrado como historial (ya dentro del saldo inicial) no gasta días; sin días, es adelanto al valor de hoy", () => {
+    const setup = { startDate: "2026-10-26", monthlyCents: 25_000, openingDays: null, openingCents: null, openingFrom: null };
+    const hist = { fromDate: "2026-09-05", toDate: "2026-09-15", inOpening: true, detail: [] };
+    const bal = vacationBalance(setup, [hist], "2026-12-15");
+    expect(bal.periods).toEqual([]);
+    expect(allocateLeave(bal.periods, "2026-12-24", "2026-12-25", 833)).toEqual([
+      { d: "2026-12-24", c: 833 },
+      { d: "2026-12-25", c: 833 },
+    ]);
+  });
+});

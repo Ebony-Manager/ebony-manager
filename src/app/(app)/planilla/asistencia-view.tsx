@@ -50,6 +50,7 @@ interface Loaded {
   holidays: Record<string, string>;
   /** Ponchadas de la app que no cuentan hasta aprobarlas. */
   toReview: PunchToReview[];
+  vacationDays: { employeeId: string; date: string }[];
 }
 
 const hm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
@@ -149,7 +150,7 @@ export function AsistenciaView({ onApplied, canPayroll = true }: { onApplied: ()
   const { proposals, unmatched } = React.useMemo(
     () =>
       ready
-        ? buildProposal({ from: range.from, to: range.to, punches: loaded.punches, employees, links, resolutions: loaded.resolutions, holidays: loaded.holidays, clockUntil: loaded.status.lastReloj?.date ?? null, today: todayInPanama() })
+        ? buildProposal({ from: range.from, to: range.to, punches: loaded.punches, employees, links, resolutions: loaded.resolutions, holidays: loaded.holidays, vacations: loaded.vacationDays, clockUntil: loaded.status.lastReloj?.date ?? null, today: todayInPanama() })
         : { proposals: [], unmatched: [] },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- range sale de `period`, que ya define `ready`.
     [ready, loaded, employees, links]
@@ -543,6 +544,7 @@ export function AsistenciaView({ onApplied, canPayroll = true }: { onApplied: ()
           links={links}
           resolutions={loaded.resolutions}
           holidays={loaded.holidays}
+          vacations={loaded.vacationDays}
           clockUntil={loaded.status.lastReloj?.date ?? null}
           onApplied={() => {
             load();

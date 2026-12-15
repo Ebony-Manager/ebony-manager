@@ -99,6 +99,8 @@ export function buildProposal(input: {
   today?: string;
   /** Feriados confirmados (fecha → nombre): sin marcaciones no son falta. */
   holidays?: Readonly<Record<string, string>>;
+  /** Días de vacación registrados: para esa persona cuentan como feriado (no son falta). */
+  vacations?: readonly { employeeId: string; date: string }[];
   /** Última fecha del archivo del reloj cargado (ver analyzePeriod). */
   clockUntil?: string | null;
 }): { proposals: EmployeeProposal[]; unmatched: string[] } {
@@ -107,6 +109,10 @@ export function buildProposal(input: {
   // Las que ya traen su empleado (la app, y las de Jotform viejas) no se buscan por nombre.
   const employeeById = new Map(employees.map((e) => [e.id, e]));
   const { matched, unmatched } = matchEmployees(inRange.filter((p) => !p.employeeId).map((p) => p.name), employees, input.links);
+
+  const vacationsBy = new Map<string, Record<string, string>>();
+  for (const v of input.vacations ?? []) vacationsBy.set(v.employeeId, { ...(vacationsBy.get(v.employeeId) ?? {}), [v.date]: "Vacaciones" });
+  const holidaysFor = (id: string) => (vacationsBy.has(id) ? { ...input.holidays, ...vacationsBy.get(id) } : input.holidays);
 
   const byEmployee = new Map<string, RawPunch[]>();
   for (const p of inRange) {
@@ -161,7 +167,7 @@ export function buildProposal(input: {
       punches,
       input.schedule,
       { startDate: e.startDate, endDate: e.status === "INACTIVE" ? e.endDate : null },
-      { resolutions: resolutionsBy.get(e.id), today: input.today, holidays: input.holidays, clockUntil: input.clockUntil }
+      { resolutions: resolutionsBy.get(e.id), today: input.today, holidays: holidaysFor(e.id), clockUntil: input.clockUntil }
     );
     const lateHours = minutesToHours(a.lateMinutes + a.earlyLeaveMinutes);
     proposals.push({

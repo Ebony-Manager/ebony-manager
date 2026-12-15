@@ -59,6 +59,7 @@ import { getConfirmedHolidays } from "@/services/holidays";
 import { buildProposal, periodDateRange, type ProposalEmployee } from "@/lib/attendance/proposal";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { getAllSalaryChanges, getSalaryChanges, toSalaryChanges } from "@/services/payroll-salary";
+import { getVacationDays } from "@/services/vacations";
 
 /** ¿Hay historial de sueldo vigente para esta quincena? Sí si la
  *  quincena es igual o posterior a la primera fila del historial (que
@@ -100,6 +101,8 @@ function seededEntry(
     horasDescontadasCents: 0,
     diasDescontados: 0,
     diasDescontadosCents: 0,
+    vacationDays: 0,
+    vacationDaysCents: 0,
     otherDeductionCents: 0,
     decimoPaidCents: 0,
     vacationPaidCents: 0,
@@ -152,6 +155,8 @@ function mapEntry(r: EntryRow): PayrollEntry {
     horasDescontadasCents: r.horas_descontadas_cents,
     diasDescontados: num(r.dias_descontados),
     diasDescontadosCents: r.dias_descontados_cents,
+    vacationDays: r.vacation_days ?? 0,
+    vacationDaysCents: r.vacation_days_cents ?? 0,
     otherDeductionCents: r.other_deduction_cents,
     decimoPaidCents: r.decimo_paid_cents,
     vacationPaidCents: r.vacation_paid_cents,
@@ -537,13 +542,14 @@ export async function getAttendanceSummary(year: number): Promise<{ employees: A
     const clockUntil = status.lastReloj?.date ?? null;
     for (const { month, half } of live) {
       const range = periodDateRange(year, month, half);
-      const [punches, resolutions, holidays] = await Promise.all([
+      const [punches, resolutions, holidays, vacations] = await Promise.all([
         attendance.getPunches(range.from, range.to),
         attendance.getResolutions(range.from, range.to),
         getConfirmedHolidays(range.from, range.to),
+        getVacationDays(range.from, range.to).catch(() => []),
       ]);
       if (punches.length === 0) continue;
-      const { proposals } = buildProposal({ from: range.from, to: range.to, punches, employees: proposalEmployees, links, resolutions, holidays, clockUntil, today });
+      const { proposals } = buildProposal({ from: range.from, to: range.to, punches, employees: proposalEmployees, links, resolutions, holidays, vacations, clockUntil, today });
       const liveRows = proposals.map((p) => ({
         employeeId: p.employeeId,
         month,

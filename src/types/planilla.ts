@@ -48,6 +48,7 @@ export interface PayrollEmployee {
   /** Saldo de vacaciones traído de antes de la app (cumplido y no gozado) y desde cuándo se acumula lo nuevo. */
   vacationOpeningCents?: number | null;
   vacationOpeningFrom?: string | null;
+  vacationOpeningDays?: number | null;
   notes: string | null;
   /** Se setea junto con `endDate` al liquidar — aclaraciones/disputas/
    *  ajustes sobre ESA liquidación, aparte de `notes`. */
@@ -143,6 +144,9 @@ export interface PayrollEntry {
   horasDescontadasCents: number;
   diasDescontados: number;
   diasDescontadosCents: number;
+  /** Días de vacación en esta quincena: se restan del sueldo (`vacationDaysCents`) y se pagan en `vacationPaidCents`. */
+  vacationDays?: number;
+  vacationDaysCents?: number;
   otherDeductionCents: number;
   /** Montos de Décimo/Vacación/Prima REALMENTE pagados esta quincena —
    *  distinto del acumulado bruto que calculan las fórmulas. Un

@@ -44,6 +44,7 @@ function mapEmployee(r: Row): PayrollEmployee {
     benefitsExternalCompany: r.benefits_external_company ?? null,
     vacationOpeningCents: r.vacation_opening_cents ?? null,
     vacationOpeningFrom: r.vacation_opening_from ?? null,
+    vacationOpeningDays: r.vacation_opening_days ?? null,
     notes: r.notes,
     liquidationNotes: r.liquidation_notes,
     sortOrder: r.sort_order,

@@ -1,0 +1,114 @@
+/**
+ * Vacaciones por días (lo que Ebony maneja de verdad): cada año, en la misma fecha (ingreso + 11 meses), la persona
+ * cumple un período de 30 días, que vale lo que ganaba ese día (sueldo/30 por día). Se gozan cuando sale: cada
+ * vacación registrada gasta días del período más viejo primero y, en la planilla, cada quincena paga sus propios días.
+ *
+ * El saldo traído de antes de la app (los días que quedaban al 15-dic-2026) es el primer período, con su propio valor
+ * por día (Karina: los de dic-2025 a $1,000 aunque hoy gane $1,200).
+ */
+
+export const PERIOD_DAYS = 30;
+
+export interface VacationPeriod {
+  /** Fecha en que se cumplió (YYYY-MM-DD). */
+  due: string;
+  days: number;
+  /** Valor de un día (centavos). */
+  dayCents: number;
+}
+
+export interface VacationDay {
+  /** Fecha del día de vacación. */
+  d: string;
+  /** Lo que se paga por ese día (centavos). */
+  c: number;
+}
+
+export interface VacationLeaveLike {
+  fromDate: string;
+  toDate: string;
+  /** Ya descontada del saldo inicial: solo historial, no gasta días ni toca la planilla. */
+  inOpening: boolean;
+  detail: VacationDay[];
+}
+
+const addMonths = (iso: string, months: number): string => {
+  const [y, m, d] = iso.split("-").map(Number);
+  const total = y * 12 + (m - 1) + months;
+  const ny = Math.floor(total / 12);
+  const nm = (total % 12) + 1;
+  const last = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+  return `${ny}-${String(nm).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
+};
+
+/** Fechas en que cumple período: ingreso + 11 meses, y cada año desde ahí; las que caen después de `after` y hasta `until`. */
+export function completionDates(startDate: string, after: string | null, until: string): string[] {
+  const out: string[] = [];
+  for (let i = 0; ; i++) {
+    const d = addMonths(startDate, 11 + 12 * i);
+    if (d > until) break;
+    if (!after || d > after) out.push(d);
+  }
+  return out;
+}
+
+/** La próxima fecha en que cumple, después de `today`. */
+export function nextCompletion(startDate: string, today: string): string {
+  for (let i = 0; ; i++) {
+    const d = addMonths(startDate, 11 + 12 * i);
+    if (d > today) return d;
+  }
+}
+
+/** Los días de un rango, inclusive. */
+export function daysBetween(from: string, to: string): string[] {
+  const out: string[] = [];
+  for (let t = Date.parse(`${from}T12:00:00Z`); t <= Date.parse(`${to}T12:00:00Z`); t += 86_400_000) out.push(new Date(t).toISOString().slice(0, 10));
+  return out;
+}
+
+export interface VacationSetup {
+  startDate: string | null;
+  /** Sueldo mensual de hoy (para los períodos que se cumplen dentro de la app). */
+  monthlyCents: number;
+  openingDays: number | null;
+  openingCents: number | null;
+  /** Fecha del último período incluido en el saldo inicial. */
+  openingFrom: string | null;
+}
+
+/**
+ * Los períodos cumplidos con los días que les quedan, después de gastar las vacaciones registradas (la más vieja
+ * primero). `extraDays` = días gozados de más (adelanto, se pagan al valor de hoy).
+ */
+export function vacationBalance(setup: VacationSetup, leaves: readonly VacationLeaveLike[], today: string): { periods: VacationPeriod[]; extraDays: number } {
+  const periods: VacationPeriod[] = [];
+  if (setup.openingFrom && setup.openingDays && setup.openingCents != null)
+    periods.push({ due: setup.openingFrom, days: setup.openingDays, dayCents: Math.round(setup.openingCents / setup.openingDays) });
+  if (setup.startDate)
+    for (const due of completionDates(setup.startDate, setup.openingFrom, today)) periods.push({ due, days: PERIOD_DAYS, dayCents: Math.round(setup.monthlyCents / PERIOD_DAYS) });
+  let used = leaves.filter((l) => !l.inOpening).reduce((s, l) => s + l.detail.length, 0);
+  for (const p of periods) {
+    const take = Math.min(p.days, used);
+    p.days -= take;
+    used -= take;
+  }
+  return { periods: periods.filter((p) => p.days > 0), extraDays: used };
+}
+
+/** Lo que vale cada día de una vacación nueva, gastando los períodos que quedan (el más viejo primero). */
+export function allocateLeave(available: readonly VacationPeriod[], from: string, to: string, todayDayCents: number): VacationDay[] {
+  const pool = available.map((p) => ({ ...p }));
+  return daysBetween(from, to).map((d) => {
+    const p = pool.find((x) => x.days > 0);
+    if (!p) return { d, c: todayDayCents };
+    p.days -= 1;
+    return { d, c: p.dayCents };
+  });
+}
+
+/** Los días de vacación (y su valor) que caen en una quincena. */
+export function inQuincena(detail: readonly VacationDay[], from: string, to: string): { days: number; cents: number } {
+  const hit = detail.filter((x) => x.d >= from && x.d <= to);
+  return { days: hit.length, cents: hit.reduce((s, x) => s + x.c, 0) };
+}

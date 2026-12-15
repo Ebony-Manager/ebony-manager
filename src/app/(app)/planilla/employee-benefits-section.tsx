@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { currentPeriod, formatCents, periodOrdinal, type Period } from "@/lib/planilla/payroll-period";
-import { formatDateCompact } from "@/lib/planilla/format";
+import { VacationsCard } from "./vacations-card";
 import { monthShort, shortPeriodLabel } from "@/lib/planilla/format";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
@@ -160,14 +160,6 @@ export function EmployeeBenefitsSection({
         </p>
       )}
 
-      {enabled && employee.vacationOpeningCents != null && employee.vacationOpeningFrom && (
-        <p className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-          {tt("vac_opening_note")
-            .replace("{amount}", formatCents(employee.vacationOpeningCents))
-            .replace("{date}", formatDateCompact(lang, employee.vacationOpeningFrom))}
-        </p>
-      )}
-
       {rows === null ? (
         <LoadingBlock variant="cards" />
       ) : (
@@ -217,6 +209,8 @@ export function EmployeeBenefitsSection({
           })}
         </div>
       )}
+
+      {enabled && <VacationsCard employee={employee} />}
 
       {payingConcept && rows && (
         <PayDialog

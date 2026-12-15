@@ -74,6 +74,7 @@ export function computePeriodTotalFromEntry(
     entry.primaAntiguedadPaidCents -
     entry.horasDescontadasCents -
     entry.diasDescontadosCents -
+    (entry.vacationDaysCents ?? 0) -
     entry.otherDeductionCents -
     ledger.payment;
   return { entry, ledgerDebtCents: ledger.debt, ledgerPaymentCents: ledger.payment, totalCents };

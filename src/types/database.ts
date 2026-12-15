@@ -1239,6 +1239,42 @@ export type Database = {
         }
         Relationships: []
       }
+      vacation_leaves: {
+        Row: {
+          id: string
+          employee_id: string
+          from_date: string
+          to_date: string
+          in_opening: boolean
+          detail: Json
+          notes: string | null
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          employee_id: string
+          from_date: string
+          to_date: string
+          in_opening?: boolean
+          detail?: Json
+          notes?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          employee_id?: string
+          from_date?: string
+          to_date?: string
+          in_opening?: boolean
+          detail?: Json
+          notes?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       payroll_employees: {
         Row: {
           address: string | null
@@ -1252,6 +1288,7 @@ export type Database = {
           benefits_external_company: string | null
           vacation_opening_cents: number | null
           vacation_opening_from: string | null
+          vacation_opening_days: number | null
           categoria: string
           contract_info: string | null
           created_at: string
@@ -1288,6 +1325,7 @@ export type Database = {
           benefits_external_company?: string | null
           vacation_opening_cents?: number | null
           vacation_opening_from?: string | null
+          vacation_opening_days?: number | null
           categoria?: string
           contract_info?: string | null
           created_at?: string
@@ -1324,6 +1362,7 @@ export type Database = {
           benefits_external_company?: string | null
           vacation_opening_cents?: number | null
           vacation_opening_from?: string | null
+          vacation_opening_days?: number | null
           categoria?: string
           contract_info?: string | null
           created_at?: string
@@ -1358,6 +1397,8 @@ export type Database = {
           decimo_paid_cents: number
           dias_descontados: number
           dias_descontados_cents: number
+          vacation_days: number
+          vacation_days_cents: number
           dias_libres_cents: number
           employee_id: string
           extra_days: number
@@ -1387,6 +1428,8 @@ export type Database = {
           decimo_paid_cents?: number
           dias_descontados?: number
           dias_descontados_cents?: number
+          vacation_days?: number
+          vacation_days_cents?: number
           dias_libres_cents?: number
           employee_id: string
           extra_days?: number
@@ -1416,6 +1459,8 @@ export type Database = {
           decimo_paid_cents?: number
           dias_descontados?: number
           dias_descontados_cents?: number
+          vacation_days?: number
+          vacation_days_cents?: number
           dias_libres_cents?: number
           employee_id?: string
           extra_days?: number

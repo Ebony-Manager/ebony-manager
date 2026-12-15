@@ -41,11 +41,13 @@ export function computeRegistroSimpleTotals(
     | "decimoPaidCents"
     | "vacationPaidCents"
     | "primaAntiguedadPaidCents"
+    | "vacationDaysCents"
   > | null
 ): RegistroSimpleTotals {
   if (!entry) return { baseCents: 0, bonificacionesCents: 0, descuentosCents: 0, otrosDescuentosCents: 0, prestacionesCents: 0 };
   return {
-    baseCents: entry.basePayCents,
+    // Los días de vacación salen del sueldo y se pagan como vacación (en Prestaciones).
+    baseCents: entry.basePayCents - (entry.vacationDaysCents ?? 0),
     bonificacionesCents:
       entry.extraHoursCents + entry.extraDaysCents + entry.viaticosCents + entry.bonusCents + entry.diasLibresCents,
     descuentosCents: entry.horasDescontadasCents + entry.diasDescontadosCents,

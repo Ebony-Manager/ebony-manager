@@ -1,0 +1,198 @@
+import "server-only";
+
+import { createClient } from "@/lib/supabase/server";
+import { todayInPanama } from "@/lib/contractors/contractor-loans";
+import { periodDateRange } from "@/lib/attendance/proposal";
+import { quincenaBaseCentsAt } from "@/lib/planilla/salary-history";
+import { allocateLeave, inQuincena, nextCompletion, vacationBalance, type VacationDay, type VacationPeriod } from "@/lib/planilla/vacations";
+import { getSalaryChanges, toSalaryChanges } from "@/services/payroll-salary";
+import { getPayrollEmployee } from "@/services/payroll-employees";
+import { upsertEntry } from "@/services/payroll";
+
+/**
+ * Vacaciones registradas (del–al) y su efecto en la planilla: en cada quincena que tocan, sus días se restan del
+ * sueldo (`vacation_days_cents`) y se pagan como vacación (`vacation_paid_cents`) al valor del período. La
+ * cuenta de días está en src/lib/planilla/vacations.ts.
+ */
+
+export interface VacationLeave {
+  id: string;
+  employeeId: string;
+  fromDate: string;
+  toDate: string;
+  inOpening: boolean;
+  detail: VacationDay[];
+  notes: string | null;
+}
+
+export interface VacationSummary {
+  /** Períodos cumplidos con días por gozar (el más viejo primero). */
+  periods: VacationPeriod[];
+  daysLeft: number;
+  centsLeft: number;
+  /** Días gozados de más (adelanto). */
+  extraDays: number;
+  /** Próxima fecha en que cumple 30 días más. */
+  nextDue: string | null;
+  leaves: VacationLeave[];
+}
+
+type Row = { id: string; employee_id: string; from_date: string; to_date: string; in_opening: boolean; detail: unknown; notes: string | null };
+const mapLeave = (r: Row): VacationLeave => ({
+  id: r.id,
+  employeeId: r.employee_id,
+  fromDate: r.from_date,
+  toDate: r.to_date,
+  inOpening: r.in_opening,
+  detail: Array.isArray(r.detail) ? (r.detail as VacationDay[]) : [],
+  notes: r.notes,
+});
+
+export async function getLeaves(employeeId: string): Promise<VacationLeave[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("vacation_leaves").select("*").eq("employee_id", employeeId).order("from_date");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapLeave);
+}
+
+/** Días de vacación de todos en un rango (Asistencia: no son faltas). */
+export async function getVacationDays(from: string, to: string): Promise<{ employeeId: string; date: string }[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("vacation_leaves").select("employee_id, from_date, to_date").lte("from_date", to).gte("to_date", from);
+  if (error) throw new Error(error.message);
+  const out: { employeeId: string; date: string }[] = [];
+  for (const r of data ?? [])
+    for (let t = Date.parse(`${r.from_date}T12:00:00Z`); t <= Date.parse(`${r.to_date}T12:00:00Z`); t += 86_400_000) {
+      const d = new Date(t).toISOString().slice(0, 10);
+      if (d >= from && d <= to) out.push({ employeeId: r.employee_id, date: d });
+    }
+  return out;
+}
+
+async function setupOf(employeeId: string) {
+  const e = await getPayrollEmployee(employeeId);
+  if (!e) throw new Error("No se encontró a la persona.");
+  return {
+    employee: e,
+    setup: {
+      startDate: e.startDate,
+      monthlyCents: e.baseSalaryCents,
+      openingDays: e.vacationOpeningDays ?? null,
+      openingCents: e.vacationOpeningCents ?? null,
+      openingFrom: e.vacationOpeningFrom ?? null,
+    },
+  };
+}
+
+export async function getVacationSummary(employeeId: string): Promise<VacationSummary> {
+  const [{ setup }, leaves] = await Promise.all([setupOf(employeeId), getLeaves(employeeId)]);
+  const today = todayInPanama();
+  const { periods, extraDays } = vacationBalance(setup, leaves, today);
+  return {
+    periods,
+    daysLeft: periods.reduce((s, p) => s + p.days, 0),
+    centsLeft: periods.reduce((s, p) => s + p.days * p.dayCents, 0),
+    extraDays,
+    nextDue: setup.startDate ? nextCompletion(setup.startDate, today) : null,
+    leaves,
+  };
+}
+
+/** Las quincenas (año, mes, mitad) que tocan unas fechas. */
+function quincenasOf(dates: string[]): { year: number; month: number; half: 1 | 2 }[] {
+  const keys = new Set(dates.map((d) => `${d.slice(0, 7)}-${Number(d.slice(8)) <= 15 ? 1 : 2}`));
+  return [...keys].map((k) => {
+    const [y, m, h] = k.split("-").map(Number);
+    return { year: y, month: m, half: h as 1 | 2 };
+  });
+}
+
+/**
+ * Vuelve a escribir los días de vacación de esas quincenas a partir de TODAS las vacaciones de la persona (así borrar
+ * o agregar una no deja restos). Una quincena ya pagada no se toca: error.
+ */
+async function syncQuincenas(employeeId: string, quincenas: { year: number; month: number; half: 1 | 2 }[]): Promise<void> {
+  const supabase = await createClient();
+  const [leaves, salaryRows] = await Promise.all([getLeaves(employeeId), getSalaryChanges(employeeId)]);
+  const changes = toSalaryChanges(salaryRows);
+  const detail = leaves.filter((l) => !l.inOpening).flatMap((l) => l.detail);
+  const plan = quincenas.map((q) => {
+    const { from, to } = periodDateRange(q.year, q.month, q.half);
+    return { ...q, ...inQuincena(detail, from, to), base: quincenaBaseCentsAt(changes, q.year, q.month, q.half) };
+  });
+  // Primero revisar todas: si una ya se pagó y cambiaría, no se escribe nada.
+  const { data: rows, error: readErr } = await supabase
+    .from("payroll_entries")
+    .select("period_year, period_month, period_half, paid, vacation_days, vacation_paid_cents")
+    .eq("employee_id", employeeId)
+    .eq("paid", true);
+  if (readErr) throw new Error(readErr.message);
+  for (const q of plan) {
+    const r = (rows ?? []).find((x) => x.period_year === q.year && x.period_month === q.month && x.period_half === q.half);
+    if (r && (r.vacation_days !== q.days || r.vacation_paid_cents !== q.cents)) throw new Error(`La quincena ${q.half}ª de ${q.month}/${q.year} ya se pagó: no se puede cambiar.`);
+  }
+  for (const q of plan) {
+    const entry = await upsertEntry({ employeeId, periodYear: q.year, periodMonth: q.month, periodHalf: q.half, vacationPaidCents: q.cents });
+    const { error } = await supabase
+      .from("payroll_entries")
+      .update({ vacation_days: Math.min(q.days, 16), vacation_days_cents: Math.min(q.base, Math.round((q.base * q.days) / 15)) })
+      .eq("id", entry.id);
+    if (error) throw new Error(error.message);
+  }
+}
+
+/** Calcula cómo quedaría una vacación (días y valor de cada uno) sin guardarla. */
+export async function previewLeave(employeeId: string, fromDate: string, toDate: string): Promise<VacationDay[]> {
+  const [{ setup }, leaves] = await Promise.all([setupOf(employeeId), getLeaves(employeeId)]);
+  const { periods } = vacationBalance(setup, leaves, fromDate > todayInPanama() ? fromDate : todayInPanama());
+  return allocateLeave(periods, fromDate, toDate, Math.round(setup.monthlyCents / 30));
+}
+
+/**
+ * Registra una vacación. `inOpening`: ya está dentro del saldo inicial (de antes de la app): solo historial. Si no,
+ * gasta días y la escribe en las quincenas que toca.
+ */
+export async function createLeave(input: { employeeId: string; fromDate: string; toDate: string; inOpening: boolean; notes: string | null }): Promise<void> {
+  if (input.toDate < input.fromDate) throw new Error("La fecha final es antes de la inicial.");
+  const detail = input.inOpening ? [] : await previewLeave(input.employeeId, input.fromDate, input.toDate);
+  if (detail.length > 60) throw new Error("Son demasiados días para una sola vacación.");
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("vacation_leaves")
+    .insert({ employee_id: input.employeeId, from_date: input.fromDate, to_date: input.toDate, in_opening: input.inOpening, detail: detail as never, notes: input.notes })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  if (input.inOpening) return;
+  try {
+    await syncQuincenas(input.employeeId, quincenasOf(detail.map((x) => x.d)));
+  } catch (err) {
+    // No quedó en la planilla (quincena pagada): se deshace para que no quede a medias.
+    await supabase.from("vacation_leaves").delete().eq("id", data.id);
+    await syncQuincenas(input.employeeId, quincenasOf(detail.map((x) => x.d))).catch(() => undefined);
+    throw err;
+  }
+}
+
+export async function deleteLeave(id: string): Promise<string> {
+  const supabase = await createClient();
+  const { data: row, error } = await supabase.from("vacation_leaves").select("*").eq("id", id).single();
+  if (error) throw new Error(error.message);
+  const leave = mapLeave(row);
+  const quincenas = quincenasOf(leave.detail.map((x) => x.d));
+  if (!leave.inOpening) {
+    // Antes de borrar: ninguna de sus quincenas puede estar pagada.
+    const { data: paid } = await supabase
+      .from("payroll_entries")
+      .select("period_year, period_month, period_half")
+      .eq("employee_id", leave.employeeId)
+      .eq("paid", true)
+      .gt("vacation_days", 0);
+    const hit = (paid ?? []).find((p) => quincenas.some((q) => q.year === p.period_year && q.month === p.period_month && q.half === p.period_half));
+    if (hit) throw new Error("Esa vacación ya se pagó en una quincena cerrada: no se puede borrar.");
+  }
+  const { error: delErr } = await supabase.from("vacation_leaves").delete().eq("id", id);
+  if (delErr) throw new Error(delErr.message);
+  if (!leave.inOpening) await syncQuincenas(leave.employeeId, quincenas);
+  return leave.employeeId;
+}

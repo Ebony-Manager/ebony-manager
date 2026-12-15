@@ -264,7 +264,10 @@ export function RegistroView({
       cents ? `${label}${qty && qty.n ? ` (${qty.n} ${qty.unit})` : ""} · ${formatCents(cents)}` : "";
     const join = (...parts: string[]) => parts.filter(Boolean).join("\n");
     return {
-      base: { cents: s.baseCents, detail: tt("base_readonly_hint") },
+      base: {
+        cents: s.baseCents,
+        detail: e?.vacationDays ? tt("base_vac_hint").replace("{n}", String(e.vacationDays)) : tt("base_readonly_hint"),
+      },
       extras: {
         cents: s.bonificacionesCents,
         detail: join(
@@ -478,6 +481,11 @@ export function RegistroView({
                       </span>
                       <EmployeeAvatar name={employee.name} employeeId={employee.id} sortOrder={employee.sortOrder} />
                       <span className="text-[13px]">{employee.name}</span>
+                      {(e?.vacationDays ?? 0) > 0 && (
+                        <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground" title={tt("base_vac_hint").replace("{n}", String(e!.vacationDays))}>
+                          {tt("vac_chip").replace("{n}", String(e!.vacationDays))}
+                        </span>
+                      )}
                     </div>
                   </td>
                   {columns.map((c) => {
