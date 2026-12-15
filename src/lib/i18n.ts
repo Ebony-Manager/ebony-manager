@@ -1242,6 +1242,8 @@ export const strings = {
     benefits_external_note: { es: "Las paga", en: "Paid by" },
     vac_title: { es: "Vacaciones por gozar", en: "Vacation to take" },
     vac_chip: { es: "🏖 {n} d vacación", en: "🏖 {n} d vacation" },
+    vac_chip_prepaid: { es: "🏖 {n} d vacación (ya pagada)", en: "🏖 {n} d vacation (already paid)" },
+    base_vac_prepaid_hint: { es: "Sueldo de los días trabajados: {n} días de vacación salen del sueldo. La vacación ya se pagó por adelantado en la quincena anterior.", en: "Salary for days worked: {n} vacation days come off the salary. The vacation was already paid in advance in the previous pay period." },
     base_vac_hint: { es: "Sueldo de los días trabajados: {n} días de vacación salen del sueldo y se pagan como vacación (en Prestaciones).", en: "Salary for days worked: {n} vacation days come off the salary and are paid as vacation (in Benefits)." },
     vac_register: { es: "Registrar vacaciones", en: "Record vacation" },
     vac_load_error: { es: "No se pudieron cargar las vacaciones.", en: "Couldn't load vacation." },

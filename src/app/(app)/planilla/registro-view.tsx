@@ -257,6 +257,9 @@ export function RegistroView({
   }
 
   /** Montos del recibo de una fila (con signo) y el detalle de cada uno, para el mouse. */
+  // Con pago en esta quincena: los días se pagan aquí; sin pago: ya se pagaron por adelantado en una anterior.
+  const vacHint = (e: PayrollEntry) => tt(e.vacationPaidCents > 0 ? "base_vac_hint" : "base_vac_prepaid_hint").replace("{n}", String(e.vacationDays ?? 0));
+
   function amountsOf(r: Row): Record<AmountKey, { cents: number; detail: string }> {
     const e = r.total.entry;
     const s = computeRegistroSimpleTotals(e);
@@ -266,7 +269,7 @@ export function RegistroView({
     return {
       base: {
         cents: s.baseCents,
-        detail: e?.vacationDays ? tt("base_vac_hint").replace("{n}", String(e.vacationDays)) : tt("base_readonly_hint"),
+        detail: e?.vacationDays ? vacHint(e) : tt("base_readonly_hint"),
       },
       extras: {
         cents: s.bonificacionesCents,
@@ -482,8 +485,8 @@ export function RegistroView({
                       <EmployeeAvatar name={employee.name} employeeId={employee.id} sortOrder={employee.sortOrder} />
                       <span className="text-[13px]">{employee.name}</span>
                       {(e?.vacationDays ?? 0) > 0 && (
-                        <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground" title={tt("base_vac_hint").replace("{n}", String(e!.vacationDays))}>
-                          {tt("vac_chip").replace("{n}", String(e!.vacationDays))}
+                        <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground" title={vacHint(e!)}>
+                          {tt(e!.vacationPaidCents > 0 ? "vac_chip" : "vac_chip_prepaid").replace("{n}", String(e!.vacationDays))}
                         </span>
                       )}
                     </div>
