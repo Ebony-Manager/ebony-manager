@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Camera, CheckCircle2, RotateCcw, Trash2, X } from "lucide-react";
+import { Camera, CheckCircle2, RotateCcw, Share2, Trash2, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,48 @@ import { ColorSwatch } from "@/components/shared/color-swatch";
 import { deleteSampleAction, removeWorkOrderFileAction, setSampleCodeAction, setSampleHexAction, setSampleStatusAction } from "./actions";
 import { driveThumb, uploadWorkOrderFiles, type Tt } from "./shared";
 import { DriveFileLink } from "@/components/shared/drive-file-link";
+import { renderSampleSheet, shareOrDownload } from "@/lib/colores/share-image";
+import { formatDateCompact } from "@/lib/planilla/format";
+
+/**
+ * «Compartir»: la solicitud como imagen (proyecto, cada color con su cuadrito y código, fecha, notas) para mandarla
+ * por WhatsApp a un proveedor. En el celular abre la hoja de compartir; en la computadora la descarga.
+ */
+export function ShareSamplesButton({ order, veneers, tt, lang }: { order: WorkOrder; veneers: VeneerType[]; tt: Tt; lang: "es" | "en" }) {
+  const [busy, setBusy] = React.useState(false);
+  async function share() {
+    setBusy(true);
+    try {
+      const project = order.projectName ?? tt("share_no_project");
+      const blob = await renderSampleSheet({
+        brand: "Ebony Custom Woodwork",
+        heading: tt("share_heading"),
+        project,
+        due: order.dueDate ? tt("share_due", { date: formatDateCompact(lang, order.dueDate) }) : null,
+        samples: order.samples.map((s) => ({
+          name: s.name,
+          hex: s.hex,
+          detail: [tt(`sk_${s.kind}`), s.kind === "chapilla" ? veneers.find((v) => v.id === s.veneerTypeId)?.name : null, s.officialCode].filter(Boolean).join(" · "),
+        })),
+        notesLabel: tt("share_notes"),
+        notes: order.notes,
+      });
+      const safe = project.normalize("NFD").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "muestras";
+      const r = await shareOrDownload(blob, `muestras-${safe}.png`, `${tt("share_heading")} · ${project}`);
+      if (r === "downloaded") toast.success(tt("share_downloaded"));
+    } catch {
+      toast.error(tt("share_error"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Button size="sm" variant="outline" className="h-8" disabled={busy || order.samples.length === 0} onClick={() => void share()}>
+      <Share2 className="size-3.5" />
+      {tt("share_btn")}
+    </Button>
+  );
+}
 
 /** Cuántas muestras de la solicitud están listas. */
 export const samplesDone = (order: WorkOrder) => order.samples.filter((s) => s.status === "listo").length;

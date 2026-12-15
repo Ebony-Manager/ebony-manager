@@ -16,7 +16,7 @@ import { LoadingBlock } from "@/components/shared/loading-block";
 import { formatDateCompact, formatDateTimeCompact } from "@/lib/planilla/format";
 import { WORK_ORDER_FILE_MAX, type TallerPainter, type TallerPerson, type VeneerType, type WorkOrder, type WorkOrderEvent, type WorkOrderStatus } from "@/types/taller";
 import { deleteWorkOrderAction, getWorkOrderEventsAction, removeWorkOrderFileAction, setWorkOrderStatusAction } from "./actions";
-import { SampleSection, samplesDone } from "./sample-section";
+import { SampleSection, ShareSamplesButton, samplesDone } from "./sample-section";
 import { DueLabel, OverdueBadge, PainterAvatar, daysUntil, PersonAvatar, WorkKindChip, WorkStatusBadge, formatSize, isOverdue, statusLabel, uploadWorkOrderFiles, useTt } from "./shared";
 
 /**
@@ -236,7 +236,11 @@ export function WorkOrderDetail({
         )}
 
         {isSample && (
-          <FormSection icon={Palette} title={`${tt("samples")} · ${tt("samples_done", { done: samplesDone(order), n: order.samples.length })}`}>
+          <FormSection
+            icon={Palette}
+            title={`${tt("samples")} · ${tt("samples_done", { done: samplesDone(order), n: order.samples.length })}`}
+            action={<ShareSamplesButton order={order} veneers={veneers} tt={tt} lang={lang} />}
+          >
             <SampleSection order={order} veneers={veneers} tt={tt} busy={busy} setBusy={setBusy} canRemove={canDelete} canAct={canAct} />
           </FormSection>
         )}
