@@ -257,21 +257,16 @@ export function RegistroView({
   }
 
   /** Montos del recibo de una fila (con signo) y el detalle de cada uno, para el mouse. */
-  // Con pago en esta quincena: los días se pagan aquí; sin pago: ya se pagaron por adelantado en una anterior.
-  const vacHint = (e: PayrollEntry) =>
-    tt(e.vacationPaidCents > 0 ? "base_vac_hint" : "base_vac_prepaid_hint")
+  // Quincena con vacación: cuántos días laborables (salario) y cuántos de vacación (y si la vacación se paga aquí o ya se pagó).
+  const workDays = (e: PayrollEntry) => Math.max(0, 15 - (e.vacationDays ?? 0));
+  const paidVacDays = (e: PayrollEntry) => (e.vacationPaidCents > 0 ? e.vacationPaidDays || e.vacationDays || 0 : 0);
+  const vacSummary = (e: PayrollEntry) =>
+    tt(paidVacDays(e) > 0 ? "vac_summary_paid" : "vac_summary_prepaid")
+      .replace("{w}", String(workDays(e)))
       .replace("{n}", String(e.vacationDays ?? 0))
-      .replace("{p}", String(e.vacationPaidDays || e.vacationDays || 0));
-  // «15 d vacación pagada · 7 d fuera» / «8 d fuera (vacación ya pagada)» / «7 d vacación» (paga los mismos que caen).
-  const vacChip = (e: PayrollEntry) => {
-    const off = e.vacationDays ?? 0;
-    const paid = e.vacationPaidDays ?? 0;
-    if (e.vacationPaidCents <= 0) return tt("vac_chip_prepaid").replace("{n}", String(off));
-    if (paid > 0 && paid !== off) return tt("vac_chip_upfront").replace("{p}", String(paid)).replace("{n}", String(off));
-    return tt("vac_chip").replace("{n}", String(off));
-  };
+      .replace("{p}", String(paidVacDays(e)));
 
-  function amountsOf(r: Row): Record<AmountKey, { cents: number; detail: string }> {
+  function amountsOf(r: Row): Record<AmountKey, { cents: number; detail: string; note?: string }> {
     const e = r.total.entry;
     const s = computeRegistroSimpleTotals(e);
     const line = (label: string, cents: number, qty?: { n: number; unit: string }) =>
@@ -280,7 +275,8 @@ export function RegistroView({
     return {
       base: {
         cents: s.baseCents,
-        detail: e?.vacationDays ? vacHint(e) : tt("base_readonly_hint"),
+        detail: e?.vacationDays ? vacSummary(e) : tt("base_readonly_hint"),
+        note: e?.vacationDays ? tt("vac_note_work").replace("{n}", String(workDays(e))) : undefined,
       },
       extras: {
         cents: s.bonificacionesCents,
@@ -310,9 +306,10 @@ export function RegistroView({
         cents: s.prestacionesCents,
         detail: join(
           line(tt("col_decimo"), e?.decimoPaidCents ?? 0),
-          line(tt("col_vacacion"), e?.vacationPaidCents ?? 0),
+          line(tt("col_vacacion"), e?.vacationPaidCents ?? 0, { n: e ? paidVacDays(e) : 0, unit: "d" }),
           line(tt("col_prima"), e?.primaAntiguedadPaidCents ?? 0)
         ),
+        note: e && paidVacDays(e) > 0 ? tt("vac_note_vac").replace("{n}", String(paidVacDays(e))) : undefined,
       },
     };
   }
@@ -496,14 +493,14 @@ export function RegistroView({
                       <EmployeeAvatar name={employee.name} employeeId={employee.id} sortOrder={employee.sortOrder} />
                       <span className="text-[13px]">{employee.name}</span>
                       {(e?.vacationDays ?? 0) > 0 && (
-                        <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground" title={vacHint(e!)}>
-                          {vacChip(e!)}
+                        <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground" title={vacSummary(e!)}>
+                          {tt("vac_chip")}
                         </span>
                       )}
                     </div>
                   </td>
                   {columns.map((c) => {
-                    const { cents, detail } = amounts[c.key];
+                    const { cents, detail, note } = amounts[c.key];
                     const isLoans = c.key === "prestamos";
                     return (
                       <td
@@ -523,6 +520,7 @@ export function RegistroView({
                         <span className={isLoans && cents !== 0 ? "underline-offset-2 hover:underline" : undefined}>
                           {cents === 0 ? "–" : formatCents(cents)}
                         </span>
+                        {note && <span className="block text-[10.5px] font-normal text-muted-foreground">{note}</span>}
                       </td>
                     );
                   })}
