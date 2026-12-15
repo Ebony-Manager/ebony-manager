@@ -92,7 +92,7 @@ export async function getVacationSummary(employeeId: string): Promise<VacationSu
   return {
     periods,
     daysLeft: periods.reduce((s, p) => s + p.days, 0),
-    centsLeft: periods.reduce((s, p) => s + p.days * p.dayCents, 0),
+    centsLeft: periods.reduce((s, p) => s + p.cents, 0),
     extraDays,
     nextDue: setup.startDate ? nextCompletion(setup.startDate, today) : null,
     leaves,

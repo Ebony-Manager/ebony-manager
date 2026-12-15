@@ -13,16 +13,17 @@ describe("períodos de vacaciones", () => {
     const setup = { startDate: "2024-01-15", monthlyCents: 120_000, openingDays: 15, openingCents: 50_000, openingFrom: "2025-12-15" };
     const before = vacationBalance(setup, [], "2026-12-15");
     expect(before.periods).toEqual([
-      { due: "2025-12-15", days: 15, dayCents: 3_333 },
-      { due: "2026-12-15", days: 30, dayCents: 4_000 },
+      { due: "2025-12-15", days: 15, dayCents: 3_333, cents: 50_000 },
+      { due: "2026-12-15", days: 30, dayCents: 4_000, cents: 120_000 },
     ]);
     // 24-dic al 11-ene = 19 días: 15 a $33.33 y 4 a $40.
     const detail = allocateLeave(before.periods, "2026-12-24", "2027-01-11", 4_000);
     expect(detail).toHaveLength(19);
-    expect(detail.filter((x) => x.c === 3_333)).toHaveLength(15);
+    expect(detail.filter((x) => x.c === 3_333)).toHaveLength(14);
+    expect(detail.slice(0, 15).reduce((s, x) => s + x.c, 0)).toBe(50_000); // los 15 viejos valen exacto $500
     expect(inQuincena(detail, "2026-12-16", "2026-12-31")).toEqual({ days: 8, cents: 8 * 3_333 });
     const after = vacationBalance(setup, [{ fromDate: "2026-12-24", toDate: "2027-01-11", inOpening: false, detail }], "2027-01-15");
-    expect(after.periods).toEqual([{ due: "2026-12-15", days: 26, dayCents: 4_000 }]);
+    expect(after.periods).toEqual([{ due: "2026-12-15", days: 26, dayCents: 4_000, cents: 104_000 }]);
   });
 
   it("lo registrado como historial (ya dentro del saldo inicial) no gasta días; sin días, es adelanto al valor de hoy", () => {
@@ -37,7 +38,7 @@ describe("períodos de vacaciones", () => {
   });
 
   it("pagada por adelantado: todo el valor en la quincena en que sale; cada quincena igual descuenta sus días", () => {
-    const detail = allocateLeave([{ due: "2026-06-15", days: 15, dayCents: 2_533 }], "2026-12-24", "2027-01-08", 2_533);
+    const detail = allocateLeave([{ due: "2026-06-15", days: 15, dayCents: 2_533, cents: 38_000 }], "2026-12-24", "2027-01-08", 2_533);
     expect(detail).toHaveLength(16);
     const total = detail.reduce((s, x) => s + x.c, 0);
     const upfront = vacationByQuincena([{ fromDate: "2026-12-24", toDate: "2027-01-08", inOpening: false, detail, paidUpfront: true }]);
@@ -45,5 +46,10 @@ describe("períodos de vacaciones", () => {
     expect(upfront.get("2027-1-1")).toEqual({ days: 8, cents: 0 });
     const split = vacationByQuincena([{ fromDate: "2026-12-24", toDate: "2027-01-08", inOpening: false, detail, paidUpfront: false }]);
     expect(split.get("2026-12-2")).toEqual({ days: 8, cents: 8 * 2_533 });
+  });
+
+  it("Carmen: 15 días de un saldo de $380 suman exacto $380 (el último día se lleva el redondeo)", () => {
+    const detail = allocateLeave([{ due: "2026-06-15", days: 15, dayCents: 2_533, cents: 38_000 }], "2026-12-25", "2027-01-08", 2_533);
+    expect(detail.reduce((s, x) => s + x.c, 0)).toBe(38_000);
   });
 });

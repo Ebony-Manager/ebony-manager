@@ -15,6 +15,8 @@ export interface VacationPeriod {
   days: number;
   /** Valor de un día (centavos). */
   dayCents: number;
+  /** Lo que valen los días que quedan: el último día se lleva el centavo del redondeo, así el período cuadra exacto. */
+  cents: number;
 }
 
 export interface VacationDay {
@@ -86,12 +88,13 @@ export interface VacationSetup {
 export function vacationBalance(setup: VacationSetup, leaves: readonly VacationLeaveLike[], today: string): { periods: VacationPeriod[]; extraDays: number } {
   const periods: VacationPeriod[] = [];
   if (setup.openingFrom && setup.openingDays && setup.openingCents != null)
-    periods.push({ due: setup.openingFrom, days: setup.openingDays, dayCents: Math.round(setup.openingCents / setup.openingDays) });
+    periods.push({ due: setup.openingFrom, days: setup.openingDays, dayCents: Math.round(setup.openingCents / setup.openingDays), cents: setup.openingCents });
   if (setup.startDate)
-    for (const due of completionDates(setup.startDate, setup.openingFrom, today)) periods.push({ due, days: PERIOD_DAYS, dayCents: Math.round(setup.monthlyCents / PERIOD_DAYS) });
+    for (const due of completionDates(setup.startDate, setup.openingFrom, today)) periods.push({ due, days: PERIOD_DAYS, dayCents: Math.round(setup.monthlyCents / PERIOD_DAYS), cents: setup.monthlyCents });
   let used = leaves.filter((l) => !l.inOpening).reduce((s, l) => s + l.detail.length, 0);
   for (const p of periods) {
     const take = Math.min(p.days, used);
+    p.cents = p.days === take ? 0 : p.cents - take * p.dayCents;
     p.days -= take;
     used -= take;
   }
@@ -104,8 +107,10 @@ export function allocateLeave(available: readonly VacationPeriod[], from: string
   return daysBetween(from, to).map((d) => {
     const p = pool.find((x) => x.days > 0);
     if (!p) return { d, c: todayDayCents };
+    const c = p.days === 1 ? p.cents : p.dayCents;
     p.days -= 1;
-    return { d, c: p.dayCents };
+    p.cents -= c;
+    return { d, c };
   });
 }
 
