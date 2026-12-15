@@ -7,6 +7,7 @@ import {
   computeDecimoAccrual,
   computePrimaAntiguedadAccrual,
   computeVacationAccrual,
+  vacationOpeningOf,
   computePeriodTotalFromEntry,
   periodFromDateString,
 } from "./payroll-accruals";
@@ -190,6 +191,11 @@ describe("computeDecimoAccrual", () => {
 // ── computeVacationAccrual ──────────────────────────────────────────────
 
 describe("computeVacationAccrual", () => {
+  it("el saldo inicial acumula lo nuevo desde el día después de cumplir", () => {
+    expect(vacationOpeningOf({ vacationOpeningCents: 38_000, vacationOpeningFrom: "2026-06-15" })).toEqual({ cents: 38_000, from: { year: 2026, month: 6, half: 2 } });
+    expect(vacationOpeningOf({ vacationOpeningCents: 22_500, vacationOpeningFrom: "2026-03-11" })?.from).toEqual({ year: 2026, month: 3, half: 1 });
+  });
+
   it("en el período de pago exacto, da la suma inclusiva desde el pago ANTERIOR — el monto que esa cuota representa", () => {
     const entries = bothHalves(2026, 4, 37_500);
     // Vacación pagada en la 2a quincena de marzo (se fusiona con el

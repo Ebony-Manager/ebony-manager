@@ -244,7 +244,9 @@ export function computeVacationAccrualCore(
 
 /** El saldo inicial de vacaciones de la ficha, si tiene. */
 export function vacationOpeningOf(e: { vacationOpeningCents?: number | null; vacationOpeningFrom?: string | null }): VacationOpening | null {
-  const from = e.vacationOpeningCents != null && e.vacationOpeningFrom ? periodFromDateString(e.vacationOpeningFrom) : null;
+  // Lo nuevo se acumula desde el día DESPUÉS de cumplir (cumplió el 15 → cuenta desde la quincena del 16).
+  const next = e.vacationOpeningFrom ? new Date(Date.parse(`${e.vacationOpeningFrom}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10) : null;
+  const from = e.vacationOpeningCents != null && next ? periodFromDateString(next) : null;
   return from ? { cents: e.vacationOpeningCents!, from } : null;
 }
 
