@@ -2,11 +2,12 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Palmtree } from "lucide-react";
+import { ChevronRight, Lock, Palmtree, Plus } from "lucide-react";
 
 import type { PayrollEmployee } from "@/types/planilla";
 import type { VacationSummary } from "@/services/vacations";
 import { vacationByQuincena, type VacationDay } from "@/lib/planilla/vacations";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmButton } from "@/components/shared/confirm-button";
 import { formatCents } from "@/lib/planilla/payroll-period";
@@ -30,20 +31,11 @@ function planLines(detail: VacationDay[], paidUpfront: boolean, tv: (k: keyof ty
 }
 
 /**
- * Vacaciones por días en la ficha, como una línea más del bloque de Prestaciones (Carlos, 15 dic): los días y lo que
- * valen a la derecha; debajo, de qué período, cuándo cumple otros 30 días y las vacaciones ya registradas (con su X
- * para borrar). «Registrar vacaciones» está en el menú «···» del bloque: del–al; la app parte los días en las
- * quincenas que tocan (restan del sueldo y se pagan como vacación).
+ * Vacaciones en el bloque de Prestaciones (Carlos, 15 dic): una línea con los días por gozar y lo que va acumulando;
+ * al abrirla, de qué período son, el período en curso, el historial (fijo: la papelera solo mientras su quincena no
+ * esté pagada) y «Registrar vacaciones», la única acción que se hace desde aquí.
  */
-export function VacationsRow({
-  employee,
-  registering,
-  onRegisteringChange,
-}: {
-  employee: PayrollEmployee;
-  registering: boolean;
-  onRegisteringChange: (open: boolean) => void;
-}) {
+export function VacationsRow({ employee }: { employee: PayrollEmployee }) {
   const { lang } = useLang();
   const tv = (k: keyof typeof strings.planilla, vars?: Record<string, string | number>) => {
     let s = t(lang, strings.planilla[k]);
@@ -51,6 +43,8 @@ export function VacationsRow({
     return s;
   };
   const [data, setData] = React.useState<VacationSummary | null>(null);
+  const [open, setOpen] = React.useState(false);
+  const [registering, setRegistering] = React.useState(false);
 
   const load = React.useCallback(() => {
     void getVacationSummaryAction(employee.id)
@@ -67,55 +61,83 @@ export function VacationsRow({
     load();
   }
 
+  const today = new Date().toISOString().slice(0, 10);
+  const upcoming = data?.leaves.filter((l) => !l.inOpening && l.toDate >= today).sort((x, y) => x.fromDate.localeCompare(y.fromDate))[0];
+  const days = (n: number) => tv(n === 1 ? "vac_days_one" : "vac_days", { n });
   const notes = data
     ? [
-        ...data.periods.map((p) => tv("vac_period_line", { n: p.days, date: formatDateCompact(lang, p.due), day: formatCents(p.dayCents) })),
         data.nextDue ? tv("vac_next", { date: formatDateCompact(lang, data.nextDue) }) : null,
+        upcoming ? tv("vac_upcoming", { from: formatDateCompact(lang, upcoming.fromDate), to: formatDateCompact(lang, upcoming.toDate) }) : null,
       ].filter(Boolean)
     : [];
 
   return (
-    <li className="flex flex-col gap-1.5 py-2 last:pb-0">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-foreground">{tv("vac_title")}</p>
-          {notes.length > 0 && <p className="text-xs text-muted-foreground">{notes.join(" · ")}</p>}
-          {data && data.extraDays > 0 && <p className="text-xs text-warning">{tv("vac_extra", { n: data.extraDays })}</p>}
+    <li className="flex flex-col gap-2 py-2 last:pb-0">
+      <button type="button" className="flex w-full items-start justify-between gap-3 text-left" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <span className="flex min-w-0 items-start gap-1">
+          <ChevronRight className={`mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`} />
+          <span className="min-w-0">
+            <span className="block text-foreground">{tv("vac_row_title")}</span>
+            {notes.length > 0 && <span className="block text-xs text-muted-foreground">{notes.join(" · ")}</span>}
+          </span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="block font-medium tabular-nums text-foreground">{data ? tv("vac_to_take", { d: days(data.daysLeft) }) : "—"}</span>
+          {data?.accruing && <span className="block text-xs text-muted-foreground tabular-nums">{tv("vac_accruing_short", { amount: formatCents(data.accruing.cents) })}</span>}
+        </span>
+      </button>
+
+      {open && data && (
+        <div className="ml-5 flex flex-col gap-2 rounded-lg bg-muted/40 px-3 py-2.5 text-xs">
+          {data.periods.map((p) => (
+            <p key={p.due} className="text-foreground">
+              {tv("vac_period_line", { n: p.days, date: formatDateCompact(lang, p.due), amount: formatCents(p.cents) })}
+            </p>
+          ))}
+          {data.extraDays > 0 && <p className="text-warning">{tv("vac_extra", { n: data.extraDays })}</p>}
+          {data.accruing && (
+            <p className="text-foreground">
+              {tv("vac_accruing_line", { date: formatDateCompact(lang, data.accruing.since), amount: formatCents(data.accruing.cents), n: data.accruing.days })}
+            </p>
+          )}
+          {data.leaves.length > 0 && (
+            <ul className="flex flex-col gap-1.5 border-t border-border pt-2">
+              {[...data.leaves].reverse().map((l) => {
+                const n = Math.round((Date.parse(l.toDate) - Date.parse(l.fromDate)) / 86_400_000) + 1;
+                const value = l.detail.reduce((sum, x) => sum + x.c, 0);
+                const how = l.inOpening ? tv("vac_how_before") : l.paidUpfront ? tv("vac_how_upfront") : tv("vac_how_each");
+                return (
+                  <li key={l.id} className="flex items-center gap-2">
+                    <Palmtree className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 flex-1">
+                      <span className="text-foreground">
+                        {formatDateCompact(lang, l.fromDate)} – {formatDateCompact(lang, l.toDate)} · {days(n)}
+                        {value > 0 && ` · ${formatCents(value)}`}
+                      </span>
+                      <span className="text-muted-foreground"> · {how}</span>
+                    </span>
+                    {l.locked ? (
+                      <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label={tv("vac_locked")} />
+                    ) : (
+                      <ConfirmButton iconOnly label={tv("vac_delete")} confirmLabel={tv("vac_delete_confirm")} onConfirm={() => void remove(l.id)} />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <Button type="button" size="sm" variant="outline" className="h-8 self-start" onClick={() => setRegistering(true)}>
+            <Plus className="size-3.5" />
+            {tv("vac_register")}
+          </Button>
         </div>
-        <p className="shrink-0 font-medium tabular-nums text-foreground">
-          {data ? `${tv(data.daysLeft === 1 ? "vac_days_one" : "vac_days", { n: data.daysLeft })} · ${formatCents(data.centsLeft)}` : "—"}
-        </p>
-      </div>
-      {data && data.leaves.length > 0 && (
-        <ul className="flex flex-col gap-1 rounded-lg bg-muted/40 px-3 py-2">
-          {[...data.leaves].reverse().map((l) => {
-            const value = l.detail.reduce((s, x) => s + x.c, 0);
-            const days = Math.round((Date.parse(l.toDate) - Date.parse(l.fromDate)) / 86_400_000) + 1;
-            return (
-              <li key={l.id} className="flex items-start gap-2 text-xs">
-                <Palmtree className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-foreground">
-                    {formatDateCompact(lang, l.fromDate)} – {formatDateCompact(lang, l.toDate)} · {tv(days === 1 ? "vac_days_one" : "vac_days", { n: days })}
-                    {!l.inOpening && ` · ${formatCents(value)}`}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {l.inOpening ? tv("vac_hist") : planLines(l.detail, l.paidUpfront, tv).join(" · ")}
-                    {l.notes ? ` · ${l.notes}` : ""}
-                  </p>
-                </div>
-                <ConfirmButton iconOnly label={tv("vac_delete")} confirmLabel={tv("vac_delete_confirm")} onConfirm={() => void remove(l.id)} />
-              </li>
-            );
-          })}
-        </ul>
       )}
       {registering && (
         <LeaveDialog
           employee={employee}
-          onOpenChange={onRegisteringChange}
+          onOpenChange={setRegistering}
           onSaved={() => {
-            onRegisteringChange(false);
+            setRegistering(false);
             load();
           }}
         />

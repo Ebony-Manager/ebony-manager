@@ -3,7 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { quincenaBaseCentsAt } from "@/lib/planilla/salary-history";
-import { allocateLeave, nextCompletion, quincenaKey, vacationBalance, vacationByQuincena, type VacationDay, type VacationPeriod } from "@/lib/planilla/vacations";
+import { allocateLeave, currentPeriodStart, nextCompletion, quincenaKey, vacationBalance, vacationByQuincena, type VacationDay, type VacationPeriod } from "@/lib/planilla/vacations";
 import { getSalaryChanges, toSalaryChanges } from "@/services/payroll-salary";
 import { getPayrollEmployee } from "@/services/payroll-employees";
 import { upsertEntry } from "@/services/payroll";
@@ -23,6 +23,8 @@ export interface VacationLeave {
   detail: VacationDay[];
   paidUpfront: boolean;
   notes: string | null;
+  /** Ya no se puede borrar: alguna de sus quincenas está pagada (o es de antes de la app). */
+  locked: boolean;
 }
 
 export interface VacationSummary {
@@ -34,6 +36,8 @@ export interface VacationSummary {
   extraDays: number;
   /** Próxima fecha en que cumple 30 días más. */
   nextDue: string | null;
+  /** Lo que lleva acumulado del período en curso (todavía no se debe: se vuelve 30 días en `nextDue`). */
+  accruing: { since: string; cents: number; days: number } | null;
   leaves: VacationLeave[];
 }
 
@@ -47,6 +51,7 @@ const mapLeave = (r: Row): VacationLeave => ({
   detail: Array.isArray(r.detail) ? (r.detail as VacationDay[]) : [],
   paidUpfront: r.paid_upfront ?? true,
   notes: r.notes,
+  locked: r.in_opening,
 });
 
 export async function getLeaves(employeeId: string): Promise<VacationLeave[]> {
@@ -86,16 +91,41 @@ async function setupOf(employeeId: string) {
 }
 
 export async function getVacationSummary(employeeId: string): Promise<VacationSummary> {
-  const [{ setup }, leaves] = await Promise.all([setupOf(employeeId), getLeaves(employeeId)]);
+  const supabase = await createClient();
+  const [{ setup }, leaves, { data: entries, error }] = await Promise.all([
+    setupOf(employeeId),
+    getLeaves(employeeId),
+    supabase.from("payroll_entries").select("period_year, period_month, period_half, base_pay_cents, paid").eq("employee_id", employeeId),
+  ]);
+  if (error) throw new Error(error.message);
   const today = todayInPanama();
   const { periods, extraDays } = vacationBalance(setup, leaves, today);
+  const key = (y: number, m: number, h: number) => y * 100 + m + (h === 2 ? 0.5 : 0);
+  const paidKeys = new Set((entries ?? []).filter((e) => e.paid).map((e) => `${e.period_year}-${e.period_month}-${e.period_half}`));
+
+  // Lo acumulado del período en curso: 1/11 del sueldo de las quincenas desde que empezó hasta hoy.
+  // shortcut: solo el sueldo base (sin extras), igual que el valor por día; si algún día cuentan extras, sumarlas aquí.
+  let accruing: VacationSummary["accruing"] = null;
+  if (setup.startDate) {
+    const since = currentPeriodStart(setup.startDate, setup.openingFrom, today);
+    const from = key(Number(since.slice(0, 4)), Number(since.slice(5, 7)), Number(since.slice(8)) <= 15 ? 1 : 2);
+    const to = key(Number(today.slice(0, 4)), Number(today.slice(5, 7)), Number(today.slice(8)) <= 15 ? 1 : 2);
+    const earned = (entries ?? [])
+      .filter((e) => key(e.period_year, e.period_month, e.period_half) >= from && key(e.period_year, e.period_month, e.period_half) <= to)
+      .reduce((s, e) => s + e.base_pay_cents, 0);
+    const cents = Math.round(earned * 0.0909);
+    const day = setup.monthlyCents / 30;
+    accruing = { since, cents, days: day > 0 ? Math.round((cents / day) * 10) / 10 : 0 };
+  }
+
   return {
     periods,
     daysLeft: periods.reduce((s, p) => s + p.days, 0),
     centsLeft: periods.reduce((s, p) => s + p.cents, 0),
     extraDays,
     nextDue: setup.startDate ? nextCompletion(setup.startDate, today) : null,
-    leaves,
+    accruing,
+    leaves: leaves.map((l) => ({ ...l, locked: l.locked || l.detail.some((x) => paidKeys.has(quincenaKey(x.d))) })),
   };
 }
 

@@ -64,6 +64,16 @@ export function nextCompletion(startDate: string, today: string): string {
   }
 }
 
+/**
+ * Desde cuándo corre el período en curso: el día después del último período cumplido (o del saldo inicial), o el
+ * ingreso si todavía no cumple el primero.
+ */
+export function currentPeriodStart(startDate: string, openingFrom: string | null, today: string): string {
+  const done = [...completionDates(startDate, null, today), ...(openingFrom ? [openingFrom] : [])].sort();
+  const last = done[done.length - 1];
+  return last ? new Date(Date.parse(`${last}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10) : startDate;
+}
+
 /** Los días de un rango, inclusive. */
 export function daysBetween(from: string, to: string): string[] {
   const out: string[] = [];

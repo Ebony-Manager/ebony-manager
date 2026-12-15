@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { allocateLeave, completionDates, inQuincena, nextCompletion, vacationBalance, vacationByQuincena } from "./vacations";
+import { allocateLeave, completionDates, currentPeriodStart, inQuincena, nextCompletion, vacationBalance, vacationByQuincena } from "./vacations";
 
 describe("períodos de vacaciones", () => {
   it("se cumplen cada año en la misma fecha: ingreso + 11 meses", () => {
@@ -51,5 +51,11 @@ describe("períodos de vacaciones", () => {
   it("Carmen: 15 días de un saldo de $380 suman exacto $380 (el último día se lleva el redondeo)", () => {
     const detail = allocateLeave([{ due: "2026-06-15", days: 15, dayCents: 2_533, cents: 38_000 }], "2026-12-25", "2027-01-08", 2_533);
     expect(detail.reduce((s, x) => s + x.c, 0)).toBe(38_000);
+  });
+
+  it("el período en curso empieza el día después del último cumplido; sin ninguno, al ingresar", () => {
+    expect(currentPeriodStart("2024-07-15", "2026-06-15", "2026-12-15")).toBe("2026-06-16");
+    expect(currentPeriodStart("2024-01-15", "2025-12-15", "2026-12-15")).toBe("2026-12-16");
+    expect(currentPeriodStart("2026-10-26", null, "2026-12-15")).toBe("2026-10-26");
   });
 });
