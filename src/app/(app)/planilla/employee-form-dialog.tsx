@@ -75,7 +75,6 @@ interface FormState {
   bankAccountNumber: string;
   bankRoutingCode: string;
   benefitsEnabled: boolean;
-  benefitsExternalCompany: string;
 }
 
 /** Datos con los que puede llegar prellenada el alta (ej. desde un registro de JotForm). */
@@ -125,7 +124,6 @@ const EMPTY: FormState = {
   // Casi nadie lleva prestaciones en la planilla: un empleado nuevo arranca
   // sin ellas y se marcan a mano si le tocan.
   benefitsEnabled: false,
-  benefitsExternalCompany: "",
 };
 
 /** `activePositions` es el catálogo VIGENTE (ya filtrado a activas por el
@@ -158,7 +156,6 @@ function fromEmployee(e: PayrollEmployee, activePositions: PayrollPosition[]): F
     bankAccountNumber: e.bankAccountNumber ?? "",
     bankRoutingCode: e.bankRoutingCode ?? "",
     benefitsEnabled: e.benefitsEnabled,
-    benefitsExternalCompany: e.benefitsExternalCompany ?? "",
   };
 }
 
@@ -264,9 +261,6 @@ export function EmployeeFormDialog({
         mode === "edit" && employee
           ? {
               ...(form.benefitsEnabled !== employee.benefitsEnabled ? { benefitsEnabled: form.benefitsEnabled } : {}),
-              ...((form.benefitsExternalCompany.trim() || null) !== employee.benefitsExternalCompany
-                ? { benefitsExternalCompany: form.benefitsExternalCompany.trim() || null }
-                : {}),
               ...(docType !== employee.idDocumentType ? { idDocumentType: docType } : {}),
               ...(nationality !== employee.nationality ? { nationality } : {}),
               ...(birthDate !== employee.birthDate ? { birthDate } : {}),
@@ -275,7 +269,6 @@ export function EmployeeFormDialog({
             }
           : {
               ...(!form.benefitsEnabled ? { benefitsEnabled: false } : {}),
-              ...(form.benefitsExternalCompany.trim() ? { benefitsExternalCompany: form.benefitsExternalCompany.trim() } : {}),
               ...(docType ? { idDocumentType: docType } : {}),
               ...(nationality ? { nationality } : {}),
               ...(birthDate ? { birthDate } : {}),
@@ -402,15 +395,6 @@ export function EmployeeFormDialog({
                     <input type="checkbox" checked={form.benefitsEnabled} onChange={(e) => set("benefitsEnabled", e.target.checked)} />
                     {tt("f_benefits_enabled")}
                   </label>
-                  {form.benefitsEnabled && (
-                    <Field label={tt("f_benefits_external")} hint={tt("f_benefits_external_hint")}>
-                      <Input
-                        value={form.benefitsExternalCompany}
-                        onChange={(e) => set("benefitsExternalCompany", e.target.value)}
-                        placeholder={tt("f_benefits_external_ph")}
-                      />
-                    </Field>
-                  )}
                 </FormSection>
               </>
             )}

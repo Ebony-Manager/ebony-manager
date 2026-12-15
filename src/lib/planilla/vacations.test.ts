@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { allocateLeave, completionDates, currentPeriodStart, inQuincena, nextCompletion, vacationBalance, vacationByQuincena } from "./vacations";
+import { allocateLeave, completionDates, currentPeriodStart, periodsDetail, inQuincena, nextCompletion, vacationBalance, vacationByQuincena } from "./vacations";
 
 describe("períodos de vacaciones", () => {
   it("se cumplen cada año en la misma fecha: ingreso + 11 meses", () => {
@@ -57,5 +57,18 @@ describe("períodos de vacaciones", () => {
     expect(currentPeriodStart("2024-07-15", "2026-06-15", "2026-12-15")).toBe("2026-06-16");
     expect(currentPeriodStart("2024-01-15", "2025-12-15", "2026-12-15")).toBe("2026-12-16");
     expect(currentPeriodStart("2026-10-26", null, "2026-12-15")).toBe("2026-10-26");
+  });
+
+  it("cada vacación queda bajo el período del que gastó los días; lo de antes de la app, en el saldo inicial", () => {
+    const setup = { startDate: "2024-01-15", monthlyCents: 120_000, openingDays: 15, openingCents: 50_000, openingFrom: "2025-12-15" };
+    const before = { id: "ago", fromDate: "2026-08-15", toDate: "2026-08-30", inOpening: true, detail: [] };
+    const detail = allocateLeave(vacationBalance(setup, [], "2026-12-15").periods, "2026-12-25", "2027-01-12", 4_000);
+    const dic = { id: "dic", fromDate: "2026-12-25", toDate: "2027-01-12", inOpening: false, detail };
+    const { periods, extra } = periodsDetail(setup, [before, dic], "2026-12-15");
+    expect(periods.map((p) => [p.due, p.daysLeft, p.uses])).toEqual([
+      ["2025-12-15", 0, [{ leaveId: "ago", days: 16 }, { leaveId: "dic", days: 15 }]],
+      ["2026-12-15", 26, [{ leaveId: "dic", days: 4 }]],
+    ]);
+    expect(extra).toEqual([]);
   });
 });

@@ -3,7 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { quincenaBaseCentsAt } from "@/lib/planilla/salary-history";
-import { allocateLeave, currentPeriodStart, nextCompletion, quincenaKey, vacationBalance, vacationByQuincena, type VacationDay, type VacationPeriod } from "@/lib/planilla/vacations";
+import { allocateLeave, currentPeriodStart, nextCompletion, periodsDetail, type PeriodDetail, quincenaKey, vacationBalance, vacationByQuincena, type VacationDay, type VacationPeriod } from "@/lib/planilla/vacations";
 import { getSalaryChanges, toSalaryChanges } from "@/services/payroll-salary";
 import { getPayrollEmployee } from "@/services/payroll-employees";
 import { upsertEntry } from "@/services/payroll";
@@ -38,6 +38,9 @@ export interface VacationSummary {
   nextDue: string | null;
   /** Lo que lleva acumulado del período en curso (todavía no se debe: se vuelve 30 días en `nextDue`). */
   accruing: { since: string; cents: number; days: number } | null;
+  /** Cada período cumplido con las vacaciones que gastaron sus días; `extra` = días por adelantado. */
+  byPeriod: PeriodDetail[];
+  extra: { leaveId: string; days: number }[];
   leaves: VacationLeave[];
 }
 
@@ -125,6 +128,10 @@ export async function getVacationSummary(employeeId: string): Promise<VacationSu
     extraDays,
     nextDue: setup.startDate ? nextCompletion(setup.startDate, today) : null,
     accruing,
+    ...(() => {
+      const d = periodsDetail(setup, leaves, today);
+      return { byPeriod: d.periods, extra: d.extra };
+    })(),
     leaves: leaves.map((l) => ({ ...l, locked: l.locked || l.detail.some((x) => paidKeys.has(quincenaKey(x.d))) })),
   };
 }

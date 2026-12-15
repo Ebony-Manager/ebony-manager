@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmButton } from "@/components/shared/confirm-button";
 import { formatCents } from "@/lib/planilla/payroll-period";
-import { formatDateCompact } from "@/lib/planilla/format";
+import { formatDateCompact, monthShort } from "@/lib/planilla/format";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
@@ -71,6 +71,37 @@ export function VacationsRow({ employee }: { employee: PayrollEmployee }) {
       ].filter(Boolean)
     : [];
 
+  // «Jun-26 – May-27»: del mes en que se cumple al mes antes del siguiente (el año en que se gozan esos días).
+  const monthYear = (iso: string) => `${monthShort(lang, Number(iso.slice(5, 7)))}-${iso.slice(2, 4)}`;
+  const periodRange = (due: string) => {
+    const end = new Date(Date.UTC(Number(due.slice(0, 4)) + 1, Number(due.slice(5, 7)) - 2, 1)).toISOString().slice(0, 10);
+    return `${monthYear(due)} – ${monthYear(end)}`;
+  };
+  const leaveLine = (id: string, n: number) => {
+    const l = data?.leaves.find((x) => x.id === id);
+    if (!l) return null;
+    const total = Math.round((Date.parse(l.toDate) - Date.parse(l.fromDate)) / 86_400_000) + 1;
+    const value = l.detail.reduce((sum, x) => sum + x.c, 0);
+    const how = l.inOpening ? tv("vac_how_before") : l.paidUpfront ? tv("vac_how_upfront") : tv("vac_how_each");
+    return (
+      <li key={`${id}-${n}`} className="flex items-center gap-2">
+        <Palmtree className="size-3.5 shrink-0 text-muted-foreground" />
+        <span className="min-w-0 flex-1">
+          <span className="text-foreground">
+            {formatDateCompact(lang, l.fromDate)} – {formatDateCompact(lang, l.toDate)} · {n === total ? days(n) : tv("vac_part", { n, total })}
+            {value > 0 && n === total && ` · ${formatCents(value)}`}
+          </span>
+          <span className="text-muted-foreground"> · {how}</span>
+        </span>
+        {l.locked ? (
+          <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label={tv("vac_locked")} />
+        ) : (
+          <ConfirmButton iconOnly label={tv("vac_delete")} confirmLabel={tv("vac_delete_confirm")} onConfirm={() => void remove(l.id)} />
+        )}
+      </li>
+    );
+  };
+
   return (
     <li className="flex flex-col gap-2 py-2 last:pb-0">
       <button type="button" className="flex w-full items-start justify-between gap-3 text-left" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
@@ -83,48 +114,39 @@ export function VacationsRow({ employee }: { employee: PayrollEmployee }) {
         </span>
         <span className="shrink-0 text-right">
           <span className="block font-medium tabular-nums text-foreground">{data ? tv("vac_to_take", { d: days(data.daysLeft) }) : "—"}</span>
-          {data?.accruing && <span className="block text-xs text-muted-foreground tabular-nums">{tv("vac_accruing_short", { amount: formatCents(data.accruing.cents) })}</span>}
+          {data?.accruing && (
+            <span className="block text-xs text-muted-foreground tabular-nums">
+              {tv("vac_accruing_short", { amount: formatCents(data.accruing.cents), n: data.accruing.days })}
+            </span>
+          )}
         </span>
       </button>
 
       {open && data && (
-        <div className="ml-5 flex flex-col gap-2 rounded-lg bg-muted/40 px-3 py-2.5 text-xs">
-          {data.periods.map((p) => (
-            <p key={p.due} className="text-foreground">
-              {tv("vac_period_line", { n: p.days, date: formatDateCompact(lang, p.due), amount: formatCents(p.cents) })}
-            </p>
+        <div className="ml-5 flex flex-col gap-3 rounded-lg bg-muted/40 px-3 py-2.5 text-xs">
+          {[...data.byPeriod].reverse().map((p) => (
+            <div key={p.due} className="flex flex-col gap-1.5">
+              <p className="font-medium text-foreground">
+                {tv("vac_period_head", { range: periodRange(p.due) })} · {days(p.daysLeft)} {tv("vac_left")}
+                {p.centsLeft > 0 && ` · ${formatCents(p.centsLeft)}`}
+              </p>
+              {p.uses.length === 0 ? (
+                <p className="text-muted-foreground">{tv("vac_none_taken")}</p>
+              ) : (
+                <ul className="flex flex-col gap-1">{p.uses.map((u) => leaveLine(u.leaveId, u.days))}</ul>
+              )}
+            </div>
           ))}
-          {data.extraDays > 0 && <p className="text-warning">{tv("vac_extra", { n: data.extraDays })}</p>}
-          {data.accruing && (
-            <p className="text-foreground">
-              {tv("vac_accruing_line", { date: formatDateCompact(lang, data.accruing.since), amount: formatCents(data.accruing.cents), n: data.accruing.days })}
-            </p>
+          {data.extra.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <p className="font-medium text-warning">{tv("vac_advance_head")}</p>
+              <ul className="flex flex-col gap-1">{data.extra.map((u) => leaveLine(u.leaveId, u.days))}</ul>
+            </div>
           )}
-          {data.leaves.length > 0 && (
-            <ul className="flex flex-col gap-1.5 border-t border-border pt-2">
-              {[...data.leaves].reverse().map((l) => {
-                const n = Math.round((Date.parse(l.toDate) - Date.parse(l.fromDate)) / 86_400_000) + 1;
-                const value = l.detail.reduce((sum, x) => sum + x.c, 0);
-                const how = l.inOpening ? tv("vac_how_before") : l.paidUpfront ? tv("vac_how_upfront") : tv("vac_how_each");
-                return (
-                  <li key={l.id} className="flex items-center gap-2">
-                    <Palmtree className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1">
-                      <span className="text-foreground">
-                        {formatDateCompact(lang, l.fromDate)} – {formatDateCompact(lang, l.toDate)} · {days(n)}
-                        {value > 0 && ` · ${formatCents(value)}`}
-                      </span>
-                      <span className="text-muted-foreground"> · {how}</span>
-                    </span>
-                    {l.locked ? (
-                      <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label={tv("vac_locked")} />
-                    ) : (
-                      <ConfirmButton iconOnly label={tv("vac_delete")} confirmLabel={tv("vac_delete_confirm")} onConfirm={() => void remove(l.id)} />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+          {data.accruing && data.nextDue && (
+            <p className="text-foreground">
+              {tv("vac_accruing_line", { range: periodRange(data.nextDue), amount: formatCents(data.accruing.cents), n: data.accruing.days })}
+            </p>
           )}
           <Button type="button" size="sm" variant="outline" className="h-8 self-start" onClick={() => setRegistering(true)}>
             <Plus className="size-3.5" />

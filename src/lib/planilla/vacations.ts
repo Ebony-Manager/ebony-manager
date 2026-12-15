@@ -111,6 +111,53 @@ export function vacationBalance(setup: VacationSetup, leaves: readonly VacationL
   return { periods: periods.filter((p) => p.days > 0), extraDays: used };
 }
 
+export interface PeriodDetail {
+  /** Cuándo se cumplió (los días se gozan desde aquí hasta el siguiente). */
+  due: string;
+  daysLeft: number;
+  centsLeft: number;
+  /** Las vacaciones que gastaron días de este período, y cuántos. */
+  uses: { leaveId: string; days: number }[];
+}
+
+/**
+ * Cada período cumplido con las vacaciones que gastaron sus días (la más vieja primero, como `vacationBalance`): lo de
+ * antes de la app va al saldo inicial; una vacación que cruza dos períodos sale en los dos con su parte. `extra` son
+ * los días gozados por adelantado (de ningún período cumplido todavía).
+ */
+export function periodsDetail(setup: VacationSetup, leaves: readonly (VacationLeaveLike & { id: string })[], today: string): { periods: PeriodDetail[]; extra: { leaveId: string; days: number }[] } {
+  const { periods: left } = vacationBalance(setup, leaves, today);
+  const all: PeriodDetail[] = [];
+  if (setup.openingFrom && setup.openingDays) all.push({ due: setup.openingFrom, daysLeft: 0, centsLeft: 0, uses: [] });
+  if (setup.startDate) for (const due of completionDates(setup.startDate, setup.openingFrom, today)) all.push({ due, daysLeft: 0, centsLeft: 0, uses: [] });
+  for (const p of all) {
+    const l = left.find((x) => x.due === p.due);
+    p.daysLeft = l?.days ?? 0;
+    p.centsLeft = l?.cents ?? 0;
+  }
+  const opening = setup.openingFrom ? all.find((p) => p.due === setup.openingFrom) : undefined;
+  const pool = all.map((p) => ({ p, days: p === opening ? setup.openingDays ?? 0 : PERIOD_DAYS }));
+  const extra: { leaveId: string; days: number }[] = [];
+  for (const l of [...leaves].sort((x, y) => x.fromDate.localeCompare(y.fromDate))) {
+    if (l.inOpening) {
+      const n = daysBetween(l.fromDate, l.toDate).length;
+      (opening ? opening.uses : extra).push({ leaveId: l.id, days: n });
+      continue;
+    }
+    let need = l.detail.length;
+    for (const slot of pool) {
+      if (need === 0) break;
+      const take = Math.min(slot.days, need);
+      if (take === 0) continue;
+      slot.days -= take;
+      need -= take;
+      slot.p.uses.push({ leaveId: l.id, days: take });
+    }
+    if (need > 0) extra.push({ leaveId: l.id, days: need });
+  }
+  return { periods: all, extra };
+}
+
 /** Lo que vale cada día de una vacación nueva, gastando los períodos que quedan (el más viejo primero). */
 export function allocateLeave(available: readonly VacationPeriod[], from: string, to: string, todayDayCents: number): VacationDay[] {
   const pool = available.map((p) => ({ ...p }));
