@@ -34,6 +34,7 @@ export function ShareSamplesButton({ order, veneers, tt, lang }: { order: WorkOr
         brand: "Ebony Custom Woodwork",
         heading: tt("share_heading"),
         project,
+        // ui-allow: imagen — la fecha va escrita dentro de la imagen que se manda, no en pantalla.
         due: order.dueDate ? tt("share_due", { date: formatDateCompact(lang, order.dueDate) }) : null,
         samples: order.samples.map((s) => ({
           name: s.name,
