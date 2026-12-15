@@ -164,9 +164,9 @@ export function WorkOrderDetail({
           <DialogHeader className="gap-1">
             {/* Igual que la tarjeta: el proyecto es el título; en CNC, debajo, qué hay que hacer (las muestras van en su lista).
                 El tipo va en la línea del título, a la derecha antes de la X; el recorrido, centrado debajo (Carlos, 15 dic). */}
-            <div className="flex items-start justify-between gap-2 pr-7">
+            <div className="-mt-1 flex items-center justify-between gap-2 pr-7 sm:-mt-2">
               <DialogTitle>{order.projectName ?? tt("internal")}</DialogTitle>
-              <span className="shrink-0 pt-0.5">
+              <span className="shrink-0">
                 <WorkKindChip kind={order.kind} tt={tt} />
               </span>
             </div>
@@ -356,7 +356,8 @@ function Info({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="break-words text-foreground">{value}</dd>
+      {/* Alto de la foto de la persona: las fechas quedan a la altura de los nombres de al lado. */}
+      <dd className="flex min-h-7 items-center break-words text-foreground">{value}</dd>
     </div>
   );
 }
