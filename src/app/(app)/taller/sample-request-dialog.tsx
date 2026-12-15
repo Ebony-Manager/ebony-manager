@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { ImagePlus, Palette, Plus, Settings2, Trash2, X } from "lucide-react";
+import { ImagePlus, Palette, Plus, Settings2, Trash2, TriangleAlert, X } from "lucide-react";
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -17,11 +17,13 @@ import { ICON } from "@/lib/ui/concepts";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { nextSampleSaturday } from "@/lib/taller/sample-date";
 import { SearchPicker } from "@/app/(app)/contratistas/search-picker";
-import { isGenericColorName } from "@/lib/colores/codes";
+import { isGenericColorName, paletteCodeIn } from "@/lib/colores/codes";
 import { loadPalette, matchPalette, searchPalette, type PaletteColor } from "@/lib/colores/palette";
 import { ColorSwatch } from "@/components/shared/color-swatch";
 import { PAINT_SAMPLE_KINDS, isMatchSample, type PaintSampleKind, type TallerPainter, type TallerProject, type VeneerType, type WorkOrder } from "@/types/taller";
-import { saveSampleRequestAction } from "./actions";
+import { priorColorUsesAction, saveSampleRequestAction } from "./actions";
+import type { PriorColorUse } from "@/services/taller";
+import { formatDateCompact } from "@/lib/planilla/format";
 import { uploadWorkOrderFiles, useTt } from "./shared";
 import { PaintersView } from "./painters-view";
 
@@ -268,6 +270,7 @@ export function SampleRequestDialog({
                       </Button>
                     )}
                   </div>
+                  {!l.id && <PriorUseWarning name={l.name} excludeWorkOrderId={order?.id ?? null} />}
                   {!l.id && <PhotoPicker files={l.photos} onChange={(photos) => setLine(l.key, { photos })} required={isMatchSample(l.kind)} label={tt("ref_photos")} addLabel={tt("add_photos")} removeLabel={tt("remove_file")} />}
                 </div>
               ))}
@@ -446,6 +449,55 @@ function PaletteNameInput({
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/**
+ * Aviso al escribir el color: si ese código ya se hizo como muestra o se usó en una obra, que lo busquen antes de
+ * mandar a hacer pintura otra vez. No frena el guardar: solo avisa.
+ */
+function PriorUseWarning({ name, excludeWorkOrderId }: { name: string; excludeWorkOrderId: string | null }) {
+  const { lang, tt } = useTt();
+  const code = paletteCodeIn(name);
+  const [found, setFound] = React.useState<{ code: string; uses: PriorColorUse[] } | null>(null);
+  React.useEffect(() => {
+    if (!code) return;
+    let live = true;
+    const id = window.setTimeout(() => {
+      void priorColorUsesAction(code, excludeWorkOrderId).then((uses) => live && setFound({ code, uses }));
+    }, 400);
+    return () => {
+      live = false;
+      window.clearTimeout(id);
+    };
+  }, [code, excludeWorkOrderId]);
+  if (!code || found?.code !== code || found.uses.length === 0) return null;
+  const samples = found.uses.filter((u) => u.source === "muestra");
+  const projects = found.uses.filter((u) => u.source === "proyecto");
+  const when = (d: string | null) => (d ? ` · ${formatDateCompact(lang, d)}` : "");
+  return (
+    <div className="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2.5 text-sm text-foreground">
+      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">{tt("prior_title", { code })}</p>
+        <ul className="mt-1 flex flex-col gap-0.5 text-xs text-muted-foreground">
+          {samples.map((u, i) => (
+            <li key={`m${i}`}>
+              {tt(u.status === "listo" ? "prior_sample_done" : "prior_sample_pending", { project: u.projectName ?? tt("share_no_project") })}
+              {when(u.usedOn)}
+            </li>
+          ))}
+          {projects.map((u, i) => (
+            <li key={`p${i}`}>
+              {tt("prior_used", { project: u.projectName ?? "—" })}
+              {u.piece ? ` (${u.piece})` : ""}
+              {when(u.usedOn)}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-1.5 text-xs">{tt("prior_hint")}</p>
+      </div>
     </div>
   );
 }

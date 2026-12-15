@@ -465,6 +465,24 @@ export async function getWorkOrder(id: string): Promise<WorkOrder | null> {
 
 export type { PaintSample };
 
+export interface PriorColorUse {
+  /** «muestra»: ya se pidió/hizo una muestra; «proyecto»: el color se usó en una obra. */
+  source: "muestra" | "proyecto";
+  projectName: string | null;
+  piece: string | null;
+  usedOn: string | null;
+  /** Solo muestras: por_hacer | listo. */
+  status: string | null;
+}
+
+/** ¿Ese color de paleta (SW 6050, BM HC-77…) ya se hizo o se usó antes? Para buscar la muestra en vez de pintar otra. */
+export async function getPriorColorUses(paletteCode: string, excludeWorkOrderId: string | null): Promise<PriorColorUse[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("prior_color_uses", { p_palette: paletteCode, p_exclude_work_order: excludeWorkOrderId });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r) => ({ source: r.source === "muestra" ? "muestra" : "proyecto", projectName: r.project_name, piece: r.piece, usedOn: r.used_on, status: r.status }));
+}
+
 /** El catálogo oficial de colores (la lista del proveedor). */
 export async function getPaintColors(): Promise<PaintColor[]> {
   const supabase = await createClient();

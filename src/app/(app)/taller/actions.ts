@@ -220,6 +220,12 @@ async function emailPainter(id: string): Promise<string | null> {
  * Crea o edita una solicitud de muestras. Devuelve el id del trabajo, los ids de las muestras nuevas (para subirles
  * sus fotos de referencia) y, si el correo al pintor no salió, el motivo (la solicitud queda guardada igual).
  */
+/** Aviso al pedir una muestra: ese color ya se hizo o se usó antes (la consulta en la base decide quién lo ve). */
+export async function priorColorUsesAction(paletteCode: string, excludeWorkOrderId: string | null) {
+  if (!/^[A-Za-z]{2,3}\s*[A-Za-z0-9-]{2,10}$/.test(paletteCode.trim())) return [];
+  return taller.getPriorColorUses(paletteCode, excludeWorkOrderId).catch(() => []);
+}
+
 export async function saveSampleRequestAction(
   id: string | null,
   input: taller.SampleRequestInput,

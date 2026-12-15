@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { colorLabel, familyOfCode, isGenericColorName, normalizeSupplierCode } from "./codes";
+import { colorLabel, familyOfCode, isGenericColorName, normalizeSupplierCode, paletteCodeIn } from "./codes";
 
 describe("normalizeSupplierCode", () => {
   it("pone en forma lo que se escribe a mano", () => {
@@ -36,5 +36,15 @@ describe("isGenericColorName", () => {
     for (const n of ["Gris puerta cliente Royal", "Beige mueble existente", "Agreeable Gray", "Nogal claro"]) {
       expect(isGenericColorName(n)).toBe(false);
     }
+  });
+});
+
+describe("paletteCodeIn", () => {
+  it("saca el código de paleta del nombre", () => {
+    expect(paletteCodeIn("Abalone Shell (SW 6050)")).toBe("SW 6050");
+    expect(paletteCodeIn("Alexandria Beige (bm hc-77)")).toBe("BM HC-77");
+    expect(paletteCodeIn("Stone Harbour BM 2111-50")).toBe("BM 2111-50");
+    expect(paletteCodeIn("RAL 9001")).toBe("RAL 9001");
+    expect(paletteCodeIn("Croatia Green")).toBeNull();
   });
 });

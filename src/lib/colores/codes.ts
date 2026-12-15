@@ -59,3 +59,9 @@ export function isGenericColorName(raw: string): boolean {
 export function colorLabel(c: { name: string; code: string | null }): string {
   return [c.name.trim(), c.code?.trim()].filter(Boolean).join(" · ");
 }
+
+/** El código de paleta que trae el nombre («Abalone Shell (SW 6050)» → «SW 6050»), o null. */
+export function paletteCodeIn(name: string): string | null {
+  const m = /\b(SW|BM|RAL)\s*((?:[A-Z]{1,2}-)?\s*\d{2,4}(?:-\d{2})?)(?![0-9])/i.exec(name);
+  return m ? `${m[1].toUpperCase()} ${m[2].replace(/\s/g, "").toUpperCase()}` : null;
+}
