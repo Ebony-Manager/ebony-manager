@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { allocateLeave, completionDates, inQuincena, nextCompletion, vacationBalance } from "./vacations";
+import { allocateLeave, completionDates, inQuincena, nextCompletion, vacationBalance, vacationByQuincena } from "./vacations";
 
 describe("períodos de vacaciones", () => {
   it("se cumplen cada año en la misma fecha: ingreso + 11 meses", () => {
@@ -34,5 +34,16 @@ describe("períodos de vacaciones", () => {
       { d: "2026-12-24", c: 833 },
       { d: "2026-12-25", c: 833 },
     ]);
+  });
+
+  it("pagada por adelantado: todo el valor en la quincena en que sale; cada quincena igual descuenta sus días", () => {
+    const detail = allocateLeave([{ due: "2026-06-15", days: 15, dayCents: 2_533 }], "2026-12-24", "2027-01-08", 2_533);
+    expect(detail).toHaveLength(16);
+    const total = detail.reduce((s, x) => s + x.c, 0);
+    const upfront = vacationByQuincena([{ fromDate: "2026-12-24", toDate: "2027-01-08", inOpening: false, detail, paidUpfront: true }]);
+    expect(upfront.get("2026-12-2")).toEqual({ days: 8, cents: total });
+    expect(upfront.get("2027-1-1")).toEqual({ days: 8, cents: 0 });
+    const split = vacationByQuincena([{ fromDate: "2026-12-24", toDate: "2027-01-08", inOpening: false, detail, paidUpfront: false }]);
+    expect(split.get("2026-12-2")).toEqual({ days: 8, cents: 8 * 2_533 });
   });
 });

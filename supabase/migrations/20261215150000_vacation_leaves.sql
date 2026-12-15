@@ -32,3 +32,7 @@ create policy vacation_leaves_planilla_all on public.vacation_leaves for all to 
 drop policy if exists vacation_leaves_asistencia_read on public.vacation_leaves;
 create policy vacation_leaves_asistencia_read on public.vacation_leaves for select to authenticated
   using (private.has_module('asistencia'));
+
+-- Pagar toda la vacación en la quincena en que empieza (antes de salir). Cada quincena igual descuenta sus propios
+-- días del sueldo; solo cambia en cuál se paga el valor de la vacación.
+alter table public.vacation_leaves add column if not exists paid_upfront boolean not null default true;

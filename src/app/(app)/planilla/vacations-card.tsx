@@ -6,7 +6,7 @@ import { Palmtree, Plus } from "lucide-react";
 
 import type { PayrollEmployee } from "@/types/planilla";
 import type { VacationSummary } from "@/services/vacations";
-import type { VacationDay } from "@/lib/planilla/vacations";
+import { vacationByQuincena, type VacationDay } from "@/lib/planilla/vacations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmButton } from "@/components/shared/confirm-button";
@@ -19,18 +19,16 @@ import { t, strings } from "@/lib/i18n";
 import { createLeaveAction, deleteLeaveAction, getVacationSummaryAction, previewLeaveAction } from "./actions";
 import { FormDialog, Field } from "./form-dialog";
 
-/** Las quincenas que toca una vacación, con sus días y lo que se paga en cada una. */
-function byQuincena(detail: VacationDay[]): { key: string; label: string; days: number; cents: number }[] {
-  const m = new Map<string, { key: string; label: string; days: number; cents: number }>();
-  for (const x of detail) {
-    const half = Number(x.d.slice(8)) <= 15 ? 1 : 2;
-    const key = `${x.d.slice(0, 7)}-${half}`;
-    const cur = m.get(key) ?? { key, label: `${half === 1 ? "1–15" : "16–fin"} ${x.d.slice(5, 7)}/${x.d.slice(0, 4)}`, days: 0, cents: 0 };
-    cur.days += 1;
-    cur.cents += x.c;
-    m.set(key, cur);
-  }
-  return [...m.values()];
+/** «1–15 01/2027» para la quincena «2027-1-1». */
+const qLabel = (key: string) => {
+  const [y, m, h] = key.split("-");
+  return `${h === "1" ? "1–15" : "16–fin"} ${m.padStart(2, "0")}/${y}`;
+};
+
+/** Cómo queda en la planilla: en qué quincena se paga y cuántos días se restan del sueldo en cada una. */
+function planLines(detail: VacationDay[], paidUpfront: boolean, tv: (k: keyof typeof strings.planilla, vars?: Record<string, string | number>) => string): string[] {
+  const byQ = vacationByQuincena([{ fromDate: "", toDate: "", inOpening: false, detail, paidUpfront }]);
+  return [...byQ].map(([k, v]) => tv(v.cents > 0 ? "vac_q_paid" : "vac_q_days", { q: qLabel(k), n: v.days, amount: formatCents(v.cents) }));
 }
 
 /**
@@ -107,9 +105,7 @@ export function VacationsCard({ employee }: { employee: PayrollEmployee }) {
                       <p className="text-xs text-muted-foreground">
                         {l.inOpening
                           ? tv("vac_hist")
-                          : byQuincena(l.detail)
-                              .map((q) => tv("vac_in_q", { q: q.label, n: q.days, amount: formatCents(q.cents) }))
-                              .join(" · ")}
+                          : planLines(l.detail, l.paidUpfront, tv).join(" · ")}
                         {l.notes ? ` · ${l.notes}` : ""}
                       </p>
                     </div>
@@ -145,6 +141,7 @@ function LeaveDialog({ employee, onOpenChange, onSaved }: { employee: PayrollEmp
   const [from, setFrom] = React.useState("");
   const [to, setTo] = React.useState("");
   const [inOpening, setInOpening] = React.useState(false);
+  const [paidUpfront, setPaidUpfront] = React.useState(true);
   const [notes, setNotes] = React.useState("");
   const [preview, setPreview] = React.useState<VacationDay[]>([]);
   const [saving, setSaving] = React.useState(false);
@@ -163,7 +160,7 @@ function LeaveDialog({ employee, onOpenChange, onSaved }: { employee: PayrollEmp
   async function submit() {
     if (!validate([["from", !from, tv("vac_need_dates")], ["to", !to || to < from, tv("vac_need_order")]])) return;
     setSaving(true);
-    const r = await createLeaveAction({ employeeId: employee.id, fromDate: from, toDate: to, inOpening, notes });
+    const r = await createLeaveAction({ employeeId: employee.id, fromDate: from, toDate: to, inOpening, paidUpfront, notes });
     setSaving(false);
     if (!r.ok) return void toast.error(r.error, { duration: 8000 });
     toast.success(tv("vac_saved"));
@@ -203,6 +200,15 @@ function LeaveDialog({ employee, onOpenChange, onSaved }: { employee: PayrollEmp
           />
         </Field>
       </div>
+      {!inOpening && (
+        <label className="flex items-start gap-2 text-sm text-foreground">
+          <input type="checkbox" className="mt-1" checked={paidUpfront} onChange={(e) => setPaidUpfront(e.target.checked)} />
+          <span>
+            {tv("vac_upfront")}
+            <span className="block text-xs text-muted-foreground">{tv("vac_upfront_hint")}</span>
+          </span>
+        </label>
+      )}
       <label className="flex items-start gap-2 text-sm text-foreground">
         <input type="checkbox" className="mt-1" checked={inOpening} onChange={(e) => setInOpening(e.target.checked)} />
         <span>
@@ -219,8 +225,8 @@ function LeaveDialog({ employee, onOpenChange, onSaved }: { employee: PayrollEmp
             {tv(shown.length === 1 ? "vac_days_one" : "vac_days", { n: shown.length })} · {formatCents(shown.reduce((s, x) => s + x.c, 0))}
           </p>
           <ul className="mt-1 flex flex-col gap-0.5 text-xs text-muted-foreground">
-            {byQuincena(shown).map((q) => (
-              <li key={q.key}>{tv("vac_in_q", { q: q.label, n: q.days, amount: formatCents(q.cents) })}</li>
+            {planLines(shown, paidUpfront, tv).map((line) => (
+              <li key={line}>{line}</li>
             ))}
           </ul>
           <p className="mt-1 text-xs text-muted-foreground">{tv("vac_preview_hint")}</p>

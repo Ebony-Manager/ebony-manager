@@ -347,7 +347,7 @@ export async function previewLeaveAction(employeeId: string, fromDate: string, t
   return vacations.previewLeave(employeeId, fromDate, toDate);
 }
 
-export async function createLeaveAction(input: { employeeId: string; fromDate: string; toDate: string; inOpening: boolean; notes: string | null }): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function createLeaveAction(input: { employeeId: string; fromDate: string; toDate: string; inOpening: boolean; paidUpfront: boolean; notes: string | null }): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireModule("planilla");
   try {
     await vacations.createLeave({ ...input, notes: input.notes?.trim() || null });

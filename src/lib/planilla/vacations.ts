@@ -30,6 +30,8 @@ export interface VacationLeaveLike {
   /** Ya descontada del saldo inicial: solo historial, no gasta días ni toca la planilla. */
   inOpening: boolean;
   detail: VacationDay[];
+  /** Se paga todo en la quincena en que empieza (antes de salir); si no, cada quincena paga sus días. */
+  paidUpfront?: boolean;
 }
 
 const addMonths = (iso: string, months: number): string => {
@@ -105,6 +107,27 @@ export function allocateLeave(available: readonly VacationPeriod[], from: string
     p.days -= 1;
     return { d, c: p.dayCents };
   });
+}
+
+/** La quincena de una fecha: «2026-12-2». */
+export const quincenaKey = (d: string) => `${Number(d.slice(0, 4))}-${Number(d.slice(5, 7))}-${Number(d.slice(8)) <= 15 ? 1 : 2}`;
+
+/**
+ * Por quincena: cuántos días de vacación tiene (se restan del sueldo de esa quincena) y cuánto se paga de vacación en
+ * ella (todo en la primera si se paga por adelantado). Lo de antes de la app no cuenta.
+ */
+export function vacationByQuincena(leaves: readonly VacationLeaveLike[]): Map<string, { days: number; cents: number }> {
+  const out = new Map<string, { days: number; cents: number }>();
+  const at = (k: string) => out.get(k) ?? out.set(k, { days: 0, cents: 0 }).get(k)!;
+  for (const l of leaves) {
+    if (l.inOpening || l.detail.length === 0) continue;
+    const first = quincenaKey(l.detail[0].d);
+    for (const x of l.detail) {
+      at(quincenaKey(x.d)).days += 1;
+      at(l.paidUpfront ? first : quincenaKey(x.d)).cents += x.c;
+    }
+  }
+  return out;
 }
 
 /** Los días de vacación (y su valor) que caen en una quincena. */

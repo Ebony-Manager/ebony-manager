@@ -2,9 +2,8 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
-import { periodDateRange } from "@/lib/attendance/proposal";
 import { quincenaBaseCentsAt } from "@/lib/planilla/salary-history";
-import { allocateLeave, inQuincena, nextCompletion, vacationBalance, type VacationDay, type VacationPeriod } from "@/lib/planilla/vacations";
+import { allocateLeave, nextCompletion, quincenaKey, vacationBalance, vacationByQuincena, type VacationDay, type VacationPeriod } from "@/lib/planilla/vacations";
 import { getSalaryChanges, toSalaryChanges } from "@/services/payroll-salary";
 import { getPayrollEmployee } from "@/services/payroll-employees";
 import { upsertEntry } from "@/services/payroll";
@@ -22,6 +21,7 @@ export interface VacationLeave {
   toDate: string;
   inOpening: boolean;
   detail: VacationDay[];
+  paidUpfront: boolean;
   notes: string | null;
 }
 
@@ -37,7 +37,7 @@ export interface VacationSummary {
   leaves: VacationLeave[];
 }
 
-type Row = { id: string; employee_id: string; from_date: string; to_date: string; in_opening: boolean; detail: unknown; notes: string | null };
+type Row = { id: string; employee_id: string; from_date: string; to_date: string; in_opening: boolean; detail: unknown; paid_upfront?: boolean; notes: string | null };
 const mapLeave = (r: Row): VacationLeave => ({
   id: r.id,
   employeeId: r.employee_id,
@@ -45,6 +45,7 @@ const mapLeave = (r: Row): VacationLeave => ({
   toDate: r.to_date,
   inOpening: r.in_opening,
   detail: Array.isArray(r.detail) ? (r.detail as VacationDay[]) : [],
+  paidUpfront: r.paid_upfront ?? true,
   notes: r.notes,
 });
 
@@ -100,7 +101,7 @@ export async function getVacationSummary(employeeId: string): Promise<VacationSu
 
 /** Las quincenas (año, mes, mitad) que tocan unas fechas. */
 function quincenasOf(dates: string[]): { year: number; month: number; half: 1 | 2 }[] {
-  const keys = new Set(dates.map((d) => `${d.slice(0, 7)}-${Number(d.slice(8)) <= 15 ? 1 : 2}`));
+  const keys = new Set(dates.map(quincenaKey));
   return [...keys].map((k) => {
     const [y, m, h] = k.split("-").map(Number);
     return { year: y, month: m, half: h as 1 | 2 };
@@ -115,11 +116,12 @@ async function syncQuincenas(employeeId: string, quincenas: { year: number; mont
   const supabase = await createClient();
   const [leaves, salaryRows] = await Promise.all([getLeaves(employeeId), getSalaryChanges(employeeId)]);
   const changes = toSalaryChanges(salaryRows);
-  const detail = leaves.filter((l) => !l.inOpening).flatMap((l) => l.detail);
-  const plan = quincenas.map((q) => {
-    const { from, to } = periodDateRange(q.year, q.month, q.half);
-    return { ...q, ...inQuincena(detail, from, to), base: quincenaBaseCentsAt(changes, q.year, q.month, q.half) };
-  });
+  const byQ = vacationByQuincena(leaves);
+  const plan = quincenas.map((q) => ({
+    ...q,
+    ...(byQ.get(`${q.year}-${q.month}-${q.half}`) ?? { days: 0, cents: 0 }),
+    base: quincenaBaseCentsAt(changes, q.year, q.month, q.half),
+  }));
   // Primero revisar todas: si una ya se pagó y cambiaría, no se escribe nada.
   const { data: rows, error: readErr } = await supabase
     .from("payroll_entries")
@@ -152,14 +154,14 @@ export async function previewLeave(employeeId: string, fromDate: string, toDate:
  * Registra una vacación. `inOpening`: ya está dentro del saldo inicial (de antes de la app): solo historial. Si no,
  * gasta días y la escribe en las quincenas que toca.
  */
-export async function createLeave(input: { employeeId: string; fromDate: string; toDate: string; inOpening: boolean; notes: string | null }): Promise<void> {
+export async function createLeave(input: { employeeId: string; fromDate: string; toDate: string; inOpening: boolean; paidUpfront: boolean; notes: string | null }): Promise<void> {
   if (input.toDate < input.fromDate) throw new Error("La fecha final es antes de la inicial.");
   const detail = input.inOpening ? [] : await previewLeave(input.employeeId, input.fromDate, input.toDate);
   if (detail.length > 60) throw new Error("Son demasiados días para una sola vacación.");
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("vacation_leaves")
-    .insert({ employee_id: input.employeeId, from_date: input.fromDate, to_date: input.toDate, in_opening: input.inOpening, detail: detail as never, notes: input.notes })
+    .insert({ employee_id: input.employeeId, from_date: input.fromDate, to_date: input.toDate, in_opening: input.inOpening, paid_upfront: input.paidUpfront, detail: detail as never, notes: input.notes })
     .select("id")
     .single();
   if (error) throw new Error(error.message);
