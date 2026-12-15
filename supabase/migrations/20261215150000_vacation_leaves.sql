@@ -36,3 +36,7 @@ create policy vacation_leaves_asistencia_read on public.vacation_leaves for sele
 -- Pagar toda la vacación en la quincena en que empieza (antes de salir). Cada quincena igual descuenta sus propios
 -- días del sueldo; solo cambia en cuál se paga el valor de la vacación.
 alter table public.vacation_leaves add column if not exists paid_upfront boolean not null default true;
+
+-- Cuántos días de vacación se PAGAN en esta quincena (con pago por adelantado, todos en la primera); `vacation_days`
+-- son los que caen en ella (salen del sueldo).
+alter table public.payroll_entries add column if not exists vacation_paid_days integer not null default 0 check (vacation_paid_days >= 0);

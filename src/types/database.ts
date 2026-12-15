@@ -1402,6 +1402,7 @@ export type Database = {
           dias_descontados_cents: number
           vacation_days: number
           vacation_days_cents: number
+          vacation_paid_days: number
           dias_libres_cents: number
           employee_id: string
           extra_days: number
@@ -1433,6 +1434,7 @@ export type Database = {
           dias_descontados_cents?: number
           vacation_days?: number
           vacation_days_cents?: number
+          vacation_paid_days?: number
           dias_libres_cents?: number
           employee_id: string
           extra_days?: number
@@ -1464,6 +1466,7 @@ export type Database = {
           dias_descontados_cents?: number
           vacation_days?: number
           vacation_days_cents?: number
+          vacation_paid_days?: number
           dias_libres_cents?: number
           employee_id?: string
           extra_days?: number

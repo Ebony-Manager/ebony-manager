@@ -119,7 +119,7 @@ async function syncQuincenas(employeeId: string, quincenas: { year: number; mont
   const byQ = vacationByQuincena(leaves);
   const plan = quincenas.map((q) => ({
     ...q,
-    ...(byQ.get(`${q.year}-${q.month}-${q.half}`) ?? { days: 0, cents: 0 }),
+    ...(byQ.get(`${q.year}-${q.month}-${q.half}`) ?? { days: 0, cents: 0, paidDays: 0 }),
     base: quincenaBaseCentsAt(changes, q.year, q.month, q.half),
   }));
   // Primero revisar todas: si una ya se pagó y cambiaría, no se escribe nada.
@@ -137,7 +137,7 @@ async function syncQuincenas(employeeId: string, quincenas: { year: number; mont
     const entry = await upsertEntry({ employeeId, periodYear: q.year, periodMonth: q.month, periodHalf: q.half, vacationPaidCents: q.cents });
     const { error } = await supabase
       .from("payroll_entries")
-      .update({ vacation_days: Math.min(q.days, 16), vacation_days_cents: Math.min(q.base, Math.round((q.base * q.days) / 15)) })
+      .update({ vacation_days: Math.min(q.days, 16), vacation_paid_days: q.paidDays, vacation_days_cents: Math.min(q.base, Math.round((q.base * q.days) / 15)) })
       .eq("id", entry.id);
     if (error) throw new Error(error.message);
   }

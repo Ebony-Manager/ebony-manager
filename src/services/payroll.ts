@@ -157,6 +157,7 @@ function mapEntry(r: EntryRow): PayrollEntry {
     diasDescontadosCents: r.dias_descontados_cents,
     vacationDays: r.vacation_days ?? 0,
     vacationDaysCents: r.vacation_days_cents ?? 0,
+    vacationPaidDays: r.vacation_paid_days ?? 0,
     otherDeductionCents: r.other_deduction_cents,
     decimoPaidCents: r.decimo_paid_cents,
     vacationPaidCents: r.vacation_paid_cents,

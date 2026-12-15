@@ -42,10 +42,10 @@ describe("períodos de vacaciones", () => {
     expect(detail).toHaveLength(16);
     const total = detail.reduce((s, x) => s + x.c, 0);
     const upfront = vacationByQuincena([{ fromDate: "2026-12-24", toDate: "2027-01-08", inOpening: false, detail, paidUpfront: true }]);
-    expect(upfront.get("2026-12-2")).toEqual({ days: 8, cents: total });
-    expect(upfront.get("2027-1-1")).toEqual({ days: 8, cents: 0 });
+    expect(upfront.get("2026-12-2")).toEqual({ days: 8, cents: total, paidDays: 16 });
+    expect(upfront.get("2027-1-1")).toEqual({ days: 8, cents: 0, paidDays: 0 });
     const split = vacationByQuincena([{ fromDate: "2026-12-24", toDate: "2027-01-08", inOpening: false, detail, paidUpfront: false }]);
-    expect(split.get("2026-12-2")).toEqual({ days: 8, cents: 8 * 2_533 });
+    expect(split.get("2026-12-2")).toEqual({ days: 8, cents: 8 * 2_533, paidDays: 8 });
   });
 
   it("Carmen: 15 días de un saldo de $380 suman exacto $380 (el último día se lleva el redondeo)", () => {

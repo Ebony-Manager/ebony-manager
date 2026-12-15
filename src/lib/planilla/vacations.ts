@@ -121,15 +121,17 @@ export const quincenaKey = (d: string) => `${Number(d.slice(0, 4))}-${Number(d.s
  * Por quincena: cuántos días de vacación tiene (se restan del sueldo de esa quincena) y cuánto se paga de vacación en
  * ella (todo en la primera si se paga por adelantado). Lo de antes de la app no cuenta.
  */
-export function vacationByQuincena(leaves: readonly VacationLeaveLike[]): Map<string, { days: number; cents: number }> {
-  const out = new Map<string, { days: number; cents: number }>();
-  const at = (k: string) => out.get(k) ?? out.set(k, { days: 0, cents: 0 }).get(k)!;
+export function vacationByQuincena(leaves: readonly VacationLeaveLike[]): Map<string, { days: number; cents: number; paidDays: number }> {
+  const out = new Map<string, { days: number; cents: number; paidDays: number }>();
+  const at = (k: string) => out.get(k) ?? out.set(k, { days: 0, cents: 0, paidDays: 0 }).get(k)!;
   for (const l of leaves) {
     if (l.inOpening || l.detail.length === 0) continue;
     const first = quincenaKey(l.detail[0].d);
     for (const x of l.detail) {
       at(quincenaKey(x.d)).days += 1;
-      at(l.paidUpfront ? first : quincenaKey(x.d)).cents += x.c;
+      const pay = at(l.paidUpfront ? first : quincenaKey(x.d));
+      pay.cents += x.c;
+      pay.paidDays += 1;
     }
   }
   return out;

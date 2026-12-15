@@ -147,6 +147,8 @@ export interface PayrollEntry {
   /** Días de vacación en esta quincena: se restan del sueldo (`vacationDaysCents`) y se pagan en `vacationPaidCents`. */
   vacationDays?: number;
   vacationDaysCents?: number;
+  /** Días de vacación que se pagan en esta quincena (todos en la primera si se pagó por adelantado). */
+  vacationPaidDays?: number;
   otherDeductionCents: number;
   /** Montos de Décimo/Vacación/Prima REALMENTE pagados esta quincena —
    *  distinto del acumulado bruto que calculan las fórmulas. Un

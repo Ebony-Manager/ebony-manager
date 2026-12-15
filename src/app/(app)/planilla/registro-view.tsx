@@ -258,7 +258,18 @@ export function RegistroView({
 
   /** Montos del recibo de una fila (con signo) y el detalle de cada uno, para el mouse. */
   // Con pago en esta quincena: los días se pagan aquí; sin pago: ya se pagaron por adelantado en una anterior.
-  const vacHint = (e: PayrollEntry) => tt(e.vacationPaidCents > 0 ? "base_vac_hint" : "base_vac_prepaid_hint").replace("{n}", String(e.vacationDays ?? 0));
+  const vacHint = (e: PayrollEntry) =>
+    tt(e.vacationPaidCents > 0 ? "base_vac_hint" : "base_vac_prepaid_hint")
+      .replace("{n}", String(e.vacationDays ?? 0))
+      .replace("{p}", String(e.vacationPaidDays || e.vacationDays || 0));
+  // «15 d vacación pagada · 7 d fuera» / «8 d fuera (vacación ya pagada)» / «7 d vacación» (paga los mismos que caen).
+  const vacChip = (e: PayrollEntry) => {
+    const off = e.vacationDays ?? 0;
+    const paid = e.vacationPaidDays ?? 0;
+    if (e.vacationPaidCents <= 0) return tt("vac_chip_prepaid").replace("{n}", String(off));
+    if (paid > 0 && paid !== off) return tt("vac_chip_upfront").replace("{p}", String(paid)).replace("{n}", String(off));
+    return tt("vac_chip").replace("{n}", String(off));
+  };
 
   function amountsOf(r: Row): Record<AmountKey, { cents: number; detail: string }> {
     const e = r.total.entry;
@@ -486,7 +497,7 @@ export function RegistroView({
                       <span className="text-[13px]">{employee.name}</span>
                       {(e?.vacationDays ?? 0) > 0 && (
                         <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground" title={vacHint(e!)}>
-                          {tt(e!.vacationPaidCents > 0 ? "vac_chip" : "vac_chip_prepaid").replace("{n}", String(e!.vacationDays))}
+                          {vacChip(e!)}
                         </span>
                       )}
                     </div>
