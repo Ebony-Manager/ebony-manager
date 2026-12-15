@@ -35,7 +35,8 @@ function planLines(detail: VacationDay[], paidUpfront: boolean, tv: (k: keyof ty
  * al abrirla, de qué período son, el período en curso, el historial (fijo: la papelera solo mientras su quincena no
  * esté pagada) y «Registrar vacaciones», la única acción que se hace desde aquí.
  */
-export function VacationsRow({ employee }: { employee: PayrollEmployee }) {
+/** `totalCents`: lo que suma Vacaciones en el total del bloque (por pagar + lo que va acumulando), para que cuadre. */
+export function VacationsRow({ employee, totalCents }: { employee: PayrollEmployee; totalCents: number | null }) {
   const { lang } = useLang();
   const tv = (k: keyof typeof strings.planilla, vars?: Record<string, string | number>) => {
     let s = t(lang, strings.planilla[k]);
@@ -67,7 +68,13 @@ export function VacationsRow({ employee }: { employee: PayrollEmployee }) {
   const notes = data
     ? [
         data.nextDue ? tv("vac_next", { date: formatDateCompact(lang, data.nextDue) }) : null,
-        upcoming ? tv("vac_upcoming", { from: formatDateCompact(lang, upcoming.fromDate), to: formatDateCompact(lang, upcoming.toDate) }) : null,
+        upcoming
+          ? tv("vac_upcoming", {
+              from: formatDateCompact(lang, upcoming.fromDate),
+              to: formatDateCompact(lang, upcoming.toDate),
+              amount: formatCents(upcoming.detail.reduce((sum, x) => sum + x.c, 0)),
+            })
+          : null,
       ].filter(Boolean)
     : [];
 
@@ -113,10 +120,11 @@ export function VacationsRow({ employee }: { employee: PayrollEmployee }) {
           </span>
         </span>
         <span className="shrink-0 text-right">
-          <span className="block font-medium tabular-nums text-foreground">{data ? tv("vac_to_take", { d: days(data.daysLeft) }) : "—"}</span>
-          {data?.accruing && (
+          <span className="block font-medium tabular-nums text-foreground">{totalCents == null ? "—" : formatCents(totalCents)}</span>
+          {data && (
             <span className="block text-xs text-muted-foreground tabular-nums">
-              {tv("vac_accruing_short", { amount: formatCents(data.accruing.cents), n: data.accruing.days })}
+              {tv("vac_to_take", { d: days(data.daysLeft) })}
+              {data.accruing && ` · ${tv("vac_accruing_days", { n: data.accruing.days })}`}
             </span>
           )}
         </span>
