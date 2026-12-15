@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 /**
  * El recorrido de algo por sus etapas (Diseño: Por medir → En diseño → Aprobado; orden: Borrador → … → Pedida;
  * Taller: Por hacer → En proceso → Listo) con la actual resaltada en su color: dice dónde se está parado sin leer.
- * Lo pasado lleva check verde; lo que viene, tenue. Va en el encabezado de color de cada ficha (ver UI-RULES.md).
+ * Lo pasado lleva check verde; lo que viene, tenue. Va en el encabezado de color de cada ficha (ver UI-RULES.md),
+ * centrado en la ventana (Carlos, 15 dic).
  */
 export function StepPath({
   steps,
@@ -21,7 +22,7 @@ export function StepPath({
   className?: string;
 }) {
   return (
-    <ol className={cn("flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs", className)} aria-label={label}>
+    <ol className={cn("flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-xs", className)} aria-label={label}>
       {steps.map((s, k) => {
         // Con 4 pasos o más, en el teléfono los que no son el actual muestran solo su ícono: el recorrido cabe en una línea.
         const compactLabel = steps.length > 3 && k !== current;

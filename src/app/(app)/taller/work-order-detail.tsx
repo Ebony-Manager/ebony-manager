@@ -162,21 +162,26 @@ export function WorkOrderDetail({
         {/* Encabezado como en Diseño: el color de su estado, qué es, el recorrido con el paso actual y quién lo lleva. */}
         <div className={TINTED_HEADER_CLASS} style={tintedHeader(TONE_COLOR[STATUS[`work_${order.status}`].tone])}>
           <DialogHeader className="gap-1">
-            {/* Igual que la tarjeta: el proyecto es el título; en CNC, debajo, qué hay que hacer (las muestras van en su lista). */}
-            <DialogTitle className="pr-6">{order.projectName ?? tt("internal")}</DialogTitle>
+            {/* Igual que la tarjeta: el proyecto es el título; en CNC, debajo, qué hay que hacer (las muestras van en su lista).
+                El tipo va en la línea del título, a la derecha antes de la X; el recorrido, centrado debajo (Carlos, 15 dic). */}
+            <div className="flex items-start justify-between gap-2 pr-7">
+              <DialogTitle>{order.projectName ?? tt("internal")}</DialogTitle>
+              <span className="shrink-0 pt-0.5">
+                <WorkKindChip kind={order.kind} tt={tt} />
+              </span>
+            </div>
             {!isSample && <DialogDescription>{order.title}</DialogDescription>}
           </DialogHeader>
-          <div className="flex flex-wrap items-center gap-2">
-            <WorkKindChip kind={order.kind} tt={tt} />
-            {order.status === "cancelado" ? (
+          {order.status === "cancelado" ? (
+            <div className="flex justify-center">
               <WorkStatusBadge status={order.status} tt={tt} />
-            ) : (
-              <StepPath
-                current={WORK_PATH.indexOf(order.status)}
-                steps={WORK_PATH.map((s) => ({ key: s, label: statusLabel(tt, s), icon: STATUS[`work_${s}`].icon, color: TONE_COLOR[STATUS[`work_${s}`].tone] }))}
-              />
-            )}
-          </div>
+            </div>
+          ) : (
+            <StepPath
+              current={WORK_PATH.indexOf(order.status)}
+              steps={WORK_PATH.map((s) => ({ key: s, label: statusLabel(tt, s), icon: STATUS[`work_${s}`].icon, color: TONE_COLOR[STATUS[`work_${s}`].tone] }))}
+            />
+          )}
           {/* Los datos van dentro del encabezado: quién lo hace, para cuándo, quién lo pidió y cuándo. */}
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-border/60 pt-3 text-sm">
             <Info
