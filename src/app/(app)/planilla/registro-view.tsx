@@ -47,6 +47,7 @@ import { buildQuincenaReport } from "@/lib/planilla/quincena-report";
 import { EmployeeAvatar } from "./employee-avatar";
 import { useConfirm } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/page-header";
+import { StatusBadge } from "@/components/shared/status-badge";
 
 type Row = RegistroRow;
 
@@ -493,8 +494,8 @@ export function RegistroView({
                       <EmployeeAvatar name={employee.name} employeeId={employee.id} sortOrder={employee.sortOrder} />
                       <span className="text-[13px]">{employee.name}</span>
                       {(e?.vacationDays ?? 0) > 0 && (
-                        <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground" title={vacSummary(e!)}>
-                          {tt("vac_chip")}
+                        <span title={vacSummary(e!)}>
+                          <StatusBadge status="emp_vacaciones">{tt("vac_chip")}</StatusBadge>
                         </span>
                       )}
                     </div>

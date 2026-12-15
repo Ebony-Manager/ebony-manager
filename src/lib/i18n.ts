@@ -1241,7 +1241,7 @@ export const strings = {
     },
     benefits_external_note: { es: "Las paga", en: "Paid by" },
     vac_title: { es: "Vacaciones por gozar", en: "Vacation to take" },
-    vac_chip: { es: "🏖 Vacaciones", en: "🏖 Vacation" },
+    vac_chip: { es: "Vacaciones", en: "Vacation" },
     vac_note_work: { es: "{n} días laborables", en: "{n} work days" },
     vac_note_vac: { es: "{n} días de vacación", en: "{n} vacation days" },
     vac_summary_paid: { es: "En esta quincena: {w} días laborables (en Salario) y {n} días de vacación. En Prestaciones se pagan {p} días de vacación.", en: "This pay period: {w} work days (in Salary) and {n} vacation days. {p} vacation days are paid in Benefits." },

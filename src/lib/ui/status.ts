@@ -1,4 +1,4 @@
-import { Ban, Briefcase, CalendarClock, CalendarX, CircleDashed, CircleDot, CirclePause, Flag, Hammer, PaintBucket, CircleCheck, CircleX, Clock, FilePen, HandHelping, PackageCheck, PackageOpen, PackageX, RefreshCw, Send, ShieldAlert, ShoppingCart, UserRound, SearchX, Truck, TriangleAlert, Wrench, type LucideIcon } from "lucide-react";
+import { Palmtree, Ban, Briefcase, CalendarClock, CalendarX, CircleDashed, CircleDot, CirclePause, Flag, Hammer, PaintBucket, CircleCheck, CircleX, Clock, FilePen, HandHelping, PackageCheck, PackageOpen, PackageX, RefreshCw, Send, ShieldAlert, ShoppingCart, UserRound, SearchX, Truck, TriangleAlert, Wrench, type LucideIcon } from "lucide-react";
 
 /**
  * Los estados de la app, cada uno con UN ícono y UN tono (colores del tema),
@@ -29,6 +29,8 @@ export const STATUS = {
   // Planilla: días de asistencia que impiden importar a una persona; la quincena vigente del salario.
   att_bloqueado: { icon: TriangleAlert, tone: "warn" },
   salary_actual: { icon: CircleDot, tone: "info" },
+  /** Quincena: el empleado tiene días de vacación en el período (mismo ícono que la tarjeta de vacaciones). */
+  emp_vacaciones: { icon: Palmtree, tone: "info" },
   // Diseño: la etapa de cada ítem (mueble) de un proyecto
   item_por_medir: { icon: CircleDashed, tone: "muted" },
   item_en_diseno: { icon: FilePen, tone: "info" },
