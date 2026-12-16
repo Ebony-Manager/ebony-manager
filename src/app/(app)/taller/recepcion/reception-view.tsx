@@ -147,8 +147,9 @@ function OrderCard({ order, rt }: { order: ReceptionOrder; rt: Rt }) {
   return (
     // Va dentro de la ventana: sin borde propio (no tarjeta sobre tarjeta) y con aire a la derecha para la X.
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start gap-2 pr-8">
-        <div className="min-w-0 flex-1">
+      {/* El título a todo el ancho (con aire para la X) y las cápsulas debajo: no se aprieta en el teléfono. */}
+      <div className="flex flex-col gap-2">
+        <div className="min-w-0 pr-8">
           <p className="text-base font-semibold text-foreground">
             {order.code} · {order.projectName}
           </p>
@@ -533,7 +534,7 @@ function ReceiveDialog({ delivery, materials, rt, onClose }: { delivery: Recepti
                 ]}
               />
             </Field>
-            {problems && <p className="-mt-1 text-xs text-muted-foreground">{rt("issues_note")}</p>}
+            {problems && <p className="-mt-1 text-xs text-muted-foreground first-letter:uppercase">{rt("issues_note")}</p>}
             {problems &&
               issues.map((i, n) => (
                 <div key={i.key} className="flex flex-col gap-3 rounded-lg border border-border p-3">
@@ -597,7 +598,7 @@ function ReceiveDialog({ delivery, materials, rt, onClose }: { delivery: Recepti
             </Field>
             {retales === "si" && (
               <>
-                <p className="-mt-1 text-xs text-muted-foreground">{rt("offcuts_note")}</p>
+                <p className="-mt-1 text-xs text-muted-foreground first-letter:uppercase">{rt("offcuts_note")}</p>
               {delivery.offcuts.length > 0 && (
                 <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
                   {delivery.offcuts.map((o, i) => (
