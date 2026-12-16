@@ -219,7 +219,7 @@ export function ChargesListView({
       {r.employeeLoanId ? (
         <EmployeeLoanDetail employeeId={r.personId} loanId={r.employeeLoanId} onChanged={load} />
       ) : contractorLoan(r) ? (
-        <ContractorLoanCard loan={contractorLoan(r)!} onChanged={() => router.refresh()} />
+        <ContractorLoanCard compact loan={contractorLoan(r)!} onChanged={() => router.refresh()} />
       ) : null}
       <Link href={profileHref(r)} className="self-start text-xs font-medium text-primary hover:underline">
         {t(lang, strings.contratistas.cl_open_profile)} →
@@ -439,6 +439,7 @@ function EmployeeLoanDetail({ employeeId, loanId, onChanged }: { employeeId: str
   if (!loan) return null;
   return (
     <EmployeeLoanCard
+      compact
       loan={loan}
       categories={[...ALL_LOAN_TYPES]}
       employeeId={employeeId}

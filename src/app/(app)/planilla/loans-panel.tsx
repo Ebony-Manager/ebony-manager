@@ -33,11 +33,13 @@ export function EmployeeLoanCard({
   categories,
   employeeId,
   onChanged,
+  compact,
 }: {
   loan: PayrollLoanWithSchedule;
   categories: LoanCategory[];
   employeeId: string;
   onChanged: () => void;
+  compact?: boolean;
 }) {
   const { lang } = useLang();
   const tt = (k: keyof typeof strings.planilla) => t(lang, strings.planilla[k]);
@@ -78,6 +80,7 @@ export function EmployeeLoanCard({
   return (
     <>
       <LoanCard
+        compact={compact}
         title={label}
         amountCents={loan.principalCents}
         subtitle={

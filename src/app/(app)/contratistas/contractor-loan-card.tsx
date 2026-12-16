@@ -17,7 +17,7 @@ import { LEDGER_CATEGORY_LABEL_KEY } from "../planilla/ledger-labels";
 import { adjustContractorInstallmentAction, cancelContractorLoanAction, deleteContractorLoanAction, type ContractorLoanResult } from "./actions";
 
 /** Un préstamo de un contratista con la tarjeta común (`shared/loan-card`) y sus acciones: la usan la ficha y Pagos. */
-export function ContractorLoanCard({ loan, onChanged }: { loan: ContractorLoanSummary; onChanged: () => void }) {
+export function ContractorLoanCard({ loan, onChanged, compact }: { loan: ContractorLoanSummary; onChanged: () => void; compact?: boolean }) {
   const { lang } = useLang();
   const tt = (k: keyof typeof strings.planilla) => t(lang, strings.planilla[k]);
   const tg = (k: keyof typeof strings.pagos) => t(lang, strings.pagos[k]);
@@ -40,6 +40,7 @@ export function ContractorLoanCard({ loan, onChanged }: { loan: ContractorLoanSu
   return (
     <>
       <LoanCard
+        compact={compact}
         title={t(lang, strings.planilla[LEDGER_CATEGORY_LABEL_KEY[loan.category] as keyof typeof strings.planilla])}
         amountCents={loan.principalCents}
         subtitle={`${tt("loan_requested")} ${formatDate(lang, loan.requestDate)}`}
