@@ -513,6 +513,10 @@ export const strings = {
       en: "{n} people with benefits don't have the thirteenth-month pay yet ({total}). “Fill” sets each one's accrued amount; it can be changed afterwards in their pay period.",
     },
     decimo_fill: { es: "Llenar décimo", en: "Fill thirteenth-month" },
+    decimo_skipped_paid: {
+      es: "Ya marcadas pagadas y sin décimo: {names}. «Llenar décimo» no las toca; si todavía no se les pagó, desmárcalas primero.",
+      en: "Already marked paid without thirteenth-month: {names}. “Fill” leaves them alone; if they haven't been paid yet, unmark them first.",
+    },
     decimo_filled: { es: "Décimo puesto a {n} personas · {total}", en: "Thirteenth-month set for {n} people · {total}" },
     title: { es: "Planilla", en: "Payroll" },
     subtitle: { es: "Empleados asalariados por quincena", en: "Salaried employees, paid biweekly" },

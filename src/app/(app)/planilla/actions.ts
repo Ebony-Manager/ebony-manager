@@ -68,7 +68,7 @@ export async function getDecimoToFillAction(year: number, month: number) {
 /** «Llenar décimo»: le pone a cada uno su acumulado en la quincena (solo a quien sigue sin él). Devuelve cuántos. */
 export async function fillDecimoAction(year: number, month: number) {
   await requireModule("planilla");
-  const list = await payroll.getDecimoToFill(year, month);
+  const list = (await payroll.getDecimoToFill(year, month)).filter((x) => !x.paid);
   for (const x of list) await payroll.upsertEntry({ employeeId: x.employeeId, periodYear: year, periodMonth: month, periodHalf: 1, decimoPaidCents: x.cents });
   return { filled: list.length, cents: list.reduce((s, x) => s + x.cents, 0) };
 }

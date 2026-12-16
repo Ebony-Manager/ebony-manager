@@ -1241,15 +1241,17 @@ export const isDecimoPeriod = (month: number, half: 1 | 2) => half === 1 && [4, 
  * Quién lleva prestaciones y todavía no tiene el décimo puesto en esa quincena (ni la quincena pagada), con su
  * acumulado: lo mismo que muestra su ficha en Prestaciones.
  */
-export async function getDecimoToFill(year: number, month: number): Promise<{ employeeId: string; name: string; cents: number }[]> {
+/** Quién lleva prestaciones y no tiene el décimo puesto en la quincena. `paid`: su quincena ya está marcada pagada, así
+ *  que «Llenar décimo» no la toca; se avisa para que no se pase por alto (16 dic: 28 quincenas marcadas sin pagar). */
+export async function getDecimoToFill(year: number, month: number): Promise<{ employeeId: string; name: string; cents: number; paid: boolean }[]> {
   if (!isDecimoPeriod(month, 1)) return [];
   const rows = await getRegistroForPeriod(year, month, 1);
-  const pending = rows.filter((r) => r.employee.benefitsEnabled && r.employee.status === "ACTIVE" && !r.total.entry?.paid && !r.total.entry?.decimoPaidCents);
+  const pending = rows.filter((r) => r.employee.benefitsEnabled && r.employee.status === "ACTIVE" && !r.total.entry?.decimoPaidCents);
   const out = await Promise.all(
     pending.map(async (r) => {
       const detail = await getEmployeeAnnualDetail(r.employee.id, year);
       const d = detail.find((x) => x.month === month && x.half === 1);
-      return { employeeId: r.employee.id, name: r.employee.name, cents: d ? (d.decimoAccrualBenefitsCents ?? d.decimoAccrualCents) : 0 };
+      return { employeeId: r.employee.id, name: r.employee.name, cents: d ? (d.decimoAccrualBenefitsCents ?? d.decimoAccrualCents) : 0, paid: Boolean(r.total.entry?.paid) };
     }),
   );
   return out.filter((x) => x.cents > 0);

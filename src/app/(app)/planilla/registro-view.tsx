@@ -16,6 +16,7 @@ import {
   Check,
   CheckCheck,
   Pencil,
+  TriangleAlert,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -98,7 +99,7 @@ export function RegistroView({
   const [query, setQuery] = React.useState("");
 
   // Quincena de décimo (1ª de abril, agosto, diciembre): quién lleva prestaciones y todavía no lo tiene puesto.
-  const [decimoToFill, setDecimoToFill] = React.useState<{ key: string; list: { name: string; cents: number }[] } | null>(null);
+  const [decimoToFill, setDecimoToFill] = React.useState<{ key: string; list: { name: string; cents: number; paid: boolean }[] } | null>(null);
   const [fillingDecimo, setFillingDecimo] = React.useState(false);
 
   const load = React.useCallback(() => {
@@ -338,8 +339,11 @@ export function RegistroView({
   // Títulos de columna como en el resto de las tablas (texto normal, tenue), no en MAYÚSCULAS.
   const th = "whitespace-nowrap px-3 py-[11px] text-xs font-medium text-muted-foreground";
 
-  const decimoPending =
+  const decimoAll =
     decimoToFill && decimoToFill.key === `${dataPeriod.year}-${dataPeriod.month}` && dataPeriod.half === 1 ? decimoToFill.list : [];
+  const decimoPending = decimoAll.filter((x) => !x.paid);
+  // Quincenas ya marcadas pagadas sin décimo: «Llenar décimo» no las toca; se avisa por si se marcaron por error.
+  const decimoSkipped = decimoAll.filter((x) => x.paid);
   async function fillDecimo() {
     setFillingDecimo(true);
     try {
@@ -355,21 +359,33 @@ export function RegistroView({
 
   return (
     <div className="flex flex-col gap-3">
-      {decimoPending.length > 0 && (
+      {(decimoPending.length > 0 || decimoSkipped.length > 0) && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3">
           <Award className="size-5 shrink-0 text-primary" />
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-medium text-foreground">{tt("decimo_banner_title")}</p>
-            <p className="text-xs text-muted-foreground">
-              {tt("decimo_banner_body")
-                .replace("{n}", String(decimoPending.length))
-                .replace("{total}", formatCents(decimoPending.reduce((s, x) => s + x.cents, 0)))}{" "}
-              {decimoPending.map((x) => `${x.name} ${formatCents(x.cents)}`).join(" · ")}
-            </p>
+            {decimoPending.length > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {tt("decimo_banner_body")
+                  .replace("{n}", String(decimoPending.length))
+                  .replace("{total}", formatCents(decimoPending.reduce((s, x) => s + x.cents, 0)))}{" "}
+                {decimoPending.map((x) => `${x.name} ${formatCents(x.cents)}`).join(" · ")}
+              </p>
+            )}
+            {decimoSkipped.length > 0 && (
+              <p className="mt-1 flex items-start gap-1 text-xs text-warning">
+                <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+                <span>
+                  {tt("decimo_skipped_paid").replace("{names}", decimoSkipped.map((x) => `${x.name} (${formatCents(x.cents)})`).join(", "))}
+                </span>
+              </p>
+            )}
           </div>
-          <Button size="sm" disabled={fillingDecimo} onClick={() => void fillDecimo()}>
-            {tt("decimo_fill")}
-          </Button>
+          {decimoPending.length > 0 && (
+            <Button size="sm" disabled={fillingDecimo} onClick={() => void fillDecimo()}>
+              {tt("decimo_fill")}
+            </Button>
+          )}
         </div>
       )}
       <div className="grid grid-cols-2 gap-[14px] sm:grid-cols-3 lg:grid-cols-5">
