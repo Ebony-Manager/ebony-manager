@@ -37,6 +37,7 @@ import type { AppUser } from "@/types/usuarios";
 import { EmployeeFormDialog } from "./employee-form-dialog";
 import { SalaryHistorySection } from "./salary-history-section";
 import { EmployeeBenefitsSection } from "./employee-benefits-section";
+import { useConfirm } from "@/components/shared/confirm-dialog";
 import { EmployeeStatementSection } from "./employee-statement-section";
 import { EmployeeLoansSection } from "./employee-loans-section";
 import { PunchAccessDialog } from "./punch-access-section";
@@ -129,6 +130,7 @@ export function EmployeeProfileView({
   const [giveAccessOpen, setGiveAccessOpen] = React.useState(false);
   const [punchOpen, setPunchOpen] = React.useState(false);
   const [togglingStatus, setTogglingStatus] = React.useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [photoUrl, setPhotoUrl] = React.useState<string | null>(initialPhotoUrl);
   const [photoPath, setPhotoPath] = React.useState<string | null>(employee.photoPath);
 
@@ -144,14 +146,17 @@ export function EmployeeProfileView({
     }
   }
 
-  // Sin prestaciones no hay bloque en la ficha: se activan desde aquí.
-  async function turnOnBenefits() {
+  // Prestaciones: se activan y se quitan solo desde aquí (sin prestaciones no hay bloque en la ficha).
+  async function toggleBenefits() {
+    const next = !employee.benefitsEnabled;
+    // Quitarlas hace desaparecer el bloque: que no pase sin querer.
+    if (!next && !(await confirm({ title: tt("benefits_off_title"), message: tt("benefits_off_confirm"), confirmLabel: tt("benefits_off_ok") }))) return;
     setTogglingStatus(true);
     try {
-      await updateEmployeeAction(employee.id, { benefitsEnabled: true });
-      toast.success(tt("benefits_turned_on"));
+      await updateEmployeeAction(employee.id, { benefitsEnabled: next });
+      toast.success(tt(next ? "benefits_turned_on" : "benefits_turned_off"));
     } catch (err) {
-      console.error("Planilla: no se pudieron activar las prestaciones", err);
+      console.error("Planilla: no se pudo cambiar 'lleva prestaciones'", err);
       toast.error(tt("migration_pending"));
     } finally {
       setTogglingStatus(false);
@@ -246,12 +251,10 @@ export function EmployeeProfileView({
                     </DropdownMenuItem>
                   </>
                 )}
-                {!employee.benefitsEnabled && (
-                  <DropdownMenuItem disabled={togglingStatus} onSelect={() => void turnOnBenefits()}>
-                    <PiggyBank className="size-3.5" />
-                    {tt("benefits_turn_on")}
-                  </DropdownMenuItem>
-                )}
+                <DropdownMenuItem disabled={togglingStatus} onSelect={() => window.setTimeout(() => void toggleBenefits(), 0)}>
+                  <PiggyBank className="size-3.5" />
+                  {tt(employee.benefitsEnabled ? "benefits_turn_off" : "benefits_turn_on")}
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 {/* Dar de baja: último día trabajado (y liquidación de prestaciones si las tiene) + inactivo, en un paso. */}
                 <DropdownMenuItem onSelect={() => window.setTimeout(() => setLiqOpen(true), 0)}>
@@ -423,7 +426,8 @@ export function EmployeeProfileView({
         {/* Mismo orden que la ficha del contratista: sueldo, prestaciones, préstamos y, al final, el estado de cuenta. */}
         <SalaryHistorySection employee={employee} initialChanges={initial?.salaryChanges} />
 
-        <EmployeeBenefitsSection key={String(employee.benefitsEnabled)} employee={employee} initialDetail={initial?.detail} />
+        {confirmDialog}
+        <EmployeeBenefitsSection employee={employee} initialDetail={initial?.detail} />
 
         <EmployeeLoansSection employee={employee} loans={loans} />
 

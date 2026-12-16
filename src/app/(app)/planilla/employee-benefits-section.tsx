@@ -2,20 +2,17 @@
 
 import * as React from "react";
 import { LoadingBlock } from "@/components/shared/loading-block";
-import { MoreHorizontal, PiggyBank } from "lucide-react";
+import { PiggyBank } from "lucide-react";
 import toast from "react-hot-toast";
 
 import type { PayrollEmployee } from "@/types/planilla";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ProfileCard } from "@/components/shared/profile-card";
-import { useConfirm } from "@/components/shared/confirm-dialog";
 import { currentPeriod, formatCents, type Period } from "@/lib/planilla/payroll-period";
 import { VacationsRow } from "./vacations-card";
 import { monthShort } from "@/lib/planilla/format";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
-import { getEmployeeAnnualDetailAction, updateEmployeeAction } from "./actions";
+import { getEmployeeAnnualDetailAction } from "./actions";
 
 type DetailRow = Awaited<ReturnType<typeof getEmployeeAnnualDetailAction>>[number];
 type Concept = "decimo" | "vacacion" | "prima";
@@ -38,8 +35,8 @@ function nextDecimoDate(now: Period): { month: number; year: number } {
 /**
  * Prestaciones del empleado, para CONSULTAR (Carlos, 15 dic): lo que se paga se hace en la planilla (el décimo con
  * «Llenar décimo», las vacaciones con «Registrar vacaciones»). Una línea por concepto con su cifra; Vacaciones se
- * abre para ver períodos e historial; arriba, el total acumulado = la suma de las líneas. En «···» solo «Lleva
- * prestaciones». Sin prestaciones no se dibuja: «Activar prestaciones» está en el engranaje de la ficha.
+ * abre para ver períodos e historial; arriba, el total acumulado = la suma de las líneas. Sin
+ * prestaciones no se dibuja; activarlas o quitarlas va en el engranaje de la ficha.
  */
 export function EmployeeBenefitsSection({
   employee,
@@ -53,8 +50,7 @@ export function EmployeeBenefitsSection({
   const now = React.useMemo(() => currentPeriod(), []);
 
   const [rows, setRows] = React.useState<DetailRow[] | null>(initialDetail?.year === now.year ? initialDetail.rows : null);
-  const [enabled, setEnabled] = React.useState(employee.benefitsEnabled);
-  const { confirm, dialog: confirmDialog } = useConfirm();
+  const enabled = employee.benefitsEnabled;
 
   const load = React.useCallback(() => {
     getEmployeeAnnualDetailAction(employee.id, now.year)
@@ -72,23 +68,8 @@ export function EmployeeBenefitsSection({
 
   const current = rows?.find((r) => r.month === now.month && r.half === now.half) ?? null;
 
-  async function toggleEnabled(next: boolean) {
-    // Apagarlas quita el bloque (se vuelven a activar desde el engranaje): que no pase sin querer.
-    if (!next && !(await confirm({ title: tt("benefits_off_title"), message: tt("benefits_off_confirm"), confirmLabel: tt("benefits_off_ok") }))) return;
-    setEnabled(next);
-    try {
-      await updateEmployeeAction(employee.id, { benefitsEnabled: next });
-      toast.success(next ? tt("benefits_turned_on") : tt("benefits_turned_off"));
-      load();
-    } catch (err) {
-      console.error("Planilla: no se pudo cambiar 'lleva prestaciones'", err);
-      toast.error(tt("migration_pending"));
-      setEnabled(!next);
-    }
-  }
-
-  // Sin prestaciones no hay bloque: se activan desde el engranaje de la ficha (Carlos, 16 dic).
-  if (!enabled) return confirmDialog;
+  // Sin prestaciones no hay bloque: se activan y se quitan desde el engranaje de la ficha (Carlos, 16 dic).
+  if (!enabled) return null;
 
   const nd = nextDecimoDate(now);
 
@@ -97,28 +78,14 @@ export function EmployeeBenefitsSection({
       icon={PiggyBank}
       title={tt("benefits_title")}
       action={
-        <div className="flex items-center gap-2">
-          {rows && current && (
+        rows && current ? (
             <span className="text-right text-xs text-muted-foreground">
               {tt("benefits_total")}{" "}
               <span className="text-sm font-semibold tabular-nums text-foreground">
                 {formatCents(CONCEPTS.reduce((sum, c) => sum + c.accrued(current), 0))}
               </span>
             </span>
-          )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={tt("benefits_options")} title={tt("benefits_options")}>
-              <MoreHorizontal className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-64">
-            <DropdownMenuCheckboxItem checked={enabled} onCheckedChange={(v) => void toggleEnabled(v === true)}>
-              {tt("f_benefits_enabled")}
-            </DropdownMenuCheckboxItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        </div>
+        ) : undefined
       }
     >
       {rows === null ? (
@@ -143,7 +110,6 @@ export function EmployeeBenefitsSection({
           ))}
         </ul>
       )}
-      {confirmDialog}
     </ProfileCard>
   );
 }
