@@ -110,11 +110,17 @@ function accrualAmountForPeriod(
   lookup: PeriodTotalLookup,
   p: Period,
   benefitsBaseCents?: number,
-  projectFutureBaseCents?: number
+  projectFutureBaseCents?: number,
+  forDecimo = false
 ): number {
   const total = lookup(p);
   if (total.entry) {
-    return benefitsBaseCents === undefined ? salaryCompensationCents(total.entry) : Math.round(benefitsBaseCents / 2);
+    if (benefitsBaseCents !== undefined) return Math.round(benefitsBaseCents / 2);
+    // Décimo: la vacación pagada también es salario recibido (Carlos, 16 dic); los días de vacación salen del sueldo
+    // de esa quincena y se pagan como vacación, así que no se cuentan dos veces.
+    return forDecimo
+      ? salaryCompensationCents(total.entry) - (total.entry.vacationDaysCents ?? 0) + total.entry.vacationPaidCents
+      : salaryCompensationCents(total.entry);
   }
   // Sin entry real para esta quincena. Huecos pasados/actuales (un
   // empleado aún no contratado, un mes real en que simplemente no se le
@@ -186,7 +192,7 @@ export function computeDecimoAccrualCore(
   let total = 0;
   let cur: Period = start;
   while (periodOrdinal(cur.year, cur.month, cur.half) <= asOfOrd) {
-    total += accrualAmountForPeriod(lookup, cur, benefitsBaseCents, projectFutureBaseCents);
+    total += accrualAmountForPeriod(lookup, cur, benefitsBaseCents, projectFutureBaseCents, true);
     cur = nextPeriod(cur);
   }
   return Math.round(total / 12);

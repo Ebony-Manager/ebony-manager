@@ -190,6 +190,17 @@ describe("computeDecimoAccrual", () => {
 
 // ── computeVacationAccrual ──────────────────────────────────────────────
 
+describe("décimo y vacaciones", () => {
+  it("el décimo cuenta la vacación pagada como salario, sin contar dos veces los días de vacación", () => {
+    // Una quincena normal de $650 y otra con 3 días pagados sin salir ($130): décimo de 16-ago a 15-dic.
+    const entries = [
+      entry({ year: 2026, month: 12, half: 1, basePayCents: 65_000, vacationPaidCents: 13_000 }),
+      { ...entry({ year: 2026, month: 11, half: 2, basePayCents: 38_000, vacationPaidCents: 17_731 }), vacationDays: 7, vacationDaysCents: 17_733 },
+    ];
+    expect(computeDecimoAccrual(entries, { year: 2026, month: 12, half: 1 })).toBe(Math.round((65_000 + 13_000 + 38_000 - 17_733 + 17_731) / 12));
+  });
+});
+
 describe("computeVacationAccrual", () => {
   it("el saldo inicial acumula lo nuevo desde el día después de cumplir", () => {
     expect(vacationOpeningOf({ vacationOpeningCents: 38_000, vacationOpeningFrom: "2026-06-15" })).toEqual({ cents: 38_000, from: { year: 2026, month: 6, half: 2 } });
