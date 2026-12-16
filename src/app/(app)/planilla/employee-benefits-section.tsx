@@ -38,8 +38,8 @@ function nextDecimoDate(now: Period): { month: number; year: number } {
 /**
  * Prestaciones del empleado, para CONSULTAR (Carlos, 15 dic): lo que se paga se hace en la planilla (el décimo con
  * «Llenar décimo», las vacaciones con «Registrar vacaciones»). Una línea por concepto con su cifra; Vacaciones se
- * abre para ver períodos e historial; arriba, el total acumulado (lo que se le debería si se fuera hoy). En «···»
- * solo «Lleva prestaciones».
+ * abre para ver períodos e historial; arriba, el total acumulado = la suma de las líneas. En «···» solo «Lleva
+ * prestaciones». Sin prestaciones no se dibuja: «Activar prestaciones» está en el engranaje de la ficha.
  */
 export function EmployeeBenefitsSection({
   employee,
@@ -73,7 +73,7 @@ export function EmployeeBenefitsSection({
   const current = rows?.find((r) => r.month === now.month && r.half === now.half) ?? null;
 
   async function toggleEnabled(next: boolean) {
-    // Apagarlas deja el bloque en «No lleva prestaciones · Activar»: que no pase sin querer.
+    // Apagarlas quita el bloque (se vuelven a activar desde el engranaje): que no pase sin querer.
     if (!next && !(await confirm({ title: tt("benefits_off_title"), message: tt("benefits_off_confirm"), confirmLabel: tt("benefits_off_ok") }))) return;
     setEnabled(next);
     try {
@@ -87,22 +87,8 @@ export function EmployeeBenefitsSection({
     }
   }
 
-  // Sin prestaciones: una línea para activarlas (ya no están en «Editar datos»).
-  if (!enabled)
-    return (
-      <ProfileCard
-        icon={PiggyBank}
-        title={tt("benefits_title")}
-        subtitle={tt("benefits_none")}
-        action={
-          <Button size="sm" variant="outline" className="h-8" onClick={() => void toggleEnabled(true)}>
-            {tt("benefits_turn_on")}
-          </Button>
-        }
-      >
-        {null}
-      </ProfileCard>
-    );
+  // Sin prestaciones no hay bloque: se activan desde el engranaje de la ficha (Carlos, 16 dic).
+  if (!enabled) return confirmDialog;
 
   const nd = nextDecimoDate(now);
 
@@ -116,7 +102,7 @@ export function EmployeeBenefitsSection({
             <span className="text-right text-xs text-muted-foreground">
               {tt("benefits_total")}{" "}
               <span className="text-sm font-semibold tabular-nums text-foreground">
-                {formatCents(current.decimoAccrualCents + current.vacationAccrualCents + current.primaAntiguedadAccrualCents)}
+                {formatCents(CONCEPTS.reduce((sum, c) => sum + c.accrued(current), 0))}
               </span>
             </span>
           )}

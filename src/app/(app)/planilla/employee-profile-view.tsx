@@ -9,7 +9,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import Link from "next/link";
-import { KeyRound, LogOut, Pencil, Settings, Smartphone, Trash2, UserCheck } from "lucide-react";
+import { KeyRound, LogOut, Pencil, PiggyBank, Settings, Smartphone, Trash2, UserCheck } from "lucide-react";
 
 import type { ComponentProps } from "react";
 
@@ -144,6 +144,20 @@ export function EmployeeProfileView({
     }
   }
 
+  // Sin prestaciones no hay bloque en la ficha: se activan desde aquí.
+  async function turnOnBenefits() {
+    setTogglingStatus(true);
+    try {
+      await updateEmployeeAction(employee.id, { benefitsEnabled: true });
+      toast.success(tt("benefits_turned_on"));
+    } catch (err) {
+      console.error("Planilla: no se pudieron activar las prestaciones", err);
+      toast.error(tt("migration_pending"));
+    } finally {
+      setTogglingStatus(false);
+    }
+  }
+
   const isInactive = employee.status === "INACTIVE";
   const hasBankAccount = Boolean(
     employee.bankName || employee.bankAccountType || employee.bankAccountNumber || employee.bankRoutingCode,
@@ -231,6 +245,12 @@ export function EmployeeProfileView({
                       </span>
                     </DropdownMenuItem>
                   </>
+                )}
+                {!employee.benefitsEnabled && (
+                  <DropdownMenuItem disabled={togglingStatus} onSelect={() => void turnOnBenefits()}>
+                    <PiggyBank className="size-3.5" />
+                    {tt("benefits_turn_on")}
+                  </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
                 {/* Dar de baja: último día trabajado (y liquidación de prestaciones si las tiene) + inactivo, en un paso. */}
@@ -403,7 +423,7 @@ export function EmployeeProfileView({
         {/* Mismo orden que la ficha del contratista: sueldo, prestaciones, préstamos y, al final, el estado de cuenta. */}
         <SalaryHistorySection employee={employee} initialChanges={initial?.salaryChanges} />
 
-        <EmployeeBenefitsSection employee={employee} initialDetail={initial?.detail} />
+        <EmployeeBenefitsSection key={String(employee.benefitsEnabled)} employee={employee} initialDetail={initial?.detail} />
 
         <EmployeeLoansSection employee={employee} loans={loans} />
 
