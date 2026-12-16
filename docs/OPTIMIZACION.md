@@ -232,3 +232,7 @@ Todo lo que haga la app más barata, más rápida o más estable:
   control de permisos de cada usuario) para no volver a achicar la misma foto. Estimado: −30–60 min de CPU al mes. Cambio solo de
   código; no toca datos.
 - Proyección: si sigue subiendo ~3 min/día, el CPU llegaría a 4 h a fines de diciembre (los feriados pueden frenarlo).
+- **16 dic — hecho (Carlos dijo sí):** `/api/foto` guarda en memoria las miniaturas ya achicadas (`src/lib/thumb-cache.ts`, hasta
+  400 fotos / 24 MB por servidor). El permiso se sigue revisando en cada pedido (la foto se baja con la sesión de quien la ve antes
+  de mirar la memoria); solo se evita volver a achicar. Si Vercel reinicia el servidor, se vuelven a hacer. **Verificar** el CPU en la
+  captura de Usage la próxima semana.

@@ -2,6 +2,7 @@ import sharp from "sharp";
 
 import { PHOTO_BUCKETS, type PhotoBucket } from "@/lib/photo-url";
 import { createClient } from "@/lib/supabase/server";
+import { ThumbCache } from "@/lib/thumb-cache";
 
 // Una foto privada con dirección fija (ver src/lib/photo-url.ts). La baja de
 // Supabase con la sesión de quien la ve: las reglas del bucket deciden (sin
@@ -11,6 +12,8 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 const ONE_YEAR = "private, max-age=31536000, immutable";
+/** Miniaturas ya achicadas por este servidor (el permiso se sigue revisando abajo, en cada pedido). */
+const thumbs = new ThumbCache();
 
 export async function GET(request: Request, { params }: { params: Promise<{ bucket: string; path: string[] }> }) {
   const { bucket, path } = await params;
@@ -24,12 +27,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ buck
 
   const width = Number(new URL(request.url).searchParams.get("w"));
   if (width >= 32 && width <= 1600) {
+    const key = `${bucket}/${objectPath}@${width}`;
+    const cached = thumbs.get(key);
+    if (cached) return new Response(new Uint8Array(cached), { headers: { "Content-Type": "image/jpeg", "Cache-Control": ONE_YEAR } });
     try {
       const small = await sharp(Buffer.from(await data.arrayBuffer()))
         .rotate()
         .resize({ width, withoutEnlargement: true })
         .jpeg({ quality: 72, mozjpeg: true })
         .toBuffer();
+      thumbs.set(key, new Uint8Array(small));
       return new Response(new Uint8Array(small), { headers: { "Content-Type": "image/jpeg", "Cache-Control": ONE_YEAR } });
     } catch {
       // Si no se puede achicar, se manda la original.
