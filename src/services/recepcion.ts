@@ -109,6 +109,19 @@ export async function getReceptionState(orderIds: string[]): Promise<{ reception
   return { receptions, issues: (iss ?? []).map((i) => mapIssue(i, names)) };
 }
 
+/** «Recámara 1: Cama, Respaldares» — los ítems agrupados por área, sin repetir; los sin área van solos. */
+export function itemsByArea(items: { name: string; area: string | null }[]): string[] {
+  const groups = new Map<string, Set<string>>();
+  for (const i of items) {
+    const area = i.area?.trim() ?? "";
+    const name = i.name.trim();
+    if (!name) continue;
+    if (!groups.has(area)) groups.set(area, new Set());
+    groups.get(area)!.add(name);
+  }
+  return [...groups].map(([area, names]) => (area ? `${area}: ${[...names].join(", ")}` : [...names].join(", ")));
+}
+
 /** Las órdenes pedidas (por recibir) y las recibidas en los últimos días. */
 export async function getReceptionOrders(): Promise<ReceptionOrder[]> {
   const db = adminClient();
@@ -129,9 +142,11 @@ export async function getReceptionOrders(): Promise<ReceptionOrder[]> {
     namesOf(list.map((o) => o.created_by)),
     db.from("inventory_offcuts").select("supplier_row_id, material, thickness_mm, length_mm, width_mm, qty").in("order_id", ids).order("created_at"),
     // Colores de los ítems de cada orden: sugerencias de material al anotar un retal.
-    db.from("production_order_items").select("order_id, color, project_items(project_item_colors(name))").in("order_id", ids),
+    db.from("production_order_items").select("order_id, color, sort_order, project_items(name, area, project_item_colors(name))").in("order_id", ids),
   ]);
   if (e1 || e2) throw new Error((e1 ?? e2)!.message);
+  type C = { order_id: string; color: string | null; sort_order: number | null; project_items: { name: string; area: string | null; project_item_colors: { name: string }[] | null } | null };
+  const itemRows = ((colorRows ?? []) as unknown as C[]).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
   type S = { id: string; order_id: string; supplies: string; supplies_note: string | null; delivery_date: string | null; suppliers: { name: string } | null };
   const supRows = (sups ?? []) as unknown as S[];
   return list.map((o) => ({
@@ -158,9 +173,10 @@ export async function getReceptionOrders(): Promise<ReceptionOrder[]> {
           .filter((x) => x.supplier_row_id === s.id)
           .map((x) => ({ material: x.material, thicknessMm: x.thickness_mm == null ? null : Number(x.thickness_mm), lengthMm: Number(x.length_mm), widthMm: Number(x.width_mm), qty: x.qty })),
       })),
+    items: itemsByArea(itemRows.filter((r) => r.order_id === o.id && r.project_items).map((r) => r.project_items!)),
     materials: [
       ...new Set(
-        ((colorRows ?? []) as unknown as { order_id: string; color: string | null; project_items: { project_item_colors: { name: string }[] | null } | null }[])
+        itemRows
           .filter((r) => r.order_id === o.id)
           .flatMap((r) => [...(r.project_items?.project_item_colors ?? []).map((c) => c.name), ...(r.color ? [r.color] : [])])
           .map((n) => n.trim())

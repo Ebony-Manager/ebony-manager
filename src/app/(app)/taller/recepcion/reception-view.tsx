@@ -112,6 +112,19 @@ function OrderTile({ order, rt, onOpen }: { order: ReceptionOrder; rt: Rt; onOpe
         </span>
         {issues > 0 && <StatusBadge status="reception_con_problemas">{rt("open_issues", { n: issues })}</StatusBadge>}
       </span>
+      {order.items.length > 0 && <span className="line-clamp-2 text-xs text-foreground">{order.items.join(" · ")}</span>}
+      {/* Los proveedores a simple vista: llega «Móvil» y se sabe cuál orden es sin abrirlas todas. */}
+      <span className="flex flex-wrap gap-1">
+        {order.deliveries.map((d) => (
+          <span
+            key={d.supplierRowId}
+            className={cn("inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px]", d.reception ? "text-muted-foreground line-through" : "text-foreground")}
+          >
+            {d.reception && <CircleCheck className="size-3" aria-hidden />}
+            {d.supplierName}
+          </span>
+        ))}
+      </span>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         {order.designerName && <span>{order.designerName}</span>}
         <span>{rt("delivered_n", { n: delivered, total: order.deliveries.length })}</span>
@@ -131,6 +144,7 @@ function OrderCard({ order, rt }: { order: ReceptionOrder; rt: Rt }) {
           <p className="text-base font-semibold text-foreground">
             {order.code} · {order.projectName}
           </p>
+          {order.items.length > 0 && <p className="text-sm text-foreground">{order.items.join(" · ")}</p>}
           {order.designerName && (
             <p className="text-sm text-muted-foreground">
               {rt("designer")}: {order.designerName}

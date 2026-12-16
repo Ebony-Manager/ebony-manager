@@ -75,6 +75,8 @@ export interface ReceptionOrder {
   statusSince: string;
   docs: ReceptionDoc[];
   deliveries: ReceptionDelivery[];
+  /** Los ítems de la orden por área («Recámara 1: Cama, Respaldares»): para saber qué llegó sin abrirla. */
+  items: string[];
   /** Colores / materiales de los ítems de la orden: sugerencias al anotar un retal. */
   materials: string[];
 }
