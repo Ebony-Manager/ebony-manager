@@ -321,6 +321,7 @@ export const strings = {
   // Personal → Pagos: todo lo que se le paga al personal, en pestañas.
   pagos: {
     att_src_app: { es: "Desde la app (Mi espacio)", en: "From the app (My space)" },
+    att_vacation_day: { es: "Vacaciones", en: "Vacation" },
     att_map_btn: { es: "Mapa", en: "Map" },
     att_map_title: { es: "Mapa de ponchadas", en: "Punch map" },
     att_map_desc: { es: "Dónde ponchó cada quien desde la app. Toca un punto o una fila para verla sola.", en: "Where everyone punched from the app. Tap a dot or a row to see it alone." },
@@ -5463,7 +5464,7 @@ export const strings = {
     status_disponible: { es: "Disponibles", en: "Available" },
     status_usado: { es: "Usados", en: "Used" },
     status_descartado: { es: "Descartados", en: "Discarded" },
-    empty: { es: "No hay retales disponibles. Se anotan al recibir una orden con retales, o a mano con «+ Retal».", en: "No offcuts available. They're logged when an order arrives with offcuts, or by hand with “+ Offcut”." },
+    empty: { es: "No hay retales disponibles. Se anotan al recibir una orden con retales, o a mano con el botón +.", en: "No offcuts available. They're logged when an order arrives with offcuts, or by hand with the + button." },
     empty_closed: { es: "Nada por aquí todavía.", en: "Nothing here yet." },
     empty_search: { es: "Ningún retal coincide con la búsqueda.", en: "No offcut matches the search." },
     from_order: { es: "{code} · {project} · {supplier}", en: "{code} · {project} · {supplier}" },

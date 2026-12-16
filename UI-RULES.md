@@ -56,6 +56,7 @@ como tope (no puede crecer).
 | **Historial** (reposiciones, entregas pasadas) — sin prueba automática, se revisa a mano | Tarjeta que abre y cierra tocando la cabecera, con la flecha a la derecha | Arriba la fecha y la cifra principal; debajo quién y cuánto |
 | **Préstamo o descuento** (empleado o contratista; ficha y Pagos) | `<LoanCard>` de `shared/loan-card` (con `EmployeeLoanCard` / `ContractorLoanCard`, que le ponen datos y acciones) | Compacta: tipo · monto con la fecha y la nota en una línea, el Saldo a la derecha (o la cápsula Pagado/Perdonado); la barra con «4 de 7 · Próxima cuota: …»; «Cuotas (n)» plegable con cápsula por cuota (Pagada / Próxima / Pendiente) y lápiz para ajustar. En Pagos (`compact`) solo el encabezado y las cuotas abiertas: la fila ya trae avance y saldo |
 | **Botón de agregar** del título 🛡️ | `ADD_BUTTON_CLASS` + `AddLabel` | En el teléfono, solo «+» redondo |
+| **Ventana o fila abierta** | Su contenido va plano, sin otra tarjeta con borde adentro | Una ventana ya es una tarjeta: adentro no va otra tarjeta con su borde y su X encima (Carlos, 16 dic). En una fila que se abre, lo que la fila ya dice (quién, tipo, monto) no se repite |
 
 ## 2. Reglas de estilo
 

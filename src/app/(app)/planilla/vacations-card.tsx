@@ -69,13 +69,15 @@ export function VacationsRow({ employee, totalCents }: { employee: PayrollEmploy
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = data?.leaves.filter((l) => !l.inOpening && l.toDate >= today).sort((x, y) => x.fromDate.localeCompare(y.fromDate))[0];
   const days = (n: number) => tv(n === 1 ? "vac_days_one" : "vac_days", { n });
+  // Fechas que no se parten al final de la línea («8-» arriba y «Ene-27» abajo): guiones que no cortan.
+  const nb = (d: string) => d.replace(/-/g, "\u2011");
   const notes = data
     ? [
-        data.nextDue ? tv("vac_next", { date: formatDateCompact(lang, data.nextDue) }) : null,
+        data.nextDue ? tv("vac_next", { date: nb(formatDateCompact(lang, data.nextDue)) }) : null,
         upcoming
           ? tv("vac_upcoming", {
-              from: formatDateCompact(lang, upcoming.fromDate),
-              to: formatDateCompact(lang, upcoming.toDate),
+              from: nb(formatDateCompact(lang, upcoming.fromDate)),
+              to: nb(formatDateCompact(lang, upcoming.toDate)),
               amount: formatCents(upcoming.detail.reduce((sum, x) => sum + x.c, 0)),
             })
           : null,
@@ -121,7 +123,17 @@ export function VacationsRow({ employee, totalCents }: { employee: PayrollEmploy
           <ChevronRight className={`mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`} />
           <span className="min-w-0">
             <span className="block text-foreground">{tv("vac_row_title")}</span>
-            {notes.length > 0 && <span className="block text-xs text-muted-foreground">{notes.join(" · ")}</span>}
+            {/* Cada dato entero en su línea si no cabe (no «8-» arriba y «Ene-27» abajo, Carlos 16 dic). */}
+            {notes.length > 0 && (
+              <span className="flex flex-wrap gap-x-1 text-xs text-muted-foreground">
+                {notes.map((n, k) => (
+                  <span key={k}>
+                    {k > 0 && "· "}
+                    {n}
+                  </span>
+                ))}
+              </span>
+            )}
           </span>
         </span>
         <span className="shrink-0 text-right">

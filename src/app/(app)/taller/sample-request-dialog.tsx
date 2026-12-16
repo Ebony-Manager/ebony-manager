@@ -256,6 +256,12 @@ export function SampleRequestDialog({
                           </Select>
                         </Field>
                       )}
+                      {/* Dentro de la columna de los campos: alineado con ellos (Carlos, 16 dic). */}
+                      {!l.id && (
+                        <div className="sm:col-span-2 empty:hidden">
+                          <PriorUseWarning name={l.name} excludeWorkOrderId={order?.id ?? null} />
+                        </div>
+                      )}
                     </div>
                     {lines.length > 1 && (!l.id || canRemoveSamples) && (
                       <Button
@@ -270,7 +276,6 @@ export function SampleRequestDialog({
                       </Button>
                     )}
                   </div>
-                  {!l.id && <PriorUseWarning name={l.name} excludeWorkOrderId={order?.id ?? null} />}
                   {!l.id && <PhotoPicker files={l.photos} onChange={(photos) => setLine(l.key, { photos })} required={isMatchSample(l.kind)} label={tt("ref_photos")} addLabel={tt("add_photos")} removeLabel={tt("remove_file")} />}
                 </div>
               ))}

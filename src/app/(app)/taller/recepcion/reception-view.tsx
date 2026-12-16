@@ -11,7 +11,7 @@ import { RemoveButton } from "@/components/shared/remove-button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
+import { EmptyState, PAGE_CLASS, PageHeader } from "@/components/shared/page-header";
 import { BOARD_CARD_DONE, BoardColumn, BoardColumnEmpty, boardCardAccent } from "@/components/shared/board-column";
 import { STATUS, TONE_COLOR, TONE_TEXT } from "@/lib/ui/status";
 import { cn } from "@/lib/utils";
@@ -46,6 +46,8 @@ export function ReceptionView({ orders, tabs, initialOpenId = null }: { orders: 
     { key: "pedida" as const, list: pending, icon: Truck, title: rt("tab_pending"), empty: rt("empty_pending") },
     { key: "recibida" as const, list: received, icon: PackageCheck, title: rt("tab_received"), empty: rt("empty_received") },
   ];
+  const tiles = (st: (typeof stages)[number]) =>
+    st.list.map((o) => <OrderTile key={o.id} order={o} rt={rt} onOpen={() => setOpenId(o.id)} />);
   const column = (st: (typeof stages)[number]) => (
     <BoardColumn key={st.key} icon={st.icon} color={TONE_COLOR[STATUS[`order_${st.key}`].tone]} title={st.title} count={st.list.length}>
       {st.list.length === 0 ? (
@@ -68,7 +70,14 @@ export function ReceptionView({ orders, tabs, initialOpenId = null }: { orders: 
         fill
         options={stages.map((st) => ({ value: st.key, label: `${st.title} (${st.list.length})`, icon: st.icon, iconClass: TONE_TEXT[STATUS[`order_${st.key}`].tone] }))}
       />
-      <div className="lg:hidden">{column(stages.find((st) => st.key === tab)!)}</div>
+      {/* Como Trabajos, Diseño y Ventas: en el teléfono, debajo del selector van las tarjetas sin la cabecera de la columna
+          (ya la dice el selector). */}
+      <div className="flex flex-col gap-2 lg:hidden">
+        {(() => {
+          const st = stages.find((x) => x.key === tab)!;
+          return st.list.length === 0 ? <EmptyState>{st.empty}</EmptyState> : tiles(st);
+        })()}
+      </div>
       <div className="hidden gap-3 lg:grid lg:grid-cols-2">{stages.map(column)}</div>
 
       {/* La orden abierta: sus entregas por proveedor, para recibir y anotar problemas. */}
@@ -136,8 +145,9 @@ function OrderTile({ order, rt, onOpen }: { order: ReceptionOrder; rt: Rt; onOpe
 function OrderCard({ order, rt }: { order: ReceptionOrder; rt: Rt }) {
   const open = order.deliveries.reduce((n, d) => n + d.issues.filter((i) => i.status !== "resuelta").length, 0);
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
-      <div className="flex flex-wrap items-start gap-2">
+    // Va dentro de la ventana: sin borde propio (no tarjeta sobre tarjeta) y con aire a la derecha para la X.
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start gap-2 pr-8">
         <div className="min-w-0 flex-1">
           <p className="text-base font-semibold text-foreground">
             {order.code} · {order.projectName}
@@ -484,8 +494,27 @@ function ReceiveDialog({ delivery, materials, rt, onClose }: { delivery: Recepti
           <DialogTitle>{rt("dialog_title", { supplier: delivery.supplierName })}</DialogTitle>
           <DialogDescription>{rt("dialog_hint")}</DialogDescription>
         </DialogHeader>
+        {/* Cada pregunta con lo suyo justo debajo (Carlos, 16 dic): «Con problemas» → los problemas; «Trajo retales: Sí» →
+            sus medidas. Después las fotos y, al final, las notas. */}
         <div className="flex flex-col gap-5">
-          <FormSection icon={PackageCheck} title={rt("sec_result")}>
+          <FormSection
+            icon={PackageCheck}
+            title={rt("sec_result")}
+            error={error("issues")}
+            action={problems ? (<Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    touch();
+                    setIssues((l) => [...l, newIssue(Math.max(0, ...l.map((i) => i.key)) + 1)]);
+                    clear("issues");
+                  }}
+                >
+                  <Plus className="size-4" />
+                  {rt("add_another")}
+                </Button>) : undefined}
+          >
             <Field label={rt("f_complete")} required>
               <SegmentedFilter
                 value={complete}
@@ -504,6 +533,50 @@ function ReceiveDialog({ delivery, materials, rt, onClose }: { delivery: Recepti
                 ]}
               />
             </Field>
+            {problems && <p className="-mt-1 text-xs text-muted-foreground">{rt("issues_note")}</p>}
+            {problems &&
+              issues.map((i, n) => (
+                <div key={i.key} className="flex flex-col gap-3 rounded-lg border border-border p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-muted-foreground">{rt("issue_n", { n: n + 1 })}</span>
+                    {(issues.length > 1 || hasOpenBefore) && (
+                      <RemoveButton label={rt("remove_issue")} onClick={() => setIssues((l) => l.filter((x) => x.key !== i.key))} />
+                    )}
+                  </div>
+                  <IssueFields
+                    supplierRowId={delivery.supplierRowId}
+                    issue={i}
+                    errors={{ description: error(`desc_${i.key}`), photos: error(`photo_${i.key}`) }}
+                    onChange={(next) => {
+                      touch();
+                      setIssues((l) => l.map((x) => (x.key === i.key ? next : x)));
+                      if (next.description.trim()) clear(`desc_${i.key}`);
+                      if (next.photos.length) clear(`photo_${i.key}`);
+                    }}
+                    rt={rt}
+                  />
+                </div>
+              ))}
+          </FormSection>
+
+          <FormSection
+            icon={Ruler}
+            title={rt("sec_offcuts")}
+            error={error("offcuts")}
+            action={retales === "si" ? (<Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    touch();
+                    setOffcuts((l) => [...l, newOffcut(Math.max(0, ...l.map((o) => o.key)) + 1)]);
+                    clear("offcuts");
+                  }}
+                >
+                  <Plus className="size-4" />
+                  {rt("add_offcut")}
+                </Button>) : undefined}
+          >
             <Field label={rt("f_retales")} required>
               <SegmentedFilter
                 value={retales}
@@ -522,41 +595,9 @@ function ReceiveDialog({ delivery, materials, rt, onClose }: { delivery: Recepti
                 ]}
               />
             </Field>
-            <Field label={rt("f_note")}>
-              <Textarea
-                rows={2}
-                value={note}
-                placeholder={rt("note_ph")}
-                onChange={(e) => {
-                  touch();
-                  setNote(e.target.value);
-                }}
-              />
-            </Field>
-          </FormSection>
-
-          {retales === "si" && (
-            <FormSection
-              icon={Ruler}
-              title={rt("sec_offcuts")}
-              note={rt("offcuts_note")}
-              error={error("offcuts")}
-              action={
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    touch();
-                    setOffcuts((l) => [...l, newOffcut(Math.max(0, ...l.map((o) => o.key)) + 1)]);
-                    clear("offcuts");
-                  }}
-                >
-                  <Plus className="size-4" />
-                  {rt("add_offcut")}
-                </Button>
-              }
-            >
+            {retales === "si" && (
+              <>
+                <p className="-mt-1 text-xs text-muted-foreground">{rt("offcuts_note")}</p>
               {delivery.offcuts.length > 0 && (
                 <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
                   {delivery.offcuts.map((o, i) => (
@@ -586,8 +627,9 @@ function ReceiveDialog({ delivery, materials, rt, onClose }: { delivery: Recepti
                   onRemove={() => setOffcuts((l) => l.filter((x) => x.key !== o.key))}
                 />
               ))}
-            </FormSection>
-          )}
+              </>
+            )}
+          </FormSection>
 
           <FormSection icon={Images} title={rt("sec_photos")} note={rt("photos_note")} error={error("photos")} required>
             <PhotoPicker
@@ -604,52 +646,17 @@ function ReceiveDialog({ delivery, materials, rt, onClose }: { delivery: Recepti
             />
           </FormSection>
 
-          {problems && (
-            <FormSection
-              icon={TriangleAlert}
-              title={rt("sec_issues")}
-              note={rt("issues_note")}
-              error={error("issues")}
-              action={
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    touch();
-                    setIssues((l) => [...l, newIssue(Math.max(0, ...l.map((i) => i.key)) + 1)]);
-                    clear("issues");
-                  }}
-                >
-                  <Plus className="size-4" />
-                  {rt("add_another")}
-                </Button>
-              }
-            >
-              {issues.map((i, n) => (
-                <div key={i.key} className="flex flex-col gap-3 rounded-lg border border-border p-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-muted-foreground">{rt("issue_n", { n: n + 1 })}</span>
-                    {(issues.length > 1 || hasOpenBefore) && (
-                      <RemoveButton label={rt("remove_issue")} onClick={() => setIssues((l) => l.filter((x) => x.key !== i.key))} />
-                    )}
-                  </div>
-                  <IssueFields
-                    supplierRowId={delivery.supplierRowId}
-                    issue={i}
-                    errors={{ description: error(`desc_${i.key}`), photos: error(`photo_${i.key}`) }}
-                    onChange={(next) => {
-                      touch();
-                      setIssues((l) => l.map((x) => (x.key === i.key ? next : x)));
-                      if (next.description.trim()) clear(`desc_${i.key}`);
-                      if (next.photos.length) clear(`photo_${i.key}`);
-                    }}
-                    rt={rt}
-                  />
-                </div>
-              ))}
-            </FormSection>
-          )}
+            <Field label={rt("f_note")}>
+              <Textarea
+                rows={2}
+                value={note}
+                placeholder={rt("note_ph")}
+                onChange={(e) => {
+                  touch();
+                  setNote(e.target.value);
+                }}
+              />
+            </Field>
         </div>
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" onClick={() => void requestClose()} disabled={saving}>

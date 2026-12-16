@@ -150,7 +150,7 @@ export function AsistenciaView({ onApplied, canPayroll = true }: { onApplied: ()
   const { proposals, unmatched } = React.useMemo(
     () =>
       ready
-        ? buildProposal({ from: range.from, to: range.to, punches: loaded.punches, employees, links, resolutions: loaded.resolutions, holidays: loaded.holidays, vacations: loaded.vacationDays, clockUntil: loaded.status.lastReloj?.date ?? null, today: todayInPanama() })
+        ? buildProposal({ from: range.from, to: range.to, punches: loaded.punches, employees, links, resolutions: loaded.resolutions, holidays: loaded.holidays, vacations: loaded.vacationDays, vacationLabel: tg("att_vacation_day"), clockUntil: loaded.status.lastReloj?.date ?? null, today: todayInPanama() })
         : { proposals: [], unmatched: [] },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- range sale de `period`, que ya define `ready`.
     [ready, loaded, employees, links]

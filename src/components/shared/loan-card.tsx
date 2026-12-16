@@ -70,6 +70,28 @@ export function LoanCard({
       ? Math.round((paidCount / installments.length) * 100)
       : 0;
 
+  // En la fila abierta de Pagos la fila ya dice quién, el tipo, el monto, el saldo y la próxima cuota: aquí va plano
+  // (sin tarjeta dentro de la fila, Carlos 16 dic), con lo que falta —cuándo se pidió, notas, acciones— y las cuotas.
+  if (compact) {
+    return (
+      <div className={cn("flex flex-col gap-2 text-xs", (cancelled || done) && "opacity-80")}>
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 text-muted-foreground">
+            {subtitle}
+            {notes && <> · {notes}</>}
+            {extra && <> · {extra}</>}
+          </p>
+          <div className="flex shrink-0 items-center gap-2">
+            {cancelled && <StatusBadge status="loan_forgiven">{tt("lc_forgiven")}</StatusBadge>}
+            {done && <StatusBadge status="closing_paid">{tt("lc_paid")}</StatusBadge>}
+            {actions && <div className="flex items-center gap-0.5">{actions}</div>}
+          </div>
+        </div>
+        {installments.length > 0 && <InstallmentList installments={installments} next={next} cancelled={cancelled} onAdjust={onAdjust} tt={tt} />}
+      </div>
+    );
+  }
+
   return (
     <article
       className={cn(
@@ -137,62 +159,78 @@ export function LoanCard({
               />
             </button>
           )}
-          {open && (
-            <ul className="mt-1 flex flex-col divide-y divide-border">
-              {installments.map((i, n) => (
-                <li
-                  key={i.key}
-                  className="flex min-h-9 items-center gap-2 py-1"
-                >
-                  <span className="w-5 shrink-0 tabular-nums text-muted-foreground">
-                    {n + 1}.
-                  </span>
-                  <span
-                    className={cn(
-                      "min-w-0 flex-1 truncate",
-                      i.paid ? "text-muted-foreground" : "text-foreground",
-                    )}
-                  >
-                    {i.label}
-                  </span>
-                  <span className="tabular-nums text-foreground">
-                    {formatCents(i.amountCents)}
-                  </span>
-                  <span className="w-24 shrink-0 text-right">
-                    {i.paid ? (
-                      <StatusBadge status="closing_paid">
-                        {tt("loan_installment_paid_badge")}
-                      </StatusBadge>
-                    ) : cancelled ? null : i === next ? (
-                      <StatusBadge status="loan_next">
-                        {tt("lc_inst_next")}
-                      </StatusBadge>
-                    ) : (
-                      <StatusBadge status="loan_pending">
-                        {tt("lc_inst_pending")}
-                      </StatusBadge>
-                    )}
-                  </span>
-                  <span className="w-7 shrink-0">
-                    {!i.paid && !cancelled && onAdjust && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-7 text-muted-foreground hover:text-foreground"
-                        title={tt("loan_installment_adjust")}
-                        aria-label={tt("loan_installment_adjust")}
-                        onClick={() => onAdjust(i.key)}
-                      >
-                        <Pencil className="size-3.5" />
-                      </Button>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          {open && <InstallmentList installments={installments} next={next} cancelled={cancelled} onAdjust={onAdjust} tt={tt} />}
         </div>
       )}
     </article>
+  );
+}
+
+function InstallmentList({
+  installments,
+  next,
+  cancelled,
+  onAdjust,
+  tt,
+}: {
+  installments: LoanCardInstallment[];
+  next: LoanCardInstallment | undefined;
+  cancelled: boolean;
+  onAdjust?: (key: string) => void;
+  tt: (k: keyof typeof strings.planilla) => string;
+}) {
+  return (
+    <ul className="mt-1 flex flex-col divide-y divide-border">
+      {installments.map((i, n) => (
+        <li
+          key={i.key}
+          className="flex min-h-9 items-center gap-2 py-1"
+        >
+          <span className="w-5 shrink-0 tabular-nums text-muted-foreground">
+            {n + 1}.
+          </span>
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate",
+              i.paid ? "text-muted-foreground" : "text-foreground",
+            )}
+          >
+            {i.label}
+          </span>
+          <span className="tabular-nums text-foreground">
+            {formatCents(i.amountCents)}
+          </span>
+          <span className="w-24 shrink-0 text-right">
+            {i.paid ? (
+              <StatusBadge status="closing_paid">
+                {tt("loan_installment_paid_badge")}
+              </StatusBadge>
+            ) : cancelled ? null : i === next ? (
+              <StatusBadge status="loan_next">
+                {tt("lc_inst_next")}
+              </StatusBadge>
+            ) : (
+              <StatusBadge status="loan_pending">
+                {tt("lc_inst_pending")}
+              </StatusBadge>
+            )}
+          </span>
+          <span className="w-7 shrink-0">
+            {!i.paid && !cancelled && onAdjust && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7 text-muted-foreground hover:text-foreground"
+                title={tt("loan_installment_adjust")}
+                aria-label={tt("loan_installment_adjust")}
+                onClick={() => onAdjust(i.key)}
+              >
+                <Pencil className="size-3.5" />
+              </Button>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

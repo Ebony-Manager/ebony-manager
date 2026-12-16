@@ -101,6 +101,8 @@ export function buildProposal(input: {
   holidays?: Readonly<Record<string, string>>;
   /** Días de vacación registrados: para esa persona cuentan como feriado (no son falta). */
   vacations?: readonly { employeeId: string; date: string }[];
+  /** Cómo se nombra ese día (en el idioma de quien mira); por defecto «Vacaciones». */
+  vacationLabel?: string;
   /** Última fecha del archivo del reloj cargado (ver analyzePeriod). */
   clockUntil?: string | null;
 }): { proposals: EmployeeProposal[]; unmatched: string[] } {
@@ -111,7 +113,7 @@ export function buildProposal(input: {
   const { matched, unmatched } = matchEmployees(inRange.filter((p) => !p.employeeId).map((p) => p.name), employees, input.links);
 
   const vacationsBy = new Map<string, Record<string, string>>();
-  for (const v of input.vacations ?? []) vacationsBy.set(v.employeeId, { ...(vacationsBy.get(v.employeeId) ?? {}), [v.date]: "Vacaciones" });
+  for (const v of input.vacations ?? []) vacationsBy.set(v.employeeId, { ...(vacationsBy.get(v.employeeId) ?? {}), [v.date]: input.vacationLabel ?? "Vacaciones" });
   const holidaysFor = (id: string) => (vacationsBy.has(id) ? { ...input.holidays, ...vacationsBy.get(id) } : input.holidays);
 
   const byEmployee = new Map<string, RawPunch[]>();
