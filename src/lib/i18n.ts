@@ -5273,7 +5273,6 @@ export const strings = {
     tab_pending: { es: "Por recibir", en: "To receive" },
     tab_received: { es: "Recibida · por armar", en: "Received · to assemble" },
     empty_column: { es: "Nada aquí", en: "Nothing here" },
-    delivered_n: { es: "{n} de {total} proveedores entregaron", en: "{n} of {total} suppliers delivered" },
     next_delivery: { es: "Próxima entrega", en: "Next delivery" },
     empty_pending: { es: "No hay órdenes pedidas esperando entrega.", en: "No ordered production waiting for delivery." },
     empty_received: { es: "No hay órdenes recibidas en los últimos 30 días.", en: "No orders received in the last 30 days." },
