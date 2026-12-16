@@ -211,3 +211,24 @@ Todo lo que haga la app más barata, más rápida o más estable:
   equipo (marca en el navegador); el servidor busca la lista una sola vez al día para todos (`unstable_cache` con el día en la llave)
   y solo mira «soy yo» si alguien cumple. El layout ya no la pide. Estimado: −900 consultas/día y menos fotos repetidas.
   Lo de Carlos: «una vez al día, se ve una vez y chao». Un cumpleaños agregado a mitad del día sale al día siguiente.
+
+### 16 dic 2026 (revisión completa del jueves, adelantada al miércoles por pedido de Carlos; cubre lun 14 22:37 → mié 16 22:00 UTC)
+| Día (24 h hasta ~16:35 Panamá) | Consultas | Fotos (HIT) | `save_quote` | `profiles` | `projects` | Taller | ledger / payroll | `payroll_employees` |
+|---|---|---|---|---|---|---|---|---|
+| Mar 15 | 19,572 | 2,602 (80 %) | 320 | 2,314 | 459 | 84 | 245 / 778 | 1,077 |
+| Mié 16 | 17,711 | 2,366 (81 %) | 621 | 2,655 | 528 | 77 | 519 / 403 | 432 |
+- **Cumpleaños arreglado (`b6e0900`, 14:45 UTC):** la búsqueda de cumpleaños pasó de 105 veces (antes) a 1 en las 7 h siguientes;
+  `payroll_employees` 1,077 → 432. Sin 5xx; picos 236/min y 217/min, sin bucles. Vercel: solo `url.parse()`; 0 despliegues fallidos.
+- **Captura de Vercel → Usage (mié 16, 30 días):** Fluid Active CPU **3 h 15 m / 4 h** (11 dic: 2 h 59 m) · Function Invocations
+  **291K** (11 dic: 288K) · CDN 195K · Fast Origin Transfer 3.91 GB / 10 GB. Las invocaciones casi no subieron aunque el uso real
+  sí (Supabase pasó de ~8–10 mil a 14–19 mil consultas al día): el arreglo del menú (`NavLink`) está funcionando. El CPU subió
+  16 min en 5 días: los días nuevos gastan más CPU por invocación.
+- **De dónde sale ese CPU extra: las miniaturas de fotos.** En 24 h, `/api/foto` (que achica cada foto con sharp, ~70–90 ms de CPU
+  cada una) bajó de Supabase: `inventory-photos` 668 (95 distintas), `employee-photos` 515 (**solo 25 distintas**, ~20 veces cada
+  una), `contractor-photos` 164 (9 distintas), `inspection-photos` 169, `quote-images` 133. Las fotos del personal se piden mucho
+  por Ponchar y los avatares: cada teléfono nuevo las baja y el servidor las vuelve a achicar. ≈ 1,650 achicadas/día ≈ 2 min de
+  CPU/día ≈ 1 h de las 4 h.
+- **Propuesto (pendiente del sí de Carlos):** que el servidor guarde en memoria las miniaturas ya achicadas (siguen pasando por el
+  control de permisos de cada usuario) para no volver a achicar la misma foto. Estimado: −30–60 min de CPU al mes. Cambio solo de
+  código; no toca datos.
+- Proyección: si sigue subiendo ~3 min/día, el CPU llegaría a 4 h a fines de diciembre (los feriados pueden frenarlo).
