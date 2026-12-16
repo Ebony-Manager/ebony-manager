@@ -1,6 +1,6 @@
 # AUDIT.md — marcador de la auditoría de diseño
 
-**Último commit auditado:** `3f3701a` (10 dic 2026) — informe: `audits/2026-12-10.md`
+**Último commit auditado:** `fb8536c` (16 dic 2026) — informe: `audits/2026-12-16.md`
 
 La revisión de los miércoles audita **solo lo que cambió desde este commit** (`git diff <último commit>..main`), lo anotado en
 `audits/PENDIENTES.md` y las pantallas que eso afecta. Al terminar, deja el informe en `audits/AAAA-MM-DD.md` y
