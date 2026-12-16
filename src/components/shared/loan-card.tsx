@@ -69,7 +69,6 @@ export function LoanCard({
     installments.length > 0
       ? Math.round((paidCount / installments.length) * 100)
       : 0;
-  const last = installments[installments.length - 1];
 
   return (
     <article
@@ -78,73 +77,47 @@ export function LoanCard({
         (cancelled || done) && "opacity-80",
       )}
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-foreground">
-            {title} ·{" "}
-            <span className="tabular-nums">{formatCents(amountCents)}</span>
+            {title} · <span className="tabular-nums">{formatCents(amountCents)}</span>
           </p>
-          <p className="mt-0.5 text-muted-foreground">{subtitle}</p>
+          <p className="mt-0.5 text-muted-foreground">
+            {subtitle}
+            {notes && <> · {notes}</>}
+          </p>
           {extra && <p className="mt-0.5 text-muted-foreground">{extra}</p>}
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {cancelled && (
-            <StatusBadge status="loan_forgiven">
-              {tt("lc_forgiven")}
-            </StatusBadge>
+        <div className="flex shrink-0 items-center gap-2">
+          {cancelled && <StatusBadge status="loan_forgiven">{tt("lc_forgiven")}</StatusBadge>}
+          {done && <StatusBadge status="closing_paid">{tt("lc_paid")}</StatusBadge>}
+          {!compact && !cancelled && !done && (
+            <div className="text-right">
+              <p className="text-muted-foreground">{tt("lc_balance")}</p>
+              <p className="text-sm font-semibold tabular-nums text-foreground">{formatCents(balance)}</p>
+            </div>
           )}
-          {done && (
-            <StatusBadge status="closing_paid">{tt("lc_paid")}</StatusBadge>
-          )}
-          {actions}
+          {actions && <div className="flex items-center gap-0.5">{actions}</div>}
         </div>
       </div>
 
-      {!compact && installments.length > 1 && (
-        <div className="flex items-center gap-2">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full bg-walnut"
-              style={{ width: `${progress}%` }}
-            />
+      {!compact && installments.length > 1 && !cancelled && !done && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="h-1.5 min-w-32 flex-1 overflow-hidden rounded-full bg-muted">
+            <div className="h-full bg-walnut" style={{ width: `${progress}%` }} />
           </div>
-          <span className="whitespace-nowrap tabular-nums text-muted-foreground">
+          <span className="tabular-nums text-muted-foreground">
             {paidCount} {tt("loan_of")} {installments.length}
+            {next && (
+              <>
+                {" · "}
+                {tt("lc_next")}: <span className="text-foreground">{next.label} · {formatCents(next.amountCents)}</span>
+              </>
+            )}
           </span>
         </div>
       )}
 
-      {!compact && !cancelled && !done && (
-        <dl className="grid grid-cols-3 gap-2">
-          <div className="min-w-0">
-            <dt className="text-muted-foreground">{tt("lc_balance")}</dt>
-            <dd className="text-sm font-semibold tabular-nums text-foreground">
-              {formatCents(balance)}
-            </dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-muted-foreground">{tt("lc_next")}</dt>
-            <dd className="text-foreground">
-              {next ? (
-                <>
-                  {next.label}
-                  <span className="block tabular-nums text-muted-foreground">
-                    {formatCents(next.amountCents)}
-                  </span>
-                </>
-              ) : (
-                "—"
-              )}
-            </dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-muted-foreground">{tt("lc_ends")}</dt>
-            <dd className="truncate text-foreground">{last?.label ?? "—"}</dd>
-          </div>
-        </dl>
-      )}
-
-      {notes && <p className="text-muted-foreground">{notes}</p>}
 
       {installments.length > 0 && (
         <div className={compact ? undefined : "border-t border-border pt-2"}>
