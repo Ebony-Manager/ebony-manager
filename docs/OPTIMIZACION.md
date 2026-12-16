@@ -200,3 +200,14 @@ Todo lo que haga la app más barata, más rápida o más estable:
   sáb no pudo ver los errores (permiso denegado esa vez). El cambio de menú `NavLink` (11 dic) está en producción; su efecto en el
   CPU de Vercel se ve en la captura de Usage (pendiente de Carlos, ~18 dic).
 - Revisión diaria: desde el 13 dic solo mar/mié/vie (Carlos); sábados y domingos se pierden (poco uso).
+
+### 16 dic 2026 — aviso de cumpleaños (revisión diaria del mar 15 + arreglo aprobado por Carlos)
+- **Mar 15 (24 h hasta 16:35 Panamá):** 19,572 consultas (máximo desde nov) · fotos 2,602 (80 % HIT) · `save_quote` 320 ·
+  `profiles` 2,314 · `projects` 459 · Taller 84 · ledger / payroll 245 / 778 · `payroll_employees` 1,077 · `my_staff_photo` 343 ·
+  sin 5xx · pico 236/min (3 IP), sin bucles. Parte es Ponchar (selfies).
+- **Causa encontrada:** el aviso de cumpleaños (`services/birthdays.ts`) se armaba en el layout `(app)` en **cada pantalla**:
+  empleados + contratistas + `allowed_emails` y la foto firmada de nuevo (≈ 300 × 3 consultas al día, y la foto se volvía a bajar).
+- **Arreglo (`birthday-actions.ts`, `birthday-banner.tsx`):** el aviso pregunta quién cumple solo la primera vez del día en cada
+  equipo (marca en el navegador); el servidor busca la lista una sola vez al día para todos (`unstable_cache` con el día en la llave)
+  y solo mira «soy yo» si alguien cumple. El layout ya no la pide. Estimado: −900 consultas/día y menos fotos repetidas.
+  Lo de Carlos: «una vez al día, se ve una vez y chao». Un cumpleaños agregado a mitad del día sale al día siguiente.

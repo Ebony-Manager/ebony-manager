@@ -9,33 +9,44 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
 import type { BirthdayPerson } from "@/services/birthdays";
+import { getTodayBirthdaysAction } from "@/app/(app)/birthday-actions";
 
 const KEY = "ebony.bday.seen";
 const AUTO_CLOSE_MS = 10_000;
 
 /**
  * Aviso de cumpleaños: una sola vez al día en cada equipo, con la foto de la persona y confeti. Se cierra con
- * «¡Entendido!» o solo a los 10 segundos.
+ * «¡Entendido!» o solo a los 10 segundos. Pregunta quién cumple solo la primera vez del día en cada equipo; después,
+ * ni pregunta (Carlos, 16 dic: antes se buscaba en cada pantalla). Si nadie cumple, no muestra nada.
  */
-export function BirthdayBanner({ people }: { people: BirthdayPerson[] }) {
+export function BirthdayBanner() {
   const { lang } = useLang();
   const tn = (k: keyof typeof strings.nav) => t(lang, strings.nav[k]);
-  const [open, setOpen] = React.useState(false);
-  const day = people.length ? new Date().toDateString() : "";
+  const [people, setPeople] = React.useState<BirthdayPerson[]>([]);
 
   React.useEffect(() => {
-    if (!day) return;
+    const day = new Date().toDateString();
     try {
       if (localStorage.getItem(KEY) === day) return;
       localStorage.setItem(KEY, day);
     } catch {}
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- si ya se vio hoy solo se sabe en el navegador, al montar.
-    setOpen(true);
-    const id = window.setTimeout(() => setOpen(false), AUTO_CLOSE_MS);
-    return () => window.clearTimeout(id);
-  }, [day]);
+    let alive = true;
+    let timer: number | undefined;
+    getTodayBirthdaysAction()
+      .then((found) => {
+        if (!alive || found.length === 0) return;
+        setPeople(found);
+        timer = window.setTimeout(() => setPeople([]), AUTO_CLOSE_MS);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, []);
 
-  if (!open) return null;
+  if (people.length === 0) return null;
+  const setOpen = (o: boolean) => !o && setPeople([]);
   // Si quien cumple es quien usa la app, se le felicita a ella (Carlos, 14 dic); a los demás, «Hoy cumple…».
   const me = people.find((p) => p.isMe);
   const shown = me ? [me] : people;

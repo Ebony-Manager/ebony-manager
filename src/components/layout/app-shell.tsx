@@ -11,7 +11,6 @@ import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { InstallBanner } from "@/components/layout/install-banner";
 import { PushNudge } from "@/components/layout/push-nudge";
 import { BirthdayBanner } from "@/components/layout/birthday-banner";
-import type { BirthdayPerson } from "@/services/birthdays";
 import { RouteTitle } from "@/components/shared/page-title";
 import { syncPushSubscription } from "@/lib/notifications/push-sync";
 
@@ -23,7 +22,7 @@ import { syncPushSubscription } from "@/lib/notifications/push-sync";
  * holds the modules, and "Más" opens the whole menu (with Notificaciones and the profile) as a bottom sheet. The content scrolls inside <PullToRefresh> (pull down to
  * refresh). The auth gate itself lives in the (app) server layout.
  */
-export function AppShell({ children, pending, birthdays = [] }: { children: React.ReactNode; pending: PendingCounts; birthdays?: BirthdayPerson[] }) {
+export function AppShell({ children, pending }: { children: React.ReactNode; pending: PendingCounts }) {
   const pathname = usePathname();
   // "Más" queda abierto solo en la ruta donde se abrió: al navegar se cierra solo.
   const [openAt, setOpenAt] = useState<string | null>(null);
@@ -49,7 +48,7 @@ export function AppShell({ children, pending, birthdays = [] }: { children: Reac
         <PushNudge />
         <PullToRefresh className="flex-1 overflow-y-auto pb-[var(--app-bottom)] print:overflow-visible print:pb-0">
           <MobileSectionTabs pending={pending} />
-          <BirthdayBanner people={birthdays} />
+          <BirthdayBanner />
           <NoticesProvider count={pending.notices}>{children}</NoticesProvider>
         </PullToRefresh>
         <MobileBottomNav pending={pending} onOpenMenu={() => setOpenAt(pathname)} />
