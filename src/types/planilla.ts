@@ -380,4 +380,6 @@ export interface LoanOverviewRow {
   next: { period: { year: number; month: number; half: 1 | 2 }; amountCents: number } | null;
   /** Última quincena del calendario, si hay cuotas. */
   last: { year: number; month: number; half: 1 | 2 } | null;
+  /** El calendario de cuotas, en orden (para desplegarlo en Pagos). */
+  installments: { period: { year: number; month: number; half: 1 | 2 }; amountCents: number; paid: boolean }[];
 }

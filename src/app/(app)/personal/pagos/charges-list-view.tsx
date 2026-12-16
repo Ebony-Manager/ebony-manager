@@ -5,6 +5,7 @@ import { LoadingBlock } from "@/components/shared/loading-block";
 import { EmptyState } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import toast from "react-hot-toast";
 import { Ban, CheckCircle2, HandCoins, Hourglass, ListChecks, Percent } from "lucide-react";
 
@@ -54,6 +55,8 @@ interface ChargeRow {
   next: { label: string; amountCents: number } | null;
   cancelled: boolean;
   done: boolean;
+  /** Las cuotas, para desplegarlas en la fila. */
+  installments: { label: string; amountCents: number; paid: boolean }[];
 }
 
 /**
@@ -91,6 +94,7 @@ export function ChargesListView({
   const [failed, setFailed] = React.useState(false);
   const [history, setHistory] = React.useState(false);
   const [busy, setBusy] = React.useState<string | null>(null);
+  const [expanded, setExpanded] = React.useState<string | null>(null);
 
   const load = React.useCallback(() => {
     if (!showEmployees) return;
@@ -134,6 +138,7 @@ export function ChargesListView({
           next: r.next ? { label: shortPeriodLabel(lang, r.next.period), amountCents: r.next.amountCents } : null,
           cancelled: r.status === "cancelled",
           done: r.status === "cancelled" || (r.installmentCount > 0 && r.pendingCents === 0),
+          installments: r.installments.map((i) => ({ label: shortPeriodLabel(lang, i.period), amountCents: i.amountCents, paid: i.paid })),
         });
       }
     }
@@ -158,6 +163,7 @@ export function ChargesListView({
           next: l.next ? { label: formatDate(lang, l.next.date), amountCents: l.next.amountCents } : null,
           cancelled: l.status === "cancelled",
           done: l.status === "cancelled" || l.pendingCents === 0,
+          installments: l.installments.map((i) => ({ label: formatDate(lang, i.entryDate), amountCents: i.amountCents, paid: i.paid })),
         });
       }
       // Movimientos sueltos del estado de cuenta (lo registrado sin cuotas): ya descontados.
@@ -182,6 +188,7 @@ export function ChargesListView({
             next: null,
             cancelled: false,
             done: true,
+            installments: [],
           })
         );
     }
@@ -218,8 +225,30 @@ export function ChargesListView({
     router.refresh();
   }
 
-  const open = (r: ChargeRow) =>
-    router.push(`${r.kind === "employee" ? employeeProfilePath(r.personId, "prestamos") : contractorProfilePath(r.personId, "prestamos")}#prestamos`);
+  const profileHref = (r: ChargeRow) =>
+    `${r.kind === "employee" ? employeeProfilePath(r.personId, "prestamos") : contractorProfilePath(r.personId, "prestamos")}#prestamos`;
+  // Tocar la fila despliega sus cuotas ahí mismo; la ficha queda a un enlace.
+  const toggle = (r: ChargeRow) => setExpanded((k) => (k === r.key ? null : r.key));
+  const detail = (r: ChargeRow) => (
+    <div className="flex flex-col gap-2">
+      {r.installments.length > 0 && (
+        <ul className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-3 lg:grid-cols-4">
+          {r.installments.map((i, n) => (
+            <li key={n} className={`flex items-center justify-between gap-2 tabular-nums ${i.paid ? "text-muted-foreground" : "text-foreground"}`}>
+              <span className="flex items-center gap-1">
+                {i.paid ? <CheckCircle2 className="size-3 text-success" aria-hidden /> : <Hourglass className="size-3 text-muted-foreground" aria-hidden />}
+                {n + 1}. {i.label}
+              </span>
+              <span>{formatCents(i.amountCents)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link href={profileHref(r)} className="self-start text-xs font-medium text-primary hover:underline" onClick={(e) => e.stopPropagation()}>
+        {t(lang, strings.contratistas.cl_open_profile)} →
+      </Link>
+    </div>
+  );
   const th = "px-3 py-2 font-medium whitespace-nowrap";
   const typeLabel = (r: ChargeRow) =>
     t(lang, strings.planilla[LEDGER_CATEGORY_LABEL_KEY[r.category as keyof typeof LEDGER_CATEGORY_LABEL_KEY] as keyof typeof strings.planilla]);
@@ -298,7 +327,7 @@ export function ChargesListView({
           {shown.map((r) => {
             const pct = r.count > 0 ? Math.round((r.paidCount / r.count) * 100) : 0;
             return (
-              <li key={r.key} className={`flex flex-col gap-2 px-3 py-3 active:bg-muted/40 ${r.done ? "text-muted-foreground" : ""}`} onClick={() => open(r)}>
+              <li key={r.key} className={`flex flex-col gap-2 px-3 py-3 active:bg-muted/40 ${r.done ? "text-muted-foreground" : ""}`} onClick={() => toggle(r)}>
                 <div className="flex items-center gap-2.5">
                   {r.kind === "employee" ? (
                     <EmployeeAvatar name={r.personName} employeeId={r.personId} sortOrder={r.sortOrder} size="sm" />
@@ -337,6 +366,7 @@ export function ChargesListView({
                     </span>
                   </div>
                 ) : null}
+                {expanded === r.key && detail(r)}
               </li>
             );
           })}
@@ -366,10 +396,11 @@ export function ChargesListView({
                 const pct = r.count > 0 ? Math.round((r.paidCount / r.count) * 100) : 0;
                 const label = typeLabel(r);
                 return (
+                  <React.Fragment key={r.key}>
                   <tr
-                    key={r.key}
                     className={`cursor-pointer border-b border-border last:border-0 hover:bg-muted/30 ${r.done ? "text-muted-foreground" : ""}`}
-                    onClick={() => open(r)}
+                    onClick={() => toggle(r)}
+                    aria-expanded={expanded === r.key}
                   >
                     <td className="px-3 py-2">
                       <span className="flex items-center gap-2 whitespace-nowrap">
@@ -419,6 +450,14 @@ export function ChargesListView({
                       {actions(r)}
                     </td>
                   </tr>
+                  {expanded === r.key && (
+                    <tr className="border-b border-border bg-muted/20">
+                      <td colSpan={8} className="px-4 py-3">
+                        {detail(r)}
+                      </td>
+                    </tr>
+                  )}
+                  </React.Fragment>
                 );
               })}
             </tbody>

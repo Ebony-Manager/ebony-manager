@@ -1199,6 +1199,7 @@ export async function getLoansOverview(): Promise<LoanOverviewRow[]> {
       pendingCents: pending.reduce((s, i) => s + i.amountCents, 0),
       next: pending[0] ? { period: pending[0].period, amountCents: pending[0].amountCents } : null,
       last: inst.length > 0 ? inst[inst.length - 1].period : null,
+      installments: inst,
     };
   });
 }
