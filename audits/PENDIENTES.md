@@ -69,3 +69,4 @@
 - Aviso «Quincena del décimo» (1ª quincena de abril, si el décimo aún no está llenado).
 - Proveedor tachado con check en Producción (cuando llegue la primera entrega).
 | 16 dic | (sesión de módulos) | **Prestaciones, los dos puntos de la revisión hechos**: el «Total acumulado» suma lo que pinta cada línea (`CONCEPTS.reduce` con `c.accrued`); sin prestaciones no hay bloque y el engranaje de la ficha trae «Activar prestaciones» (solo si están apagadas). | Pendiente de ver en pantalla |
+| 16 dic | (sesión de módulos, a pedido de Carlos) | **Prestaciones sin menú «···»**: el bloque solo muestra el total a la derecha; «Activar prestaciones» / «Quitar prestaciones» van en el engranaje de la ficha (`employee-profile-view.tsx`; quitar pide confirmación). | Pendiente de ver en pantalla |
