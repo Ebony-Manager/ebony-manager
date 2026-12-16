@@ -40,3 +40,7 @@ alter table public.vacation_leaves add column if not exists paid_upfront boolean
 -- Cuántos días de vacación se PAGAN en esta quincena (con pago por adelantado, todos en la primera); `vacation_days`
 -- son los que caen en ella (salen del sueldo).
 alter table public.payroll_entries add column if not exists vacation_paid_days integer not null default 0 check (vacation_paid_days >= 0);
+
+-- Días pagados sin salir (se liquidan): gastan días y se pagan en la quincena de `from_date`, pero no salen del sueldo
+-- ni de Asistencia. `detail` lleva un renglón por día pagado, todos con esa fecha.
+alter table public.vacation_leaves add column if not exists payout boolean not null default false;

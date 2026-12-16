@@ -34,6 +34,8 @@ export interface VacationLeaveLike {
   detail: VacationDay[];
   /** Se paga todo en la quincena en que empieza (antes de salir); si no, cada quincena paga sus días. */
   paidUpfront?: boolean;
+  /** Días pagados sin salir (se liquidan): no salen del sueldo, solo se pagan. */
+  payout?: boolean;
 }
 
 const addMonths = (iso: string, months: number): string => {
@@ -160,8 +162,13 @@ export function periodsDetail(setup: VacationSetup, leaves: readonly (VacationLe
 
 /** Lo que vale cada día de una vacación nueva, gastando los períodos que quedan (el más viejo primero). */
 export function allocateLeave(available: readonly VacationPeriod[], from: string, to: string, todayDayCents: number): VacationDay[] {
+  return allocateDates(available, daysBetween(from, to), todayDayCents);
+}
+
+/** Como `allocateLeave`, para unas fechas dadas (días pagados sin salir: la misma fecha repetida, una por día). */
+export function allocateDates(available: readonly VacationPeriod[], dates: readonly string[], todayDayCents: number): VacationDay[] {
   const pool = available.map((p) => ({ ...p }));
-  return daysBetween(from, to).map((d) => {
+  return dates.map((d) => {
     const p = pool.find((x) => x.days > 0);
     if (!p) return { d, c: todayDayCents };
     const c = p.days === 1 ? p.cents : p.dayCents;
@@ -185,7 +192,7 @@ export function vacationByQuincena(leaves: readonly VacationLeaveLike[]): Map<st
     if (l.inOpening || l.detail.length === 0) continue;
     const first = quincenaKey(l.detail[0].d);
     for (const x of l.detail) {
-      at(quincenaKey(x.d)).days += 1;
+      if (!l.payout) at(quincenaKey(x.d)).days += 1;
       const pay = at(l.paidUpfront ? first : quincenaKey(x.d));
       pay.cents += x.c;
       pay.paidDays += 1;

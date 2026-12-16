@@ -341,13 +341,17 @@ export async function getVacationSummaryAction(employeeId: string) {
 }
 
 /** Cuántos días y cuánto vale una vacación, antes de guardarla. */
-export async function previewLeaveAction(employeeId: string, fromDate: string, toDate: string) {
+export async function previewLeaveAction(employeeId: string, fromDate: string, toDate: string, payoutDays?: number) {
   await requireModule("planilla");
+  if (payoutDays) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fromDate) || !Number.isInteger(payoutDays) || payoutDays < 1 || payoutDays > 30) return [];
+    return vacations.previewLeave(employeeId, fromDate, fromDate, payoutDays);
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fromDate) || !/^\d{4}-\d{2}-\d{2}$/.test(toDate) || toDate < fromDate) return [];
   return vacations.previewLeave(employeeId, fromDate, toDate);
 }
 
-export async function createLeaveAction(input: { employeeId: string; fromDate: string; toDate: string; inOpening: boolean; paidUpfront: boolean; notes: string | null }): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function createLeaveAction(input: { employeeId: string; fromDate: string; toDate: string; inOpening: boolean; paidUpfront: boolean; payoutDays?: number; notes: string | null }): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireModule("planilla");
   try {
     await vacations.createLeave({ ...input, notes: input.notes?.trim() || null });

@@ -1247,6 +1247,7 @@ export type Database = {
           to_date: string
           in_opening: boolean
           paid_upfront: boolean
+          payout: boolean
           detail: Json
           notes: string | null
           created_by: string | null
@@ -1259,6 +1260,7 @@ export type Database = {
           to_date: string
           in_opening?: boolean
           paid_upfront?: boolean
+          payout?: boolean
           detail?: Json
           notes?: string | null
           created_by?: string | null
@@ -1271,6 +1273,7 @@ export type Database = {
           to_date?: string
           in_opening?: boolean
           paid_upfront?: boolean
+          payout?: boolean
           detail?: Json
           notes?: string | null
           created_by?: string | null

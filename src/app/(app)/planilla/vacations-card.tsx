@@ -25,9 +25,13 @@ const qLabel = (key: string) => {
 };
 
 /** Cómo queda en la planilla: en qué quincena se paga y cuántos días se restan del sueldo en cada una. */
-function planLines(detail: VacationDay[], paidUpfront: boolean, tv: (k: keyof typeof strings.planilla, vars?: Record<string, string | number>) => string): string[] {
-  const byQ = vacationByQuincena([{ fromDate: "", toDate: "", inOpening: false, detail, paidUpfront }]);
-  return [...byQ].map(([k, v]) => tv(v.cents > 0 ? "vac_q_paid" : "vac_q_days", { q: qLabel(k), n: v.days, amount: formatCents(v.cents) }));
+function planLines(detail: VacationDay[], paidUpfront: boolean, tv: (k: keyof typeof strings.planilla, vars?: Record<string, string | number>) => string, payout = false): string[] {
+  const byQ = vacationByQuincena([{ fromDate: "", toDate: "", inOpening: false, detail, paidUpfront, payout }]);
+  return [...byQ].map(([k, v]) =>
+    payout
+      ? tv("vac_q_payout", { q: qLabel(k), n: v.paidDays, amount: formatCents(v.cents) })
+      : tv(v.cents > 0 ? "vac_q_paid" : "vac_q_days", { q: qLabel(k), n: v.days, amount: formatCents(v.cents) }),
+  );
 }
 
 /**
@@ -87,15 +91,16 @@ export function VacationsRow({ employee, totalCents }: { employee: PayrollEmploy
   const leaveLine = (id: string, n: number) => {
     const l = data?.leaves.find((x) => x.id === id);
     if (!l) return null;
-    const total = Math.round((Date.parse(l.toDate) - Date.parse(l.fromDate)) / 86_400_000) + 1;
+    const total = l.payout ? l.detail.length : Math.round((Date.parse(l.toDate) - Date.parse(l.fromDate)) / 86_400_000) + 1;
     const value = l.detail.reduce((sum, x) => sum + x.c, 0);
-    const how = l.inOpening ? tv("vac_how_before") : l.paidUpfront ? tv("vac_how_upfront") : tv("vac_how_each");
+    const how = l.inOpening ? tv("vac_how_before") : l.payout ? tv("vac_how_payout") : l.paidUpfront ? tv("vac_how_upfront") : tv("vac_how_each");
     return (
       <li key={`${id}-${n}`} className="flex items-center gap-2">
         <Palmtree className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
           <span className="text-foreground">
-            {formatDateCompact(lang, l.fromDate)} – {formatDateCompact(lang, l.toDate)} · {n === total ? days(n) : tv("vac_part", { n, total })}
+            {l.payout ? formatDateCompact(lang, l.fromDate) : `${formatDateCompact(lang, l.fromDate)} – ${formatDateCompact(lang, l.toDate)}`} ·{" "}
+            {n === total ? days(n) : tv("vac_part", { n, total })}
             {value > 0 && n === total && ` · ${formatCents(value)}`}
           </span>
           <span className="text-muted-foreground"> · {how}</span>
@@ -186,25 +191,34 @@ function LeaveDialog({ employee, onOpenChange, onSaved }: { employee: PayrollEmp
   const [from, setFrom] = React.useState("");
   const [to, setTo] = React.useState("");
   const [paidUpfront, setPaidUpfront] = React.useState(true);
+  // Pagar días sin salir (liquidarlos): cuántos y en qué fecha (su quincena); no hay «hasta».
+  const [payout, setPayout] = React.useState(false);
+  const [payoutDays, setPayoutDays] = React.useState("");
   const [notes, setNotes] = React.useState("");
   const [preview, setPreview] = React.useState<VacationDay[]>([]);
   const [saving, setSaving] = React.useState(false);
-  const { error, validate, clear } = useFormErrors<"from" | "to">();
+  const { error, validate, clear } = useFormErrors<"from" | "to" | "days">();
+  const n = Number(payoutDays);
+  const daysOk = Number.isInteger(n) && n >= 1 && n <= 30;
+  const ready = payout ? !!from && daysOk : !!from && !!to && to >= from;
 
   React.useEffect(() => {
-    if (!from || !to || to < from) return;
+    if (!ready) return;
     let live = true;
-    void previewLeaveAction(employee.id, from, to).then((d) => live && setPreview(d));
+    void previewLeaveAction(employee.id, from, payout ? from : to, payout ? n : undefined).then((d) => live && setPreview(d));
     return () => {
       live = false;
     };
-  }, [employee.id, from, to]);
-  const shown = from && to && to >= from ? preview : [];
+  }, [employee.id, from, to, payout, n, ready]);
+  const shown = ready ? preview : [];
 
   async function submit() {
-    if (!validate([["from", !from, tv("vac_need_dates")], ["to", !to || to < from, tv("vac_need_order")]])) return;
+    const ok = payout
+      ? validate([["from", !from, tv("vac_need_pay_date")], ["days", !daysOk, tv("vac_need_days")]])
+      : validate([["from", !from, tv("vac_need_dates")], ["to", !to || to < from, tv("vac_need_order")]]);
+    if (!ok) return;
     setSaving(true);
-    const r = await createLeaveAction({ employeeId: employee.id, fromDate: from, toDate: to, inOpening: false, paidUpfront, notes });
+    const r = await createLeaveAction({ employeeId: employee.id, fromDate: from, toDate: payout ? from : to, inOpening: false, paidUpfront, payoutDays: payout ? n : undefined, notes });
     setSaving(false);
     if (!r.ok) return void toast.error(r.error, { duration: 8000 });
     toast.success(tv("vac_saved"));
@@ -220,10 +234,17 @@ function LeaveDialog({ employee, onOpenChange, onSaved }: { employee: PayrollEmp
       onSubmit={submit}
       submitting={saving}
       submitLabel={tv("vac_save")}
-      dirty={() => !!(from || to || notes)}
+      dirty={() => !!(from || to || notes || payoutDays)}
     >
+      <label className="flex items-start gap-2 text-sm text-foreground">
+        <input type="checkbox" className="mt-1" checked={payout} onChange={(e) => setPayout(e.target.checked)} />
+        <span>
+          {tv("vac_payout")}
+          <span className="block text-xs text-muted-foreground">{tv("vac_payout_hint")}</span>
+        </span>
+      </label>
       <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">
-        <Field label={tv("vac_from")} required error={error("from")}>
+        <Field label={payout ? tv("vac_pay_date") : tv("vac_from")} required error={error("from")}>
           <Input
             type="date"
             value={from}
@@ -233,24 +254,42 @@ function LeaveDialog({ employee, onOpenChange, onSaved }: { employee: PayrollEmp
             }}
           />
         </Field>
-        <Field label={tv("vac_to")} required error={error("to")}>
-          <Input
-            type="date"
-            value={to}
-            onChange={(e) => {
-              setTo(e.target.value);
-              clear("to");
-            }}
-          />
-        </Field>
+        {payout ? (
+          <Field label={tv("vac_payout_days")} required error={error("days")}>
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={30}
+              value={payoutDays}
+              onChange={(e) => {
+                setPayoutDays(e.target.value);
+                clear("days");
+              }}
+            />
+          </Field>
+        ) : (
+          <Field label={tv("vac_to")} required error={error("to")}>
+            <Input
+              type="date"
+              value={to}
+              onChange={(e) => {
+                setTo(e.target.value);
+                clear("to");
+              }}
+            />
+          </Field>
+        )}
       </div>
-      <label className="flex items-start gap-2 text-sm text-foreground">
-        <input type="checkbox" className="mt-1" checked={paidUpfront} onChange={(e) => setPaidUpfront(e.target.checked)} />
-        <span>
-          {tv("vac_upfront")}
-          <span className="block text-xs text-muted-foreground">{tv("vac_upfront_hint")}</span>
-        </span>
-      </label>
+      {!payout && (
+        <label className="flex items-start gap-2 text-sm text-foreground">
+          <input type="checkbox" className="mt-1" checked={paidUpfront} onChange={(e) => setPaidUpfront(e.target.checked)} />
+          <span>
+            {tv("vac_upfront")}
+            <span className="block text-xs text-muted-foreground">{tv("vac_upfront_hint")}</span>
+          </span>
+        </label>
+      )}
       <Field label={tv("vac_notes")}>
         <Input value={notes} onChange={(e) => setNotes(e.target.value)} />
       </Field>
@@ -260,7 +299,7 @@ function LeaveDialog({ employee, onOpenChange, onSaved }: { employee: PayrollEmp
             {tv(shown.length === 1 ? "vac_days_one" : "vac_days", { n: shown.length })} · {formatCents(shown.reduce((s, x) => s + x.c, 0))}
           </p>
           <ul className="mt-1 flex flex-col gap-0.5 text-xs text-muted-foreground">
-            {planLines(shown, paidUpfront, tv).map((line) => (
+            {planLines(shown, paidUpfront, tv, payout).map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>

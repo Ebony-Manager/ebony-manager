@@ -3,7 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { quincenaBaseCentsAt } from "@/lib/planilla/salary-history";
-import { allocateLeave, currentPeriodStart, nextCompletion, periodsDetail, type PeriodDetail, quincenaKey, vacationBalance, vacationByQuincena, type VacationDay, type VacationPeriod } from "@/lib/planilla/vacations";
+import { allocateDates, allocateLeave, currentPeriodStart, nextCompletion, periodsDetail, type PeriodDetail, quincenaKey, vacationBalance, vacationByQuincena, type VacationDay, type VacationPeriod } from "@/lib/planilla/vacations";
 import { getSalaryChanges, toSalaryChanges } from "@/services/payroll-salary";
 import { getPayrollEmployee } from "@/services/payroll-employees";
 import { upsertEntry } from "@/services/payroll";
@@ -22,6 +22,8 @@ export interface VacationLeave {
   inOpening: boolean;
   detail: VacationDay[];
   paidUpfront: boolean;
+  /** Días pagados sin salir (liquidados). */
+  payout: boolean;
   notes: string | null;
   /** Ya no se puede borrar: alguna de sus quincenas está pagada (o es de antes de la app). */
   locked: boolean;
@@ -44,7 +46,7 @@ export interface VacationSummary {
   leaves: VacationLeave[];
 }
 
-type Row = { id: string; employee_id: string; from_date: string; to_date: string; in_opening: boolean; detail: unknown; paid_upfront?: boolean; notes: string | null };
+type Row = { id: string; employee_id: string; from_date: string; to_date: string; in_opening: boolean; detail: unknown; paid_upfront?: boolean; payout?: boolean; notes: string | null };
 const mapLeave = (r: Row): VacationLeave => ({
   id: r.id,
   employeeId: r.employee_id,
@@ -53,6 +55,7 @@ const mapLeave = (r: Row): VacationLeave => ({
   inOpening: r.in_opening,
   detail: Array.isArray(r.detail) ? (r.detail as VacationDay[]) : [],
   paidUpfront: r.paid_upfront ?? true,
+  payout: r.payout ?? false,
   notes: r.notes,
   locked: r.in_opening,
 });
@@ -67,7 +70,7 @@ export async function getLeaves(employeeId: string): Promise<VacationLeave[]> {
 /** Días de vacación de todos en un rango (Asistencia: no son faltas). */
 export async function getVacationDays(from: string, to: string): Promise<{ employeeId: string; date: string }[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("vacation_leaves").select("employee_id, from_date, to_date").lte("from_date", to).gte("to_date", from);
+  const { data, error } = await supabase.from("vacation_leaves").select("employee_id, from_date, to_date").eq("payout", false).lte("from_date", to).gte("to_date", from);
   if (error) throw new Error(error.message);
   const out: { employeeId: string; date: string }[] = [];
   for (const r of data ?? [])
@@ -181,24 +184,29 @@ async function syncQuincenas(employeeId: string, quincenas: { year: number; mont
 }
 
 /** Calcula cómo quedaría una vacación (días y valor de cada uno) sin guardarla. */
-export async function previewLeave(employeeId: string, fromDate: string, toDate: string): Promise<VacationDay[]> {
+/** `payoutDays`: días pagados sin salir, en la quincena de `fromDate` (no se usan `toDate` ni las fechas del rango). */
+export async function previewLeave(employeeId: string, fromDate: string, toDate: string, payoutDays?: number): Promise<VacationDay[]> {
   const [{ setup }, leaves] = await Promise.all([setupOf(employeeId), getLeaves(employeeId)]);
   const { periods } = vacationBalance(setup, leaves, fromDate > todayInPanama() ? fromDate : todayInPanama());
-  return allocateLeave(periods, fromDate, toDate, Math.round(setup.monthlyCents / 30));
+  const rate = Math.round(setup.monthlyCents / 30);
+  return payoutDays ? allocateDates(periods, Array.from({ length: payoutDays }, () => fromDate), rate) : allocateLeave(periods, fromDate, toDate, rate);
 }
 
 /**
  * Registra una vacación. `inOpening`: ya está dentro del saldo inicial (de antes de la app): solo historial. Si no,
  * gasta días y la escribe en las quincenas que toca.
  */
-export async function createLeave(input: { employeeId: string; fromDate: string; toDate: string; inOpening: boolean; paidUpfront: boolean; notes: string | null }): Promise<void> {
-  if (input.toDate < input.fromDate) throw new Error("La fecha final es antes de la inicial.");
-  const detail = input.inOpening ? [] : await previewLeave(input.employeeId, input.fromDate, input.toDate);
+export async function createLeave(input: { employeeId: string; fromDate: string; toDate: string; inOpening: boolean; paidUpfront: boolean; payoutDays?: number; notes: string | null }): Promise<void> {
+  const payout = !!input.payoutDays;
+  if (payout && !(Number.isInteger(input.payoutDays) && input.payoutDays! > 0 && input.payoutDays! <= 30)) throw new Error("Pon cuántos días se pagan (1 a 30).");
+  const toDate = payout ? input.fromDate : input.toDate;
+  if (toDate < input.fromDate) throw new Error("La fecha final es antes de la inicial.");
+  const detail = input.inOpening ? [] : await previewLeave(input.employeeId, input.fromDate, toDate, input.payoutDays);
   if (detail.length > 60) throw new Error("Son demasiados días para una sola vacación.");
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("vacation_leaves")
-    .insert({ employee_id: input.employeeId, from_date: input.fromDate, to_date: input.toDate, in_opening: input.inOpening, paid_upfront: input.paidUpfront, detail: detail as never, notes: input.notes })
+    .insert({ employee_id: input.employeeId, from_date: input.fromDate, to_date: toDate, in_opening: input.inOpening, paid_upfront: input.paidUpfront, payout, detail: detail as never, notes: input.notes })
     .select("id")
     .single();
   if (error) throw new Error(error.message);
