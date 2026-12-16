@@ -69,7 +69,7 @@ import {
   contractorBalanceCents,
   withRunningBalance,
 } from "@/lib/contractors/contractor-ledger";
-import { isScheduled, periodOfDate, todayInPanama } from "@/lib/contractors/contractor-loans";
+import { isScheduled, todayInPanama } from "@/lib/contractors/contractor-loans";
 import {
   balanceTone,
   categoryDotStyle,
@@ -97,7 +97,6 @@ import {
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
 import {
-  adjustContractorInstallmentAction,
   deleteLedgerEntryAction,
   getContractorAllocationsAction,
   getContractorLedgerAction,
@@ -121,7 +120,7 @@ import { importJotformDocumentAction } from "@/app/(app)/personal/staff/actions"
 import { countryName } from "@/lib/countries";
 import { contractorBackPath, type ContractorFrom } from "@/lib/personal/paths";
 import { LedgerEntryDialog } from "./ledger-entry-dialog";
-import { EditInstallmentDialog } from "@/app/(app)/planilla/edit-installment-dialog";
+import { ContractorLoanCard } from "./contractor-loan-card";
 import { ContractorLiquidationDialog } from "./contractor-liquidation-dialog";
 import { ContractorHelpersDialog } from "./contractor-helpers-dialog";
 import { DeleteContractorDialog } from "./delete-contractor-dialog";
@@ -255,7 +254,6 @@ export function ContractorProfileView({
   const [helpersOpen, setHelpersOpen] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [reactivating, setReactivating] = React.useState(false);
-  const [adjusting, setAdjusting] = React.useState<{ loan: ContractorLoanSummary; entryId: string } | null>(null);
   const [editOpen, setEditOpen] = React.useState(false);
   const [photoUrl, setPhotoUrl] = React.useState<string | null>(initialPhotoUrl);
   const [photoPath, setPhotoPath] = React.useState<string | null>(contractor.photoPath);
@@ -773,28 +771,6 @@ export function ContractorProfileView({
         )}
       </ProfileCard>
 
-      <EditInstallmentDialog
-        ledgerEntryId={adjusting?.entryId ?? null}
-        pending={(adjusting?.loan.installments ?? [])
-          .filter((i) => !i.paid)
-          .map((i) => ({ ledgerEntryId: i.id, period: periodOfDate(i.entryDate), amountCents: i.amountCents }))}
-        open={adjusting !== null}
-        onOpenChange={(next) => !next && setAdjusting(null)}
-        onSaved={load}
-        save={async (a) => {
-          const loan = adjusting?.loan;
-          const inst = loan?.installments.find((i) => i.id === a.ledgerEntryId);
-          if (!loan || !inst) return;
-          const res = await adjustContractorInstallmentAction({
-            loanId: loan.id,
-            entryId: a.ledgerEntryId,
-            period: a.movedTo ?? periodOfDate(inst.entryDate),
-            newAmountCents: a.newAmountCents ?? inst.amountCents,
-            mode: a.mode,
-          });
-          if (!res.ok) throw new Error(res.error);
-        }}
-      />
       {/* Estado de cuenta */}
       <ProfileCard
           id="prestamos"
@@ -820,32 +796,10 @@ export function ContractorProfileView({
           {loans.length > 0 && (showFinishedLoans ? loans : loans.filter((l) => !isLoanFinished(l))).length === 0 && (
             <EmptyState>{t(lang, strings.planilla.loans_none_active)}</EmptyState>
           )}
-          <div className="grid gap-2 sm:grid-cols-2">
-            {(showFinishedLoans ? loans : loans.filter((l) => !isLoanFinished(l))).map((loan: ContractorLoanSummary) => {
-              const finished = isLoanFinished(loan);
-              const remaining = loan.status === "cancelled" ? 0 : loan.pendingCents;
-              const total = loan.principalCents + loan.interestCents;
-              const progress = total > 0 ? Math.min(100, Math.round((loan.paidCents / total) * 100)) : 0;
-              const type = tt(({ prestamo: "loan_type_prestamo", adelanto: "loan_type_adelanto", herramienta: "loan_type_herramienta", dano: "loan_type_dano", indrive: "loan_type_indrive", otro: "loan_type_otro" } as const)[loan.category]);
-              return (
-                <article key={loan.id} className="rounded-lg border border-border p-3 text-xs">
-                  <div className="flex items-start justify-between gap-3">
-                    <div><p className="font-medium text-foreground">{type} · {formatCents(loan.principalCents)}</p><p className="mt-0.5 text-muted-foreground">{tt("loan_requested")} {formatDate(lang, loan.requestDate)}</p></div>
-                    {finished ? (
-                      <StatusBadge status="closing_paid">{tt("loan_paid_label")}</StatusBadge>
-                    ) : (
-                      <span className="tabular-nums font-medium text-foreground">{tt("loan_balance_remaining")}: {formatCents(remaining)}</span>
-                    )}
-                  </div>
-                  {!finished && (
-                    <div className="mt-2 flex items-center gap-2"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full bg-walnut" style={{ width: `${progress}%` }} /></div><span className="text-muted-foreground">{loan.paidCount} {tt("loan_of")} {loan.installmentCount}</span></div>
-                  )}
-                  {loan.next && <p className="mt-2 text-muted-foreground">{tt("loan_next_installment")} {formatDate(lang, loan.next.date)} · {formatCents(loan.next.amountCents)}</p>}
-                  <details className="mt-2 border-t border-border pt-2"><summary className="cursor-pointer font-medium text-muted-foreground">{tt("loan_installments_toggle")}</summary><ul className="mt-1 space-y-1">{loan.installments.map((installment, index) => <li key={`${loan.id}-${installment.entryDate}-${index}`} className="flex items-center justify-between gap-2 text-muted-foreground"><span>{formatDate(lang, installment.entryDate)} · {tt(installment.paid ? "loan_installment_paid_badge" : "loan_pending")}</span><span className="flex items-center gap-1"><span className="tabular-nums">{formatCents(installment.amountCents)}</span>{!installment.paid && loan.status !== "cancelled" && <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-[11px] text-muted-foreground hover:text-foreground" onClick={() => setAdjusting({ loan, entryId: installment.id })}><Pencil className="size-3" />{tt("loan_installment_adjust")}</Button>}</span></li>)}</ul></details>
-                  {loan.notes && <p className="mt-2 italic text-muted-foreground">{loan.notes}</p>}
-                </article>
-              );
-            })}
+          <div className="grid grid-cols-1 gap-2">
+            {(showFinishedLoans ? loans : loans.filter((l) => !isLoanFinished(l))).map((loan) => (
+              <ContractorLoanCard key={loan.id} loan={loan} onChanged={load} />
+            ))}
           </div>
           {loans.some(isLoanFinished) && (
             <ShowToggle

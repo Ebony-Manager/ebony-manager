@@ -3,8 +3,8 @@
 import * as React from "react";
 import { LoadingBlock } from "@/components/shared/loading-block";
 import { EmptyState, ShowToggle } from "@/components/shared/page-header";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { Ban, ChevronDown, Pencil } from "lucide-react";
+import { LoanCard } from "@/components/shared/loan-card";
+import { Ban, Pencil } from "lucide-react";
 import toast from "react-hot-toast";
 
 import type { LoanCategory, PayrollLoanInstallment, PayrollLoanWithSchedule } from "@/types/planilla";
@@ -20,11 +20,15 @@ import { EditInstallmentDialog } from "./edit-installment-dialog";
 import { LEDGER_CATEGORY_LABEL_KEY } from "./ledger-labels";
 import { ConfirmButton } from "@/components/shared/confirm-button";
 
+/** Todos los tipos de préstamo / descuento de un empleado. */
+export const ALL_LOAN_TYPES = ["prestamo", "adelanto", "herramienta", "dano", "indrive", "otro", "tercero"] as const;
+
 function ordinalOf(p: { year: number; month: number; half: 1 | 2 }): number {
   return p.year * 24 + (p.month - 1) * 2 + (p.half - 1);
 }
 
-function LoanCard({
+/** Un préstamo de un empleado con la tarjeta común (`shared/loan-card`) y sus acciones: la usan la ficha y Pagos. */
+export function EmployeeLoanCard({
   loan,
   categories,
   employeeId,
@@ -38,24 +42,19 @@ function LoanCard({
   const { lang } = useLang();
   const tt = (k: keyof typeof strings.planilla) => t(lang, strings.planilla[k]);
   const [busy, setBusy] = React.useState(false);
-  const [installmentsOpen, setInstallmentsOpen] = React.useState(isSingleInstallment(loan.category));
   const [editingInstallment, setEditingInstallment] = React.useState<PayrollLoanInstallment | null>(null);
   const [editLoanOpen, setEditLoanOpen] = React.useState(false);
 
   const sorted = [...loan.installments].sort((a, b) => ordinalOf(a.period) - ordinalOf(b.period));
   const paidCount = sorted.filter((i) => i.paid).length;
   const pending = sorted.filter((i) => !i.paid);
-  const nextPending = pending[0];
-  const last = sorted[sorted.length - 1];
-  const isAdelanto = isSingleInstallment(loan.category);
   const isCancelled = loan.status === "cancelled";
   // Perdonar: lo pagado se queda y lo que falta deja de cobrarse.
-  const canForgive = !isCancelled && Boolean(nextPending);
+  const canForgive = !isCancelled && pending.length > 0;
   const canEdit = !isCancelled && paidCount === 0;
   // Eliminar borra todo rastro: solo si nada se ha pagado (se registró por error).
   const canDelete = paidCount === 0;
   const pendingBalanceCents = pending.reduce((sum, i) => sum + i.amountCents, 0);
-  const progress = sorted.length > 0 ? Math.round((paidCount / sorted.length) * 100) : 0;
 
   const pl = (p: { year: number; month: number; half: 1 | 2 }) =>
     `${monthShort(lang, p.month)} ${p.year} · ${p.half === 1 ? "1ra" : "2da"}`;
@@ -74,163 +73,74 @@ function LoanCard({
     }
   }
 
-  function handleCancel() {
-    void run(() => cancelLoanAction(loan.id), tt("loan_cancelled_done"));
-  }
-
-  function handleDelete() {
-    void run(() => deleteLoanAction(loan.id), tt("loan_deleted"));
-  }
-
   const label = t(lang, strings.planilla[LEDGER_CATEGORY_LABEL_KEY[loan.category] as keyof typeof strings.planilla]);
 
   return (
-    <div className={`rounded-lg border border-border p-3 text-xs ${isCancelled ? "opacity-70" : ""}`}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="font-medium text-foreground">
-            {label} · {formatCents(loan.principalCents)}
-            {isCancelled && <span className="ml-2 font-normal text-muted-foreground">({tt("loan_cancelled")})</span>}
-          </p>
-          {!isCancelled && pending.length === 0 && sorted.length > 0 && (
-            <div className="mt-1">
-              <StatusBadge status="closing_paid">{tt("loan_paid_off")}</StatusBadge>
-            </div>
-          )}
-          {loan.interestCents > 0 && (
-            <p className="mt-0.5 text-muted-foreground">
-              {tt("loan_interest_card")}: {formatCents(loan.interestCents)}
-              {loan.interestRatePct !== null && loan.interestMode !== "fixed" && (
-                <>
-                  {" "}
-                  ({loan.interestRatePct}%{loan.interestMode === "monthly_pct" ? ` ${tt("loan_interest_per_month")}` : ""})
-                </>
-              )}{" "}
-              · {tt("loan_interest_to_pay")} {formatCents(loan.principalCents + loan.interestCents)}
-            </p>
-          )}
-          <p className="mt-0.5 text-muted-foreground">
+    <>
+      <LoanCard
+        title={label}
+        amountCents={loan.principalCents}
+        subtitle={
+          <>
             {tt("loan_requested")} {formatDate(lang, loan.requestDate)}
             {loan.paymentMethod === "cuota_variable" && <> · {tt("loan_scheme_variable").split(" (")[0]}</>}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-0.5">
-          {canEdit && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7 text-muted-foreground hover:text-foreground"
-              title={tt("loan_edit")}
-              aria-label={tt("loan_edit")}
-              disabled={busy}
-              onClick={() => setEditLoanOpen(true)}
-            >
-              <Pencil className="size-3.5" />
-            </Button>
-          )}
-          {canForgive && (
-            <ConfirmButton
-              iconOnly
-              icon={Ban}
-              className="p-1.5"
-              label={tt("loan_cancel_btn")}
-              confirmLabel={tt("loan_forgive_confirm").replace("{amount}", formatCents(pendingBalanceCents))}
-              disabled={busy}
-              onConfirm={handleCancel}
-            />
-          )}
-          {canDelete && (
-            <ConfirmButton
-              iconOnly
-              className="p-1.5"
-              label={tt("loan_delete_hint")}
-              confirmLabel={t(lang, strings.nav.confirm_delete)}
-              disabled={busy}
-              onConfirm={handleDelete}
-            />
-          )}
-        </div>
-      </div>
-
-      {isAdelanto ? (
-        <p className="mt-2 text-muted-foreground">
-          {sorted[0]
-            ? `${tt("loan_deducted_from")} ${pl(sorted[0].period)} — ${sorted[0].paid ? tt("loan_applied") : tt("loan_pending")}.`
-            : "—"}
-        </p>
-      ) : (
-        <div className="mt-2 space-y-1 text-muted-foreground">
-          {sorted.length > 0 && pending.length > 0 && (
-            <div className="flex items-center gap-2">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                <div className="h-full bg-walnut" style={{ width: `${progress}%` }} />
-              </div>
-              <span className="tabular-nums">
-                {paidCount} {tt("loan_of")} {sorted.length}
-              </span>
-            </div>
-          )}
-          {nextPending && !isCancelled && (
-            <p>
-              {tt("loan_next_installment")} {pl(nextPending.period)} · {formatCents(nextPending.amountCents)}
-            </p>
-          )}
-          {last && !isCancelled && pending.length > 0 && (
-            <p>
-              {tt("loan_payoff_est")} {pl(last.period)} · {tt("loan_remaining_periods").toLowerCase()} {pending.length}{" "}
-              {tt("loan_periods_word")} ({tt("loan_months_approx")} {(pending.length / 2).toFixed(1).replace(".0", "")}{" "}
-              {tt("loan_months_word")})
-            </p>
-          )}
-        </div>
-      )}
-      {!isCancelled && pending.length > 0 && (
-        <p className="mt-1 font-medium text-foreground">
-          {tt("loan_balance_remaining")}: {formatCents(pendingBalanceCents)}
-        </p>
-      )}
-      {loan.notes && <p className="mt-1 italic text-muted-foreground">{loan.notes}</p>}
-
-      {sorted.length > 0 && (
-        <div className="mt-2 border-t border-border pt-2">
-          <button
-            type="button"
-            className="flex items-center gap-1 font-medium text-foreground hover:text-primary"
-            onClick={() => setInstallmentsOpen((v) => !v)}
-            aria-expanded={installmentsOpen}
-          >
-            <ChevronDown className={`size-3 transition-transform ${installmentsOpen ? "" : "-rotate-90"}`} />
-            {tt("loan_installments_toggle")}
-          </button>
-          {installmentsOpen && (
-            <ul className="mt-1.5 flex flex-col gap-1">
-              {sorted.map((inst) => (
-                <li key={inst.ledgerEntryId} className="flex items-center justify-between gap-2">
-                  <span className="text-muted-foreground">
-                    {pl(inst.period)} · {formatCents(inst.amountCents)}
-                  </span>
-                  {inst.paid ? (
-                    <span className="text-[10px] font-medium text-muted-foreground">{tt("loan_installment_paid_badge")}</span>
-                  ) : (
-                    !isCancelled && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 gap-1 px-2 text-[11px] text-muted-foreground hover:text-foreground"
-                        onClick={() => setEditingInstallment(inst)}
-                      >
-                        <Pencil className="size-3" />
-                        {tt("loan_installment_adjust")}
-                      </Button>
-                    )
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
+          </>
+        }
+        extra={
+          loan.interestCents > 0 ? (
+            <>
+              {tt("loan_interest_card")}: {formatCents(loan.interestCents)}
+              {loan.interestRatePct !== null && loan.interestMode !== "fixed" && (
+                <> ({loan.interestRatePct}%{loan.interestMode === "monthly_pct" ? ` ${tt("loan_interest_per_month")}` : ""})</>
+              )}{" "}
+              · {tt("loan_interest_to_pay")} {formatCents(loan.principalCents + loan.interestCents)}
+            </>
+          ) : undefined
+        }
+        notes={loan.notes}
+        cancelled={isCancelled}
+        installments={sorted.map((i) => ({ key: i.ledgerEntryId, label: pl(i.period), amountCents: i.amountCents, paid: i.paid }))}
+        defaultOpen={isSingleInstallment(loan.category)}
+        onAdjust={(key) => setEditingInstallment(sorted.find((i) => i.ledgerEntryId === key) ?? null)}
+        actions={
+          <>
+            {canEdit && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7 text-muted-foreground hover:text-foreground"
+                title={tt("loan_edit")}
+                aria-label={tt("loan_edit")}
+                disabled={busy}
+                onClick={() => setEditLoanOpen(true)}
+              >
+                <Pencil className="size-3.5" />
+              </Button>
+            )}
+            {canForgive && (
+              <ConfirmButton
+                iconOnly
+                icon={Ban}
+                className="p-1.5"
+                label={tt("loan_cancel_btn")}
+                confirmLabel={tt("loan_forgive_confirm").replace("{amount}", formatCents(pendingBalanceCents))}
+                disabled={busy}
+                onConfirm={() => void run(() => cancelLoanAction(loan.id), tt("loan_cancelled_done"))}
+              />
+            )}
+            {canDelete && (
+              <ConfirmButton
+                iconOnly
+                className="p-1.5"
+                label={tt("loan_delete_hint")}
+                confirmLabel={t(lang, strings.nav.confirm_delete)}
+                disabled={busy}
+                onConfirm={() => void run(() => deleteLoanAction(loan.id), tt("loan_deleted"))}
+              />
+            )}
+          </>
+        }
+      />
       <EditInstallmentDialog
         ledgerEntryId={editingInstallment?.ledgerEntryId ?? null}
         pending={pending.map((i) => ({ ledgerEntryId: i.ledgerEntryId, period: i.period, amountCents: i.amountCents }))}
@@ -253,7 +163,7 @@ function LoanCard({
         onOpenChange={setEditLoanOpen}
         onSaved={onChanged}
       />
-    </div>
+    </>
   );
 }
 
@@ -313,7 +223,7 @@ export function LoansPanel({
           ) : (
             <div className="grid grid-cols-1 gap-2">
               {active.map((l) => (
-                <LoanCard key={l.id} loan={l} categories={categories} employeeId={employeeId} onChanged={onChanged} />
+                <EmployeeLoanCard key={l.id} loan={l} categories={categories} employeeId={employeeId} onChanged={onChanged} />
               ))}
             </div>
           )}
@@ -324,7 +234,7 @@ export function LoansPanel({
               {historyOpen && (
                 <div className="grid grid-cols-1 gap-2">
                   {history.map((l) => (
-                    <LoanCard key={l.id} loan={l} categories={categories} employeeId={employeeId} onChanged={onChanged} />
+                    <EmployeeLoanCard key={l.id} loan={l} categories={categories} employeeId={employeeId} onChanged={onChanged} />
                   ))}
                 </div>
               )}

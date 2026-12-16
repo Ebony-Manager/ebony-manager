@@ -883,6 +883,15 @@ export const strings = {
     loan_cancel_title: { es: "Cancelar cuotas pendientes", en: "Cancel pending installments" },
     loan_requested: { es: "Solicitado", en: "Requested" },
     loan_of: { es: "de", en: "of" },
+    // Tarjeta de préstamo (shared/loan-card): igual en las fichas y en Pagos.
+    lc_balance: { es: "Saldo", en: "Balance" },
+    lc_next: { es: "Próxima cuota", en: "Next installment" },
+    lc_ends: { es: "Termina", en: "Ends" },
+    lc_installments: { es: "Cuotas", en: "Installments" },
+    lc_inst_pending: { es: "Pendiente", en: "Pending" },
+    lc_inst_next: { es: "Próxima", en: "Next" },
+    lc_paid: { es: "Pagado", en: "Paid" },
+    lc_forgiven: { es: "Perdonado", en: "Forgiven" },
 
     // Cuotas flexibles (Taller · Tanda 4/6) — la cuota sugerida de cada
     // quincena se puede editar o saltar; el resto del calendario se

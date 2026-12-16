@@ -54,6 +54,7 @@ como tope (no puede crecer).
 | **Dinero** 🛡️ | `formatCents` (o `formatMoney` del cotizador, en dólares) | «$1,703.23» |
 | **Documento** de Drive 🛡️ | `DriveFileLink` / `DriveFiles` | Enlace azul con su ícono |
 | **Historial** (reposiciones, entregas pasadas) — sin prueba automática, se revisa a mano | Tarjeta que abre y cierra tocando la cabecera, con la flecha a la derecha | Arriba la fecha y la cifra principal; debajo quién y cuánto |
+| **Préstamo o descuento** (empleado o contratista; ficha y Pagos) | `<LoanCard>` de `shared/loan-card` (con `EmployeeLoanCard` / `ContractorLoanCard`, que le ponen datos y acciones) | Tipo · monto y cápsula de estado; avance; Saldo / Próxima cuota / Termina; «Cuotas (n)» plegable con cápsula por cuota (Pagada / Próxima / Pendiente) y lápiz para ajustar |
 | **Botón de agregar** del título 🛡️ | `ADD_BUTTON_CLASS` + `AddLabel` | En el teléfono, solo «+» redondo |
 
 ## 2. Reglas de estilo

@@ -13,9 +13,8 @@ import { formatCents } from "@/lib/planilla/payroll-period";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
 import { AddChargeDialog } from "./add-charge-dialog";
-import { LoansPanel } from "./loans-panel";
+import { ALL_LOAN_TYPES, LoansPanel } from "./loans-panel";
 
-const ALL_LOAN_TYPES = ["prestamo", "adelanto", "herramienta", "dano", "indrive", "otro", "tercero"] as const;
 
 /**
  * "Préstamos y descuentos" de la ficha del empleado, con el mismo bloque que la del contratista: saldo

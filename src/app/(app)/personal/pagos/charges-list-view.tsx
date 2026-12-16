@@ -6,10 +6,9 @@ import { EmptyState } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import toast from "react-hot-toast";
-import { Ban, CheckCircle2, HandCoins, Hourglass, ListChecks, Percent } from "lucide-react";
+import { CheckCircle2, ChevronDown, HandCoins, Hourglass, ListChecks, Percent } from "lucide-react";
 
-import type { LoanOverviewRow, PayrollEmployee } from "@/types/planilla";
+import type { LoanOverviewRow, PayrollEmployee, PayrollLoanWithSchedule } from "@/types/planilla";
 import type { ContractorLedgerCategory } from "@/types/contractors";
 import { Button } from "@/components/ui/button";
 import { formatCents } from "@/lib/planilla/payroll-period";
@@ -17,20 +16,16 @@ import { formatDate, shortPeriodLabel } from "@/lib/planilla/format";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
 import { contractorProfilePath, employeeProfilePath } from "@/lib/personal/paths";
-import { getLoansOverviewAction } from "../../planilla/actions";
+import { getLoansAction, getLoansOverviewAction } from "../../planilla/actions";
 import { EmployeeAvatar } from "../../planilla/employee-avatar";
 import { KpiCard } from "@/components/shared/kpi-card";
 import { LEDGER_CATEGORY_LABEL_KEY } from "../../planilla/ledger-labels";
 import type { ChargeTypeFilter } from "../../planilla/employee-charges-tab";
 import { ContractorAvatar } from "../../contratistas/contractor-avatar";
 import type { ContractorsDashboardInput } from "../../contratistas/contractors-dashboard-view";
-import {
-  cancelContractorLoanAction,
-  deleteContractorLoanAction,
-  type ContractorLoanResult,
-} from "../../contratistas/actions";
+import { ContractorLoanCard } from "../../contratistas/contractor-loan-card";
+import { ALL_LOAN_TYPES, EmployeeLoanCard } from "../../planilla/loans-panel";
 import { ShowToggle } from "@/components/shared/page-header";
-import { ConfirmButton } from "@/components/shared/confirm-button";
 
 const CHARGE_CATEGORIES = new Set<string>(["prestamo", "adelanto", "herramienta", "dano", "indrive", "otro", "tercero"]);
 
@@ -55,8 +50,8 @@ interface ChargeRow {
   next: { label: string; amountCents: number } | null;
   cancelled: boolean;
   done: boolean;
-  /** Las cuotas, para desplegarlas en la fila. */
-  installments: { label: string; amountCents: number; paid: boolean }[];
+  /** Préstamo de empleado (para desplegar su tarjeta); null en los demás. */
+  employeeLoanId: string | null;
 }
 
 /**
@@ -86,14 +81,12 @@ export function ChargesListView({
 }) {
   const { lang } = useLang();
   const tp = (k: keyof typeof strings.planilla) => t(lang, strings.planilla[k]);
-  const tg = (k: keyof typeof strings.pagos) => t(lang, strings.pagos[k]);
   const ts = (k: keyof typeof strings.staff) => t(lang, strings.staff[k]);
   const router = useRouter();
 
   const [employeeLoans, setEmployeeLoans] = React.useState<LoanOverviewRow[] | null>(null);
   const [failed, setFailed] = React.useState(false);
   const [history, setHistory] = React.useState(false);
-  const [busy, setBusy] = React.useState<string | null>(null);
   const [expanded, setExpanded] = React.useState<string | null>(null);
 
   const load = React.useCallback(() => {
@@ -138,7 +131,7 @@ export function ChargesListView({
           next: r.next ? { label: shortPeriodLabel(lang, r.next.period), amountCents: r.next.amountCents } : null,
           cancelled: r.status === "cancelled",
           done: r.status === "cancelled" || (r.installmentCount > 0 && r.pendingCents === 0),
-          installments: r.installments.map((i) => ({ label: shortPeriodLabel(lang, i.period), amountCents: i.amountCents, paid: i.paid })),
+          employeeLoanId: r.loanId,
         });
       }
     }
@@ -163,7 +156,7 @@ export function ChargesListView({
           next: l.next ? { label: formatDate(lang, l.next.date), amountCents: l.next.amountCents } : null,
           cancelled: l.status === "cancelled",
           done: l.status === "cancelled" || l.pendingCents === 0,
-          installments: l.installments.map((i) => ({ label: formatDate(lang, i.entryDate), amountCents: i.amountCents, paid: i.paid })),
+          employeeLoanId: null,
         });
       }
       // Movimientos sueltos del estado de cuenta (lo registrado sin cuotas): ya descontados.
@@ -188,7 +181,7 @@ export function ChargesListView({
             next: null,
             cancelled: false,
             done: true,
-            installments: [],
+            employeeLoanId: null,
           })
         );
     }
@@ -213,76 +206,25 @@ export function ChargesListView({
     .filter((r) => history || !r.done)
     .sort((a, b) => Number(a.done) - Number(b.done) || b.date.localeCompare(a.date) || a.personName.localeCompare(b.personName));
 
-  async function run(id: string, action: () => Promise<ContractorLoanResult>, done: string) {
-    setBusy(id);
-    const res = await action();
-    setBusy(null);
-    if (!res.ok) {
-      toast.error(res.error);
-      return;
-    }
-    toast.success(done);
-    router.refresh();
-  }
-
   const profileHref = (r: ChargeRow) =>
     `${r.kind === "employee" ? employeeProfilePath(r.personId, "prestamos") : contractorProfilePath(r.personId, "prestamos")}#prestamos`;
-  // Tocar la fila despliega sus cuotas ahí mismo; la ficha queda a un enlace.
+  // Tocar la fila despliega ahí mismo la tarjeta del préstamo, la misma de la ficha (con sus acciones); la ficha queda a un enlace.
   const toggle = (r: ChargeRow) => setExpanded((k) => (k === r.key ? null : r.key));
-  const detail = (r: ChargeRow) => (
-    <div className="flex flex-col gap-2">
-      {r.installments.length > 0 && (
-        <ul className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-3 lg:grid-cols-4">
-          {r.installments.map((i, n) => (
-            <li key={n} className={`flex items-center justify-between gap-2 tabular-nums ${i.paid ? "text-muted-foreground" : "text-foreground"}`}>
-              <span className="flex items-center gap-1">
-                {i.paid ? <CheckCircle2 className="size-3 text-success" aria-hidden /> : <Hourglass className="size-3 text-muted-foreground" aria-hidden />}
-                {n + 1}. {i.label}
-              </span>
-              <span>{formatCents(i.amountCents)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Link href={profileHref(r)} className="self-start text-xs font-medium text-primary hover:underline" onClick={(e) => e.stopPropagation()}>
-        {t(lang, strings.contratistas.cl_open_profile)} →
-      </Link>
-    </div>
-  );
   const th = "px-3 py-2 font-medium whitespace-nowrap";
   const typeLabel = (r: ChargeRow) =>
     t(lang, strings.planilla[LEDGER_CATEGORY_LABEL_KEY[r.category as keyof typeof LEDGER_CATEGORY_LABEL_KEY] as keyof typeof strings.planilla]);
-  // Cancelar / borrar (solo préstamos de contratistas), igual en la tabla y en las tarjetas.
-  const actions = (r: ChargeRow) => (
-    <>
-      {r.contractorLoanId && !r.cancelled && r.pendingCents > 0 && (
-        <ConfirmButton
-          iconOnly
-          icon={Ban}
-          className="p-1.5"
-          label={tg("cl_cancel")}
-          confirmLabel={t(lang, strings.nav.confirm_cancel)}
-          disabled={busy === r.contractorLoanId}
-          onConfirm={() => {
-            const id = r.contractorLoanId;
-            if (id) void run(id, () => cancelContractorLoanAction(id), tg("cl_cancelled"));
-          }}
-        />
-      )}
-      {r.contractorLoanId && r.paidCount === 0 && (
-        <ConfirmButton
-          iconOnly
-          className="p-1.5"
-          label={tg("cl_delete")}
-          confirmLabel={t(lang, strings.nav.confirm_delete)}
-          disabled={busy === r.contractorLoanId}
-          onConfirm={() => {
-            const id = r.contractorLoanId;
-            if (id) void run(id, () => deleteContractorLoanAction(id), tg("cl_deleted"));
-          }}
-        />
-      )}
-    </>
+  const contractorLoan = (r: ChargeRow) => (r.contractorLoanId ? contractors?.loans?.find((l) => l.id === r.contractorLoanId) : undefined);
+  const detail = (r: ChargeRow) => (
+    <div className="flex flex-col gap-2" onClick={(e) => e.stopPropagation()}>
+      {r.employeeLoanId ? (
+        <EmployeeLoanDetail employeeId={r.personId} loanId={r.employeeLoanId} onChanged={load} />
+      ) : contractorLoan(r) ? (
+        <ContractorLoanCard loan={contractorLoan(r)!} onChanged={() => router.refresh()} />
+      ) : null}
+      <Link href={profileHref(r)} className="self-start text-xs font-medium text-primary hover:underline">
+        {t(lang, strings.contratistas.cl_open_profile)} →
+      </Link>
+    </div>
   );
 
   return (
@@ -358,14 +300,10 @@ export function ChargesListView({
                   {r.cancelled && <span>({tp("lo_cancelled")})</span>}
                   {!r.cancelled && r.done && <span>({tp("lo_done")})</span>}
                 </div>
-                {(!r.done && r.next) || r.contractorLoanId ? (
-                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span>{!r.done && r.next ? `${tp("lo_col_next")}: ${r.next.label} · ${formatCents(r.next.amountCents)}` : ""}</span>
-                    <span className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                      {actions(r)}
-                    </span>
-                  </div>
-                ) : null}
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span>{!r.done && r.next ? `${tp("lo_col_next")}: ${r.next.label} · ${formatCents(r.next.amountCents)}` : ""}</span>
+                  <ChevronDown className={`size-4 transition-transform ${expanded === r.key ? "rotate-180" : ""}`} aria-hidden />
+                </div>
                 {expanded === r.key && detail(r)}
               </li>
             );
@@ -446,8 +384,8 @@ export function ChargesListView({
                     <td className="px-3 py-2 whitespace-nowrap text-xs">
                       {!r.done && r.next ? `${r.next.label} · ${formatCents(r.next.amountCents)}` : "—"}
                     </td>
-                    <td className="px-2 py-2 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                      {actions(r)}
+                    <td className="px-2 py-2 text-right text-muted-foreground">
+                      <ChevronDown className={`ml-auto size-4 transition-transform ${expanded === r.key ? "rotate-180" : ""}`} aria-hidden />
                     </td>
                   </tr>
                   {expanded === r.key && (
@@ -480,5 +418,34 @@ export function ChargesListView({
         </>
       )}
     </div>
+  );
+}
+
+
+/** La tarjeta del préstamo de un empleado, igual que en su ficha: trae sus cuotas al desplegarse. */
+function EmployeeLoanDetail({ employeeId, loanId, onChanged }: { employeeId: string; loanId: string; onChanged: () => void }) {
+  const [loans, setLoans] = React.useState<PayrollLoanWithSchedule[] | null>(null);
+  const fetchLoans = React.useCallback(() => {
+    getLoansAction(employeeId)
+      .then(setLoans)
+      .catch((err) => {
+        console.error("Pagos: no se pudo cargar el préstamo", err);
+        setLoans([]);
+      });
+  }, [employeeId]);
+  React.useEffect(fetchLoans, [fetchLoans]);
+  const loan = loans?.find((l) => l.id === loanId);
+  if (loans === null) return <LoadingBlock rows={2} />;
+  if (!loan) return null;
+  return (
+    <EmployeeLoanCard
+      loan={loan}
+      categories={[...ALL_LOAN_TYPES]}
+      employeeId={employeeId}
+      onChanged={() => {
+        fetchLoans();
+        onChanged();
+      }}
+    />
   );
 }

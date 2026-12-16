@@ -89,6 +89,10 @@ export const STATUS = {
   record_active: { icon: CircleCheck, tone: "ok" },
   record_inactive: { icon: CirclePause, tone: "muted" },
   closing_paid: { icon: CircleCheck, tone: "ok" },
+  // Préstamos y descuentos: cada cuota (pendiente / la próxima / pagada = closing_paid) y el préstamo perdonado.
+  loan_pending: { icon: Clock, tone: "muted" },
+  loan_next: { icon: CalendarClock, tone: "info" },
+  loan_forgiven: { icon: Ban, tone: "muted" },
   // Contratos: en curso, ya pagado pero sin cerrar, terminado, y sin valor (¿vacío o duplicado?)
   contract_in_progress: { icon: Hammer, tone: "info" },
   contract_to_close: { icon: Flag, tone: "warn" },
