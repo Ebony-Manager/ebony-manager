@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { CircleCheck, FileText, Images, PackageCheck, Plus, RotateCcw, TriangleAlert, Truck, X, Ruler } from "lucide-react";
+import { CircleCheck, FileText, Images, PackageCheck, Plus, RotateCcw, TriangleAlert, Truck, Ruler } from "lucide-react";
 
 import { strings, t } from "@/lib/i18n";
 import { formatDateCompact } from "@/lib/planilla/format";
@@ -398,26 +398,28 @@ function OffcutFields({
   rt,
   onChange,
   onRemove,
+  n,
 }: {
+  n: number;
   draft: OffcutDraft;
   listId: string;
   error: (k: string) => string | undefined;
   rt: Rt;
   onChange: (next: OffcutDraft) => void;
-  onRemove: () => void;
+  onRemove?: () => void;
 }) {
   const k = draft.key;
   const set = (patch: Partial<OffcutDraft>) => onChange({ ...draft, ...patch });
   return (
+    // Igual que cada problema: «Retal n» arriba con su X roja a la derecha (Carlos, 16 dic).
     <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
-      <div className="flex items-start gap-2">
-        <Field label={rt("f_offcut_material")} required error={error(`om_${k}`)} className="flex-1">
-          <Input list={listId} value={draft.material} placeholder={rt("offcut_material_ph")} onChange={(e) => set({ material: e.target.value })} />
-        </Field>
-        <Button type="button" size="icon" variant="ghost" className="mt-6 shrink-0 text-muted-foreground" aria-label={rt("remove_issue")} onClick={onRemove}>
-          <X className="size-4" />
-        </Button>
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-medium text-muted-foreground">{rt("offcut_n", { n })}</span>
+        {onRemove && <RemoveButton label={rt("remove_offcut")} onClick={onRemove} />}
       </div>
+      <Field label={rt("f_offcut_material")} required error={error(`om_${k}`)}>
+        <Input list={listId} value={draft.material} placeholder={rt("offcut_material_ph")} onChange={(e) => set({ material: e.target.value })} />
+      </Field>
       <div className="grid grid-cols-2 gap-3 min-[480px]:grid-cols-4">
         <Field label={rt("f_offcut_length")} required error={error(`ol_${k}`)}>
           <Input inputMode="decimal" value={draft.length} onChange={(e) => set({ length: e.target.value })} />
@@ -502,19 +504,6 @@ function ReceiveDialog({ delivery, materials, rt, onClose }: { delivery: Recepti
             icon={PackageCheck}
             title={rt("sec_result")}
             error={error("issues")}
-            action={problems ? (<Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    touch();
-                    setIssues((l) => [...l, newIssue(Math.max(0, ...l.map((i) => i.key)) + 1)]);
-                    clear("issues");
-                  }}
-                >
-                  <Plus className="size-4" />
-                  {rt("add_another")}
-                </Button>) : undefined}
           >
             <Field label={rt("f_complete")} required>
               <SegmentedFilter
@@ -558,25 +547,29 @@ function ReceiveDialog({ delivery, materials, rt, onClose }: { delivery: Recepti
                   />
                 </div>
               ))}
+            {/* Debajo del último, como «Agregar muestra»: se agrega donde se está escribiendo. */}
+            {problems && (
+                <Button
+                  className="self-start"
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    touch();
+                    setIssues((l) => [...l, newIssue(Math.max(0, ...l.map((i) => i.key)) + 1)]);
+                    clear("issues");
+                  }}
+                >
+                  <Plus className="size-4" />
+                  {rt("add_another")}
+                </Button>
+            )}
           </FormSection>
 
           <FormSection
             icon={Ruler}
             title={rt("sec_offcuts")}
             error={error("offcuts")}
-            action={retales === "si" ? (<Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    touch();
-                    setOffcuts((l) => [...l, newOffcut(Math.max(0, ...l.map((o) => o.key)) + 1)]);
-                    clear("offcuts");
-                  }}
-                >
-                  <Plus className="size-4" />
-                  {rt("add_offcut")}
-                </Button>) : undefined}
           >
             <Field label={rt("f_retales")} required>
               <SegmentedFilter
@@ -613,9 +606,10 @@ function ReceiveDialog({ delivery, materials, rt, onClose }: { delivery: Recepti
                   <option key={m} value={m} />
                 ))}
               </datalist>
-              {offcuts.map((o) => (
+              {offcuts.map((o, n) => (
                 <OffcutFields
                   key={o.key}
+                  n={delivery.offcuts.length + n + 1}
                   draft={o}
                   listId={`materials-${delivery.supplierRowId}`}
                   error={error}
@@ -625,9 +619,23 @@ function ReceiveDialog({ delivery, materials, rt, onClose }: { delivery: Recepti
                     setOffcuts((l) => l.map((x) => (x.key === o.key ? next : x)));
                     for (const k of ["om", "ol", "ow", "oq"]) clear(`${k}_${o.key}`);
                   }}
-                  onRemove={() => setOffcuts((l) => l.filter((x) => x.key !== o.key))}
+                  onRemove={offcuts.length > 1 || delivery.offcuts.length > 0 ? () => setOffcuts((l) => l.filter((x) => x.key !== o.key)) : undefined}
                 />
               ))}
+                <Button
+                  className="self-start"
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    touch();
+                    setOffcuts((l) => [...l, newOffcut(Math.max(0, ...l.map((o) => o.key)) + 1)]);
+                    clear("offcuts");
+                  }}
+                >
+                  <Plus className="size-4" />
+                  {rt("add_offcut")}
+                </Button>
               </>
             )}
           </FormSection>

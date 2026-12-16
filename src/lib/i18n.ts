@@ -5331,6 +5331,8 @@ export const strings = {
     sec_issues: { es: "Problemas", en: "Issues" },
     issues_note: { es: "le llegan a la diseñadora de la orden para reclamarlos", en: "sent to the order's designer to claim them" },
     issue_n: { es: "Problema {n}", en: "Issue {n}" },
+    offcut_n: { es: "Retal {n}", en: "Offcut {n}" },
+    remove_offcut: { es: "Quitar este retal", en: "Remove this offcut" },
     f_issue_kind: { es: "¿Qué pasó?", en: "What happened?" },
     kind_falta: { es: "Falta", en: "Missing" },
     kind_danada: { es: "Dañada / rechazada", en: "Damaged / rejected" },
