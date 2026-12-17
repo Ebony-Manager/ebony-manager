@@ -236,3 +236,12 @@ Todo lo que haga la app más barata, más rápida o más estable:
   400 fotos / 24 MB por servidor). El permiso se sigue revisando en cada pedido (la foto se baja con la sesión de quien la ve antes
   de mirar la memoria); solo se evita volver a achicar. Si Vercel reinicia el servidor, se vuelven a hacer. **Verificar** el CPU en la
   captura de Usage la próxima semana.
+
+### 17 dic 2026 (revisión del jueves, corta: la completa se adelantó al 16; cubre mié 16 22:38 → jue 17 22:37 UTC)
+- Jue 17: **14,276 consultas** · fotos 2,928 (84 % HIT) · `save_quote` 897 · `profiles` 2,352 · `projects` 397 · Taller 35 ·
+  ledger / payroll 417 / 74 · `/auth/v1/user` 0 · sin 5xx · pico 214/min (25 IP), sin bucles · 139 de sesiones de trabajo.
+- **Cumpleaños:** 3 búsquedas en todo el día (antes ~300); `payroll_employees` 140 (mar 15: 1,077). Confirmado.
+- **Miniaturas en memoria (`adfebde`):** las fotos del personal se siguen bajando de Supabase (749 pedidos, 25 fotos) porque el
+  permiso se revisa en cada pedido — es lo esperado; lo que se ahorra es el achicado (CPU de Vercel), que solo se ve en la
+  captura de Usage. Pedirla a Carlos ~lun 21.
+- Vercel: solo `url.parse()` (inofensivo); 0 despliegues fallidos.
