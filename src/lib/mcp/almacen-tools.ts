@@ -113,23 +113,45 @@ export function registerAlmacenTools(server: McpServer, user: McpUser) {
     {
       title: "Solicitudes de compra",
       description:
-        "Lo que se pidió comprar en el almacén (manual o automático por bajo mínimo): descripción, cantidad, proyecto, quién lo pidió, cuándo y el estado (pendiente, pedido, recibido, cancelado). Por defecto las pendientes y pedidas.",
+        "Lo que se pidió comprar en el almacén (manual o automático por bajo mínimo): qué es, cantidad, proveedor (el elegido o el principal del producto), proyecto, quién lo pidió, cuándo y el estado (pendiente = por pedir, pedido, recibido, cancelado). Por defecto las pendientes y pedidas. `proveedor` filtra por el nombre del proveedor (ej. «Amazon»).",
       inputSchema: {
         estado: z.enum(["pendiente", "pedido", "recibido", "cancelado"]).optional(),
         buscar: z.string().optional(),
+        proveedor: z.string().optional(),
       },
       annotations: READ_ONLY,
     },
-    guard("solicitudes_compra", ["almacen"], async (args: { estado?: RequestStatus; buscar?: string }) => {
-      const [reqs, projects] = await Promise.all([almacen.getPurchaseRequests(), almacen.getWarehouseProjects()]);
+    guard("solicitudes_compra", ["almacen"], async (args: { estado?: RequestStatus; buscar?: string; proveedor?: string }) => {
+      const [reqs, projects, items, suppliers] = await Promise.all([
+        almacen.getPurchaseRequests(),
+        almacen.getWarehouseProjects(),
+        almacen.getCatalog(),
+        almacen.getSuppliers(),
+      ]);
       const proj = new Map(projects.map((p) => [p.id, p.name]));
+      const supName = new Map(suppliers.map((s) => [s.id, s.name]));
+      // Como en Compras: el nombre del producto (las automáticas no traen descripción) y su proveedor principal.
+      const byVariant = new Map(
+        items.flatMap((it) => {
+          const primary = it.suppliers.find((x) => x.isPrimary) ?? it.suppliers[0];
+          return it.variants.map((v) => [v.id, { name: variantName(it.name, v.label), supplierId: primary?.supplierId ?? null }] as const);
+        })
+      );
       const costs = canSeeCosts();
       const rows = reqs
         .filter((r) => (args.estado ? r.status === args.estado : r.status === "pendiente" || r.status === "pedido"))
-        .filter((r) => matches(args.buscar, r.description, r.createdByName, r.projectId ? proj.get(r.projectId) : null))
-        .map((r) => ({
-          que: r.description,
+        .map((r) => {
+          const ref = r.variantId ? byVariant.get(r.variantId) : undefined;
+          const supplierId = r.supplierId ?? ref?.supplierId ?? null;
+          return { r, name: ref?.name || r.description, supplier: supplierId ? (supName.get(supplierId) ?? null) : null };
+        })
+        .filter(({ supplier }) => !args.proveedor || matches(args.proveedor, supplier))
+        .filter(({ r, name }) => matches(args.buscar, name, r.createdByName, r.projectId ? proj.get(r.projectId) : null))
+        .map(({ r, name, supplier }) => ({
+          id: r.id,
+          que: name,
           cantidad: `${r.qty} ${r.unit ?? ""}`.trim(),
+          proveedor: supplier,
           proyecto: r.projectId ? (proj.get(r.projectId) ?? null) : null,
           motivo: r.reason,
           pedido_por: r.auto ? "Automático (bajo mínimo)" : r.createdByName,
