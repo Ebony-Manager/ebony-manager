@@ -135,6 +135,23 @@ export function hasAnyModule(subject: AccessSubject | null | undefined, modules:
   return modules.some((m) => hasModule(subject, m));
 }
 
+/** Las áreas que pueden ser «todo el trabajo» de alguien (ver `singleArea`), y a dónde entra. */
+export type WorkArea = "almacen" | "taller" | "caja";
+export const AREA_HOME: Record<WorkArea, string> = { almacen: "/almacen/salidas", taller: "/taller", caja: "/caja" };
+
+/**
+ * Quien trabaja en UNA sola área (Angelys: Almacén; Héctor: Taller; Sebastián: Caja): sin Dashboard, entra directo a su
+ * área y en el celular la barra de abajo son las pantallas de esa área. Sale de los permisos, sin configurar nada por
+ * persona: con un módulo más vuelve sola a la forma normal (Carlos, 17 dic). Los sub-permisos y los accesos rápidos no
+ * cuentan como otra área. El admin nunca.
+ */
+export function singleArea(subject: AccessSubject | null | undefined): WorkArea | null {
+  if (!subject || subject.role === "admin") return null;
+  const tops = normalizeModules(subject.modules ?? []).filter((m) => !MODULE_PARENT[m] && !isOptInModule(m));
+  const only = tops.length === 1 ? tops[0] : null;
+  return only === "almacen" || only === "taller" || only === "caja" ? only : null;
+}
+
 /** Inicio común: el Dashboard filtra sus secciones según los permisos del perfil. */
 export function homePathFor(): string {
   return "/dashboard";

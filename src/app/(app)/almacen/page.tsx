@@ -18,6 +18,7 @@ export default async function AlmacenPage() {
       suppliers={suppliers}
       canEdit={hasModule(profile, "almacen_compras")}
       canCosts={hasModule(profile, "almacen_compras") || hasModule(profile, "almacen_costos")}
+      canValue={hasModule(profile, "almacen_costos")}
       canAdjust={hasModule(profile, "almacen_ajustes")}
     />
   );

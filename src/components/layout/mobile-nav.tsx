@@ -2,25 +2,13 @@
 
 import { NavLink } from "@/components/shared/nav-link";
 import { usePathname } from "next/navigation";
-import { Menu, type LucideIcon } from "lucide-react";
+import { Menu } from "lucide-react";
 import { useLang } from "@/context/language-context";
 import { useAuth } from "@/context/auth-context";
 import { t, strings } from "@/lib/i18n";
 import { PendingBadge } from "@/components/shared/pending-badge";
 import { haptic } from "@/lib/haptics";
-import {
-  orderNavigation,
-  RAIL_ITEMS,
-  NAV_PANELS,
-  ALMACEN_PANEL,
-  PERSONAL_PANEL,
-  SETTINGS_PANEL,
-  canSeeNavItem,
-  isNavItemActive,
-  panelHome,
-  type NavPanel,
-  MOBILE_TABS,
-} from "./nav-items";
+import { NAV_PANELS, canSeeNavItem, isNavItemActive, mobileDestinations, type NavPanel, MOBILE_TABS } from "./nav-items";
 import type { PendingCounts } from "./sidebar";
 
 // Navegación en el celular (< lg). Arriba no hay barra: el título lo pone cada pantalla (con la campana, ver
@@ -28,14 +16,6 @@ import type { PendingCounts } from "./sidebar";
 // módulos a un toque, como en las apps del teléfono, y "Más" abre el menú completo (con Notificaciones y el
 // perfil). En computadora no se ve nada de esto: manda el rail de la izquierda (sidebar.tsx).
 
-interface Destination {
-  key: string;
-  href: string;
-  icon: LucideIcon;
-  label: string;
-  active: boolean;
-  pending: number;
-}
 
 
 
@@ -47,33 +27,8 @@ function useNav(pending: PendingCounts) {
   const pendingFor = (href: string) => (href === "/personal/staff" ? pending.intakes : href === "/personal/pagos" ? pending.moneyRequests : 0);
   const visiblePanel = (panel: NavPanel) => ({ ...panel, items: panel.items.filter((i) => canSeeNavItem(i, access)) });
 
-  const destinations: Destination[] = [];
-  for (const item of RAIL_ITEMS.filter((i) => canSeeNavItem(i, access))) {
-    destinations.push({
-      key: item.href,
-      href: item.href,
-      icon: item.icon,
-      label: t(lang, item.label),
-      active: isNavItemActive(item, pathname),
-      pending: 0,
-    });
-  }
-  for (const panel of [ALMACEN_PANEL, PERSONAL_PANEL, SETTINGS_PANEL].map(visiblePanel)) {
-    const first = panelHome(panel, access);
-    if (!first) continue;
-    destinations.push({
-      key: panel.key,
-      href: first.href,
-      icon: panel.icon,
-      label: t(lang, panel.title),
-      active: panel.items.some((i) => isNavItemActive(i, pathname)),
-      pending: panel.items.reduce((sum, i) => sum + pendingFor(i.href), 0),
-    });
-  }
-
-
   const panel = NAV_PANELS.map(visiblePanel).find((p) => p.items.some((i) => isNavItemActive(i, pathname)));
-  return { lang, pathname, destinations: orderNavigation(destinations, "mobile", access), panel, pendingFor };
+  return { lang, pathname, destinations: mobileDestinations(access, pathname, lang, pendingFor), panel, pendingFor };
 }
 
 /**

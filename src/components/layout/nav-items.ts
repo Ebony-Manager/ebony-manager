@@ -1,6 +1,6 @@
 import { Banknote, Archive, BarChart2, Bell, BookUser, Boxes, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardList, Contact, Factory, FileText, Folder, Handshake, Layers, PackageMinus, Palette, PlugZap, Settings, ShoppingCart, UserCog, Users, Wallet, Warehouse, Wrench, type LucideIcon, Ruler } from "lucide-react";
 import { t, strings } from "@/lib/i18n";
-import { hasAnyModule, hasModule, hasModules, type AccessSubject, type AppModule } from "@/lib/auth/modules";
+import { hasAnyModule, hasModule, hasModules, singleArea, type AccessSubject, type AppModule } from "@/lib/auth/modules";
 
 export interface NavItem {
   href: string;
@@ -18,11 +18,14 @@ export interface NavItem {
   exact?: boolean;
   /** Otras rutas que cuentan como esta (ej. Movimientos es parte de Inventario). */
   alsoActive?: string[];
+  /** Se esconde a quien trabaja en una sola área (`singleArea`): el Dashboard. */
+  notSingleArea?: boolean;
 }
 
 /** El menú solo muestra lo que el usuario puede abrir; el gate real es requireModule() + RLS. */
 export function canSeeNavItem(item: NavItem, subject: AccessSubject | null | undefined): boolean {
   if (item.adminOnly) return subject?.role === "admin";
+  if (item.notSingleArea && singleArea(subject)) return false;
   if (item.notModules && hasAnyModule(subject, item.notModules)) return false;
   if (item.anyModules) return hasAnyModule(subject, item.anyModules);
   return !item.modules || hasModules(subject, item.modules);
@@ -50,7 +53,7 @@ export const RAIL_ITEMS: NavItem[] = [
   // Directorio de proveedores (materiales y servicios): de la empresa, no solo del Almacén.
   { href: "/directorio", icon: BookUser, label: strings.nav.directorio, anyModules: ["almacen", "directorio"] },
   // Cronograma y Gastos salen del menú hasta que se construyan (sus rutas siguen, en "Próximamente").
-  { href: "/dashboard", icon: BarChart2, label: strings.nav.dashboard },
+  { href: "/dashboard", icon: BarChart2, label: strings.nav.dashboard, notSingleArea: true },
 ];
 
 /**
@@ -162,8 +165,12 @@ export const MOBILE_TABS = 4;
 
 /** Stable priorities after permission filtering; request-only Almacén stays secondary. */
 export function orderNavigation<T extends { key: string }>(entries: T[], device: "mobile" | "desktop", subject: AccessSubject | null | undefined): T[] {
-  // Celular: Ventas en la barra de abajo para quien lo tiene (Proyectos pasa a «Más»); sin Ventas, Proyectos en su lugar.
-  const primary = device === "mobile"
+  // Quien trabaja en una sola área: esa primero. Celular: Ventas en la barra de abajo para quien lo tiene (Proyectos
+  // pasa a «Más»); sin Ventas, Proyectos en su lugar.
+  const area = singleArea(subject);
+  const primary = area
+    ? [area === "almacen" ? "almacen" : `/${area}`]
+    : device === "mobile"
     ? ["/dashboard", "almacen", ...(hasModule(subject, "cotizacion") ? ["/cotizacion/seguimiento", "personal", "/proyectos"] : ["/proyectos", "personal"])]
     : ["/dashboard", "/proyectos", "personal", "almacen"];
   const order = [
@@ -172,4 +179,44 @@ export function orderNavigation<T extends { key: string }>(entries: T[], device:
   ];
   const rank = (key: string) => { const index = order.indexOf(key); return index < 0 ? order.length : index; };
   return [...entries].sort((a, b) => rank(a.key) - rank(b.key));
+}
+
+/** Pantallas de Almacén en la barra de abajo de quien solo trabaja ahí (Carlos, 17 dic): lo del día primero. */
+const ALMACEN_TAB_ORDER = ["/almacen/salidas", "/almacen/herramientas", "/almacen/guardado", "/almacen/compras"];
+
+export interface MobileDestination {
+  key: string;
+  href: string;
+  icon: LucideIcon;
+  label: string;
+  active: boolean;
+  pending: number;
+}
+
+/**
+ * Los destinos del celular, en orden: los primeros `MOBILE_TABS` van en la barra de abajo y el resto en «Más». Una sola
+ * lista para las dos, así nunca se repiten ni falta uno. Quien trabaja solo en Almacén ve sus pantallas sueltas (Salidas,
+ * Herramientas…) en vez del módulo.
+ */
+export function mobileDestinations(
+  subject: AccessSubject | null | undefined,
+  pathname: string,
+  lang: "es" | "en",
+  pendingFor: (href: string) => number,
+): MobileDestination[] {
+  const one = (item: NavItem): MobileDestination => ({ key: item.href, href: item.href, icon: item.icon, label: t(lang, item.label), active: isNavItemActive(item, pathname), pending: pendingFor(item.href) });
+  const rail = RAIL_ITEMS.filter((i) => canSeeNavItem(i, subject)).map(one);
+  const panels = [ALMACEN_PANEL, PERSONAL_PANEL, SETTINGS_PANEL].map((panel) => ({ ...panel, items: panel.items.filter((i) => canSeeNavItem(i, subject)) }));
+  if (singleArea(subject) === "almacen") {
+    const rank = (href: string) => { const i = ALMACEN_TAB_ORDER.indexOf(href); return i < 0 ? ALMACEN_TAB_ORDER.length : i; };
+    const almacen = [...panels[0].items].sort((a, b) => rank(a.href) - rank(b.href)).map(one);
+    const rest = panels.slice(1).flatMap((panel) => { const home = panelHome(panel, subject); return home ? [{ ...one(home), key: panel.key, icon: panel.icon, label: t(lang, panel.title) }] : []; });
+    return [...almacen, ...rail, ...rest];
+  }
+  const grouped = panels.flatMap((panel) => {
+    const home = panelHome(panel, subject);
+    if (!home) return [];
+    return [{ key: panel.key, href: home.href, icon: panel.icon, label: t(lang, panel.title), active: panel.items.some((i) => isNavItemActive(i, pathname)), pending: panel.items.reduce((sum, i) => sum + pendingFor(i.href), 0) }];
+  });
+  return orderNavigation([...rail, ...grouped], "mobile", subject);
 }

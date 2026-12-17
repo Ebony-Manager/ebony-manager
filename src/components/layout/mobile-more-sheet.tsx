@@ -12,7 +12,7 @@ import { t, strings } from "@/lib/i18n";
 import { PendingBadge } from "@/components/shared/pending-badge";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import type { LucideIcon } from "lucide-react";
-import { MOBILE_TABS, orderNavigation, RAIL_ITEMS, ALMACEN_PANEL, PERSONAL_PANEL, SETTINGS_PANEL, canSeeNavItem, isNavItemActive, panelHome, type NavItem } from "./nav-items";
+import { MOBILE_TABS, mobileDestinations } from "./nav-items";
 import type { PendingCounts } from "./sidebar";
 import { shareLink, visibleQuickLinks, type QuickLink } from "./quick-links";
 import { ProjectFormPicker } from "./project-form-picker";
@@ -58,31 +58,13 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
     setArmSignOut(false);
     onClose();
   };
-  const tl = (label: NavItem["label"]) => t(lang, label);
   const pendingFor = (href: string) => (href === "/personal/staff" ? pending.intakes : href === "/personal/pagos" ? pending.moneyRequests : 0);
 
-  const entries: Entry[] = [];
-  for (const item of RAIL_ITEMS.filter((i) => canSeeNavItem(i, access))) {
-    entries.push({ key: item.href, href: item.href, icon: item.icon, label: tl(item.label), active: isNavItemActive(item, pathname), pending: 0 });
-  }
-  for (const panel of [ALMACEN_PANEL, PERSONAL_PANEL, SETTINGS_PANEL]) {
-    const items = panel.items.filter((i) => canSeeNavItem(i, access));
-    const home = panelHome({ ...panel, items }, access);
-    if (!home) continue;
-    entries.push({
-      key: panel.key,
-      href: home.href,
-      icon: panel.icon,
-      label: t(lang, panel.title),
-      active: items.some((i) => isNavItemActive(i, pathname)),
-      pending: items.reduce((sum, i) => sum + pendingFor(i.href), 0),
-    });
-  }
   // Lo que ya está en la barra de abajo no se repite: mismo orden y mismo corte que `MobileBottomNav`.
   // Notificaciones va primero (la campana de cada pantalla la tienen quienes no son admin; ver PageHeader).
   const modulesHere: Entry[] = [
     { key: "notificaciones", href: "/notificaciones", icon: Bell, label: t(lang, strings.nav.notificaciones), active: pathname === "/notificaciones", pending: pending.notices },
-    ...orderNavigation(entries, "mobile", access).slice(MOBILE_TABS),
+    ...mobileDestinations(access, pathname, lang, pendingFor).slice(MOBILE_TABS),
   ];
   const forms = visibleQuickLinks(access);
 

@@ -31,6 +31,7 @@ export function StockView({
   suppliers,
   canEdit,
   canCosts,
+  canValue,
   canAdjust,
 }: {
   items: InventoryItem[];
@@ -38,6 +39,8 @@ export function StockView({
   suppliers: Supplier[];
   canEdit: boolean;
   canCosts: boolean;
+  /** El valor total del inventario: solo con Costos del almacén. */
+  canValue: boolean;
   /** Con "Ajustes de inventario": botón Ajustar (conteo, daño, pérdida, corrección). */
   canAdjust: boolean;
 }) {
@@ -109,7 +112,7 @@ export function StockView({
         }
       />
 
-      {canCosts && items.length > 0 && (
+      {canValue && items.length > 0 && (
         <div className="flex flex-col gap-0.5 self-start rounded-lg border border-border bg-card px-4 py-3">
           <span className="text-xs text-muted-foreground">{ta("inventory_value")}</span>
           <span className="text-lg font-semibold tabular-nums">{formatCents(Math.round(totalValueCents))}</span>

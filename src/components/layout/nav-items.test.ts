@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { RAIL_ITEMS, SETTINGS_PANEL, orderNavigation, ALMACEN_PANEL, PERSONAL_PANEL, canSeeNavItem, panelHome, type NavPanel } from "./nav-items";
+import { RAIL_ITEMS, SETTINGS_PANEL, mobileDestinations, orderNavigation, ALMACEN_PANEL, PERSONAL_PANEL, canSeeNavItem, panelHome, type NavPanel } from "./nav-items";
 import { visibleQuickLinks } from "./quick-links";
+import { singleArea } from "@/lib/auth/modules";
 
 const visible = (panel: NavPanel, modules: string[]) => ({ ...panel, items: panel.items.filter((i) => canSeeNavItem(i, { role: "vendedor", modules })) });
 const hrefs = (panel: NavPanel, modules: string[]) => visible(panel, modules).items.map((i) => i.href);
@@ -53,12 +54,33 @@ describe("prioridad de navegación", () => {
     const subject = { role: "vendedor" as const, modules: ["inspecciones"] };
     expect(orderNavigation(destinations(subject), "mobile", subject).map((e) => e.key)).toEqual(["/dashboard", "/inspecciones", "almacen"]);
   });
-  it("solo caja menuda (el del camión): la caja queda a la mano", () => {
+  it("solo caja menuda (el del camión): la caja primero y sin Dashboard (una sola área)", () => {
     const subject = { role: "vendedor" as const, modules: ["caja"] };
-    expect(orderNavigation(destinations(subject), "mobile", subject).map((e) => e.key)).toEqual(["/dashboard", "/caja", "almacen"]);
+    expect(orderNavigation(destinations(subject), "mobile", subject).map((e) => e.key)).toEqual(["/caja", "almacen"]);
   });
   it("almacén sin Personal: llena los espacios con módulos permitidos", () => {
     const subject = { role: "vendedor" as const, modules: ["almacen", "cotizacion"] };
     expect(orderNavigation(destinations(subject), "mobile", subject).slice(0, 4).map((e) => e.key)).toEqual(["/dashboard", "almacen", "/cotizacion/seguimiento", "/directorio"]);
+  });
+});
+
+describe("una sola área (Carlos, 17 dic)", () => {
+  const almacenista = { role: "vendedor", modules: ["almacen", "almacen_compras", "almacen_herramientas", "accesos", "form_autorizaciones"] };
+  it("reconoce el área sin contar sub-permisos ni accesos rápidos", () => {
+    expect(singleArea(almacenista)).toBe("almacen");
+    expect(singleArea({ role: "vendedor", modules: ["taller"] })).toBe("taller");
+    expect(singleArea({ role: "vendedor", modules: ["caja"] })).toBe("caja");
+    expect(singleArea({ role: "vendedor", modules: ["almacen", "taller"] })).toBeNull();
+    expect(singleArea({ role: "admin", modules: [] })).toBeNull();
+  });
+  it("la almacenista ve sus pantallas en la barra, sin Dashboard", () => {
+    const keys = mobileDestinations(almacenista, "/almacen/salidas", "es", () => 0).map((d) => d.href);
+    expect(keys.slice(0, 4)).toEqual(["/almacen/salidas", "/almacen/herramientas", "/almacen/guardado", "/almacen/compras"]);
+    expect(keys).not.toContain("/dashboard");
+  });
+  it("quien solo tiene Taller lo ve primero, sin Dashboard", () => {
+    const keys = mobileDestinations({ role: "vendedor", modules: ["taller"] }, "/taller", "es", () => 0).map((d) => d.key);
+    expect(keys[0]).toBe("/taller");
+    expect(keys).not.toContain("/dashboard");
   });
 });
