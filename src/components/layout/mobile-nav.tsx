@@ -28,7 +28,7 @@ function useNav(pending: PendingCounts) {
   const visiblePanel = (panel: NavPanel) => ({ ...panel, items: panel.items.filter((i) => canSeeNavItem(i, access)) });
 
   const panel = NAV_PANELS.map(visiblePanel).find((p) => p.items.some((i) => isNavItemActive(i, pathname)));
-  return { lang, pathname, destinations: mobileDestinations(access, pathname, lang, pendingFor), panel, pendingFor };
+  return { lang, pathname, destinations: mobileDestinations(access, pathname, lang, pendingFor, pending.selfPunch), panel, pendingFor };
 }
 
 /**

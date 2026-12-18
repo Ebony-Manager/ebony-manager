@@ -33,6 +33,7 @@ export const strings = {
     contractor: { es: "Contratista", en: "Contractor" },
   },
   nav: {
+    ponchar: { es: "Ponchar", en: "Clock in" },
     // Segundo toque de borrar / cancelar / quitar / deshacer (ConfirmButton).
     confirm_delete: { es: "¿Borrar?", en: "Delete?" },
     confirm_cancel: { es: "¿Cancelar?", en: "Cancel?" },

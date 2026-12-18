@@ -23,6 +23,8 @@ export interface PendingCounts {
   moneyRequests: number;
   /** Avisos de la app sin ver (solo admin). */
   notices: number;
+  /** Tiene su enlace de ponchar activo: «Ponchar» en la barra del celular (abre /ponchar). */
+  selfPunch?: boolean;
 }
 
 export function Sidebar({ isOpen, onClose, pending }: { isOpen: boolean; onClose: () => void; pending: PendingCounts }) {

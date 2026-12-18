@@ -3,6 +3,7 @@
 import * as React from "react";
 import toast from "react-hot-toast";
 import { Camera, Check, ChevronLeft, CloudOff, Download, LogIn, LogOut, Users, MapPin, Navigation, Search, Share, SquarePlus, X } from "lucide-react";
+import Link from "next/link";
 
 import { useLang } from "@/context/language-context";
 import { strings, t } from "@/lib/i18n";
@@ -89,7 +90,8 @@ async function send(item: Queued): Promise<{ ok: true; minutes: number; reviewRe
  * la obra (Taller, las recientes u otra); la ubicación es obligatoria y un toque abre la cámara: la selfie marca.
  * Sin datos se guarda en el celular y se sube sola al volver la conexión.
  */
-export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: string; name: string; photoUrl: string | null; birthday: boolean; ctx: PunchContext }) {
+/** `backHref`: abierta desde Ebony Manager (/ponchar, `token` «me»): flecha para volver y sin invitar a instalar. */
+export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { token: string; name: string; photoUrl: string | null; birthday: boolean; ctx: PunchContext; backHref?: string }) {
   const { lang, mt } = useMt();
   const [kind, setKind] = React.useState<"in" | "out">(ctx.kind);
   const [last, setLast] = React.useState(ctx.last);
@@ -300,9 +302,14 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx }: { token: stri
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-background px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[calc(env(safe-area-inset-bottom)+1.25rem)] text-foreground">
       {birthday && <Confetti />}
+      {backHref && (
+        <Link href={backHref} className="-mb-2 flex w-fit items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
+          <ChevronLeft className="size-4" /> Ebony Manager
+        </Link>
+      )}
       <Hero name={name} photoUrl={photoUrl} birthday={birthday} now={now} last={last} today={today} mt={mt} />
 
-      <InstallCard mt={mt} />
+      {!backHref && <InstallCard mt={mt} />}
 
       {(!online || queued > 0) && (
         <div className="flex items-start gap-2 rounded-xl bg-warning/15 px-3 py-2.5 text-sm text-foreground">

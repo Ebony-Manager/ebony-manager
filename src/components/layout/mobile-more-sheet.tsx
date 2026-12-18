@@ -64,7 +64,7 @@ export function MobileMoreSheet({ open, onClose, pending }: { open: boolean; onC
   // Notificaciones va primero (la campana de cada pantalla la tienen quienes no son admin; ver PageHeader).
   const modulesHere: Entry[] = [
     { key: "notificaciones", href: "/notificaciones", icon: Bell, label: t(lang, strings.nav.notificaciones), active: pathname === "/notificaciones", pending: pending.notices },
-    ...mobileDestinations(access, pathname, lang, pendingFor).slice(MOBILE_TABS),
+    ...mobileDestinations(access, pathname, lang, pendingFor, pending.selfPunch).slice(MOBILE_TABS),
   ];
   const forms = visibleQuickLinks(access);
 

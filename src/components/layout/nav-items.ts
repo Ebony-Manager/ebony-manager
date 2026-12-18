@@ -1,4 +1,4 @@
-import { Banknote, Archive, BarChart2, Bell, BookUser, Boxes, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardList, Contact, Factory, FileText, Folder, Handshake, Layers, PackageMinus, Palette, PlugZap, Settings, ShoppingCart, UserCog, Users, Wallet, Warehouse, Wrench, type LucideIcon, Ruler } from "lucide-react";
+import { Banknote, Archive, Fingerprint, BarChart2, Bell, BookUser, Boxes, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardList, Contact, Factory, FileText, Folder, Handshake, Layers, PackageMinus, Palette, PlugZap, Settings, ShoppingCart, UserCog, Users, Wallet, Warehouse, Wrench, type LucideIcon, Ruler } from "lucide-react";
 import { t, strings } from "@/lib/i18n";
 import { hasAnyModule, hasModule, hasModules, singleArea, type AccessSubject, type AppModule } from "@/lib/auth/modules";
 
@@ -203,7 +203,11 @@ export function mobileDestinations(
   pathname: string,
   lang: "es" | "en",
   pendingFor: (href: string) => number,
+  selfPunch = false,
 ): MobileDestination[] {
+  // «Ponchar» (solo celular, solo con su enlace activo): segundo, al lado de su área; con varias áreas, en «Más».
+  const punch: MobileDestination[] = selfPunch ? [{ key: "/ponchar", href: "/ponchar", icon: Fingerprint, label: t(lang, strings.nav.ponchar), active: pathname === "/ponchar", pending: 0 }] : [];
+  const withPunch = (list: MobileDestination[]) => (!punch.length ? list : singleArea(subject) ? [list[0], ...punch, ...list.slice(1)].filter(Boolean) : [...list, ...punch]);
   const one = (item: NavItem): MobileDestination => ({ key: item.href, href: item.href, icon: item.icon, label: t(lang, item.label), active: isNavItemActive(item, pathname), pending: pendingFor(item.href) });
   const rail = RAIL_ITEMS.filter((i) => canSeeNavItem(i, subject)).map(one);
   const panels = [ALMACEN_PANEL, PERSONAL_PANEL, SETTINGS_PANEL].map((panel) => ({ ...panel, items: panel.items.filter((i) => canSeeNavItem(i, subject)) }));
@@ -211,12 +215,12 @@ export function mobileDestinations(
     const rank = (href: string) => { const i = ALMACEN_TAB_ORDER.indexOf(href); return i < 0 ? ALMACEN_TAB_ORDER.length : i; };
     const almacen = [...panels[0].items].sort((a, b) => rank(a.href) - rank(b.href)).map(one);
     const rest = panels.slice(1).flatMap((panel) => { const home = panelHome(panel, subject); return home ? [{ ...one(home), key: panel.key, icon: panel.icon, label: t(lang, panel.title) }] : []; });
-    return [...almacen, ...rail, ...rest];
+    return withPunch([...almacen, ...rail, ...rest]);
   }
   const grouped = panels.flatMap((panel) => {
     const home = panelHome(panel, subject);
     if (!home) return [];
     return [{ key: panel.key, href: home.href, icon: panel.icon, label: t(lang, panel.title), active: panel.items.some((i) => isNavItemActive(i, pathname)), pending: panel.items.reduce((sum, i) => sum + pendingFor(i.href), 0) }];
   });
-  return orderNavigation([...rail, ...grouped], "mobile", subject);
+  return withPunch(orderNavigation([...rail, ...grouped], "mobile", subject));
 }

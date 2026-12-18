@@ -84,3 +84,11 @@ describe("una sola área (Carlos, 17 dic)", () => {
     expect(keys).not.toContain("/dashboard");
   });
 });
+
+describe("Ponchar desde la app (Carlos, 18 dic)", () => {
+  it("con su enlace activo y una sola área: segundo en la barra; sin enlace, no sale", () => {
+    const caja = { role: "vendedor", modules: ["caja"] };
+    expect(mobileDestinations(caja, "/caja", "es", () => 0, true).map((d) => d.href).slice(0, 2)).toEqual(["/caja", "/ponchar"]);
+    expect(mobileDestinations(caja, "/caja", "es", () => 0).map((d) => d.href)).not.toContain("/ponchar");
+  });
+});

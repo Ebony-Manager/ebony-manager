@@ -22,17 +22,13 @@ export interface PunchEmployee {
   birthday: boolean;
 }
 
-/** La persona del enlace (activo, de alguien activo), o null. */
-export async function resolveAccess(token: string): Promise<PunchEmployee | null> {
-  if (!/^[A-Za-z0-9_-]{20,80}$/.test(token)) return null;
-  const db = adminClient();
-  const { data } = await db
-    .from("staff_app_access")
-    .select("employee_id, active, last_used_at, payroll_employees!inner(id, name, status, photo_path, birth_date)")
-    .eq("token_hash", hashToken(token))
-    .maybeSingle();
-  const row = data as unknown as { employee_id: string; active: boolean; last_used_at: string | null; payroll_employees: { id: string; name: string; status: string; photo_path: string | null; birth_date: string | null } } | null;
+type AccessRow = { employee_id: string; active: boolean; last_used_at: string | null; payroll_employees: { id: string; name: string; status: string; photo_path: string | null; birth_date: string | null } };
+const ACCESS_SELECT = "employee_id, active, last_used_at, payroll_employees!inner(id, name, status, photo_path, birth_date)";
+
+/** La persona de una fila de acceso (activo, de alguien activo), o null. */
+async function employeeOf(row: AccessRow | null): Promise<PunchEmployee | null> {
   if (!row?.active || row.payroll_employees.status !== "ACTIVE") return null;
+  const db = adminClient();
   // Último uso, a lo sumo una vez por hora.
   if (!row.last_used_at || Date.now() - Date.parse(row.last_used_at) > 3_600_000)
     await db.from("staff_app_access").update({ last_used_at: new Date().toISOString() }).eq("employee_id", row.employee_id);
@@ -43,6 +39,30 @@ export async function resolveAccess(token: string): Promise<PunchEmployee | null
     photoUrl = signed?.signedUrl ?? null;
   }
   return { id: e.id, name: e.name, photoUrl, birthday: !!e.birth_date && e.birth_date.slice(5) === panamaParts(Date.now()).date.slice(5) };
+}
+
+/** La persona del enlace (activo, de alguien activo), o null. */
+export async function resolveAccess(token: string): Promise<PunchEmployee | null> {
+  if (!/^[A-Za-z0-9_-]{20,80}$/.test(token)) return null;
+  const { data } = await adminClient().from("staff_app_access").select(ACCESS_SELECT).eq("token_hash", hashToken(token)).maybeSingle();
+  return employeeOf(data as unknown as AccessRow | null);
+}
+
+/**
+ * Ponchar desde Ebony Manager (Carlos, 18 dic): quien tiene usuario y además su enlace de ponchar activo poncha con su
+ * sesión, sin buscar el enlace. La persona sale del correo VERIFICADO de la sesión (el mismo de su ficha), nunca de algo
+ * que mande el navegador. Sin enlace activo, null: apagar el enlace en la ficha también apaga esto.
+ */
+export async function resolveSelf(): Promise<PunchEmployee | null> {
+  const { data: auth } = await (await createClient()).auth.getUser();
+  const email = auth.user?.email?.trim().toLowerCase();
+  if (!email) return null;
+  const db = adminClient();
+  // El usuario y su ficha van unidos en la lista de acceso (como el cumpleaños); el correo sin comodines de LIKE.
+  const { data: link } = await db.from("allowed_emails").select("employee_id").ilike("email", email.replace(/[\\%_]/g, (c) => "\\" + c)).maybeSingle();
+  if (!link?.employee_id) return null;
+  const { data } = await db.from("staff_app_access").select(ACCESS_SELECT).eq("employee_id", link.employee_id).maybeSingle();
+  return employeeOf(data as unknown as AccessRow | null);
 }
 
 export interface PunchProject {

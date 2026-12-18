@@ -1,5 +1,5 @@
 import { dispatchNotices } from "@/lib/notifications/dispatch";
-import { resolveAccess, resolveMate, savePunch, type PunchInput } from "@/services/punch-app";
+import { resolveAccess, resolveMate, resolveSelf, savePunch, type PunchInput } from "@/services/punch-app";
 
 // Mi espacio · guardar una ponchada (en línea, o la cola que se guardó sin conexión). Sin sesión: manda el enlace
 // personal (`token`); todo lo demás se revisa aquí.
@@ -14,7 +14,9 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: "Envío inválido." }, { status: 400 });
   }
-  const employee = await resolveAccess(String(form.get("token") ?? ""));
+  // «me»: desde Ebony Manager, con la sesión (ver /ponchar); si no, el enlace personal.
+  const token = String(form.get("token") ?? "");
+  const employee = token === "me" ? await resolveSelf() : await resolveAccess(token);
   if (!employee) return Response.json({ error: "Este enlace ya no sirve. Pídele uno nuevo a Karina." }, { status: 401 });
 
   const photo = form.get("photo");
