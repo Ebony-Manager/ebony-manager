@@ -158,7 +158,8 @@ export interface QuoteSection {
 export type QuoteStatus = "BORRADOR" | "ENVIADA" | "APROBADA" | "RECHAZADA";
 export const QUOTE_STATUSES: QuoteStatus[] = ["BORRADOR", "ENVIADA", "APROBADA", "RECHAZADA"];
 export type DiscountType = "pct" | "amount";
-export type PdfDetail = "section" | "line" | "total";
+/** section: precio por ítem; area: por ítem, agrupado por ubicación con su subtotal; line: por renglón; total: solo el total. */
+export type PdfDetail = "section" | "area" | "line" | "total";
 
 export interface Quote {
   id: string;

@@ -2,7 +2,7 @@ import type { jsPDF as JsPDF } from "jspdf";
 
 import { WORDMARK_PATH, WORDMARK_VIEWBOX } from "@/components/brand/ebony-logo";
 import { formatMoney, lineAmount, lineQty, pricedLines, clientDiscountView, sectionLabel, sectionTotals } from "@/lib/cotizador/pricing";
-import { groupedOrder } from "@/lib/cotizador/items";
+import { locationGroups } from "@/lib/cotizador/items";
 import { quoteHeading, quoteWho, validUntil } from "@/lib/cotizador/owner";
 import { richSegments } from "@/lib/cotizador/terms";
 import { DEFAULT_DOCUMENTS, type DocumentSettings, type LogoFile } from "@/lib/settings/documents";
@@ -230,7 +230,9 @@ export async function buildQuotePdf(quote: Quote, images: readonly QuoteImage[] 
   const detail = quote.pdfDetail;
   const hasQty = quote.sections.some((s) => s.qty > 1);
   const showQty = detail === "line" || hasQty;
-  const showUnit = detail === "section" && hasQty;
+  // Por área solo si algún ítem tiene ubicación; si ninguno, queda igual que por ítem.
+  const byArea = detail === "area" && quote.sections.some((x) => x.location.trim());
+  const showUnit = (detail === "section" || byArea) && hasQty;
   // Con imágenes, una columna a la izquierda con la del ítem (ocupa todas sus filas).
   const withImages = quote.sections.some((sec) => itemImages.has(sec.id));
   const IMG_W = 64;
@@ -249,9 +251,22 @@ export async function buildQuotePdf(quote: Quote, images: readonly QuoteImage[] 
   const itemEnds = new Set<number>();
   const sub = { fontSize: 8, textColor: MUTED, cellPadding: { top: 1.5, bottom: 1.5, left: 6, right: 6 } };
   const view = clientDiscountView(quote);
-  for (const s of groupedOrder(quote.sections)) {
+  for (const g of locationGroups(quote.sections)) {
+  // Por área: una fila con la ubicación y el subtotal de sus ítems (ya con su descuento); debajo, sus ítems sin repetirla.
+  // Los ítems sin ubicación van bajo «Otros» (si no, parecen del área de arriba).
+  const areaLabel = g.label || tq("cv_area_other");
+  const areaRow = byArea;
+  if (areaRow) {
+    const areaTotal = g.sections.reduce((sum, x) => sum + view.itemPrice(sectionTotals(x, quote)), 0);
+    const band = { fontStyle: "bold", fontSize: 8, fillColor: [244, 244, 244] };
+    body.push([
+      { content: areaLabel.toUpperCase(), colSpan: cols - 1, styles: band },
+      { content: formatMoney(areaTotal), styles: { ...band, halign: "right" } },
+    ]);
+  }
+  for (const s of g.sections) {
     const st = sectionTotals(s, quote);
-    const title = `${s.kind} · ${sectionLabel(s) || tq("sec_unnamed")}`;
+    const title = `${s.kind} · ${(areaRow && g.label ? s.name : sectionLabel(s)) || tq("sec_unnamed")}`;
     const desc = s.description.trim();
     const hasDiscount = view.itemDiscount(st);
     const rows = 1 + (desc ? 1 : 0) + (detail === "line" ? pricedLines(s).length : 0) + (hasDiscount ? 1 : 0);
@@ -298,6 +313,7 @@ export async function buildQuotePdf(quote: Quote, images: readonly QuoteImage[] 
       cell.styles = { ...cell.styles, minCellHeight: Math.max(0, 70 - 20 * (rows - 1)) };
     }
     itemEnds.add(body.length - 1);
+  }
   }
   autoTable(doc, {
     startY: y,

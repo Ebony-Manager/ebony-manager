@@ -9,7 +9,7 @@ import type { PdfDetail, Quote, QuoteImage } from "@/types/cotizador";
 import { photoUrl, THUMB_WIDTH } from "@/lib/photo-url";
 import { UNIT_LABEL } from "./line-row";
 import { quoteHeading, validUntil } from "@/lib/cotizador/owner";
-import { groupedOrder } from "@/lib/cotizador/items";
+import { locationGroups } from "@/lib/cotizador/items";
 import type { DocumentSettings } from "@/lib/settings/documents";
 import { TermsBody } from "@/components/shared/terms-view";
 import toast from "react-hot-toast";
@@ -51,6 +51,11 @@ export function ClientView({
   // Con algún ítem de cantidad mayor a 1, se muestran cantidad y precio unitario.
   const hasQty = quote.sections.some((s) => s.qty > 1);
   const detail = quote.pdfDetail;
+  // Por área solo si algún ítem tiene ubicación; si ninguno, queda igual que por ítem.
+  const byArea = detail === "area" && quote.sections.some((x) => x.location.trim());
+  // Por ítem y por área llevan el precio de cada ítem (con «Precio unitario» si alguno va por más de 1).
+  const perItem = detail === "section" || byArea;
+  const cols = 1 + (detail === "line" || hasQty ? 1 : 0) + (perItem && hasQty ? 1 : 0) + (detail !== "total" ? 1 : 0);
   const fmtDate = (iso: string) =>
     // ui-allow: documento para el cliente: fecha formal
     new Date(`${iso}T12:00:00`).toLocaleDateString(quote.lang === "en" ? "en-US" : "es-PA", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -81,6 +86,7 @@ export function ClientView({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="section">{ui("cv_detail_section")}</SelectItem>
+            <SelectItem value="area">{ui("cv_detail_area")}</SelectItem>
             <SelectItem value="line">{ui("cv_detail_line")}</SelectItem>
             <SelectItem value="total">{ui("cv_detail_total")}</SelectItem>
           </SelectContent>
@@ -138,12 +144,22 @@ export function ClientView({
               <tr className="border-b border-border text-[11px] tracking-[0.06em] text-muted-foreground uppercase">
                 <th className="py-2 pr-3 text-left font-semibold">{tt("cv_item")}</th>
                 {(detail === "line" || hasQty) && <th className="px-3 py-2 text-right font-semibold">{tt("cv_qty")}</th>}
-                {detail === "section" && hasQty && <th className="px-3 py-2 text-right font-semibold">{tt("cv_unit_price")}</th>}
+                {perItem && hasQty && <th className="px-3 py-2 text-right font-semibold">{tt("cv_unit_price")}</th>}
                 {detail !== "total" && <th className="py-2 pl-3 text-right font-semibold">{tt("total")}</th>}
               </tr>
             </thead>
             <tbody>
-              {groupedOrder(quote.sections).map((s) => {
+              {locationGroups(quote.sections).flatMap((g) => [
+                // Por área: la ubicación con el subtotal de sus ítems (ya con su descuento), y debajo sus ítems.
+                byArea ? (
+                  <tr key={`area-${g.key}`} className="border-b border-border bg-muted/40">
+                    <td colSpan={cols - 1} className="py-2 pr-3 pl-2 text-xs font-semibold tracking-[0.06em] uppercase">{g.label || tt("cv_area_other")}</td>
+                    <td className="py-2 pl-3 text-right text-xs font-semibold whitespace-nowrap tabular-nums">
+                      {formatMoney(g.sections.reduce((sum, x) => sum + view.itemPrice(sectionTotals(x, quote)), 0))}
+                    </td>
+                  </tr>
+                ) : null,
+                ...g.sections.map((s) => {
                 const st = sectionTotals(s, quote);
                 const hasDiscount = view.itemDiscount(st);
                 const cost = st.ebony + st.sub;
@@ -162,7 +178,7 @@ export function ClientView({
                           )}
                           <div className="min-w-0">
                             <p className="font-semibold">
-                              {s.kind} · {sectionLabel(s) || tt("sec_unnamed")}
+                              {s.kind} · {(byArea && g.label ? s.name : sectionLabel(s)) || tt("sec_unnamed")}
                             </p>
                             {s.description && <p className="mt-0.5 max-w-[62ch] text-xs leading-relaxed text-foreground/80">{s.description}</p>}
                             {hasDiscount && (
@@ -177,7 +193,7 @@ export function ClientView({
                       {(detail === "line" || hasQty) && (
                         <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{detail === "line" ? (st.qty > 1 ? `× ${st.qty}` : "") : st.qty}</td>
                       )}
-                      {detail === "section" && hasQty && <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{formatMoney(st.unit)}</td>}
+                      {perItem && hasQty && <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{formatMoney(st.unit)}</td>}
                       {detail !== "total" && (
                         <td className="py-2.5 pl-3 text-right font-semibold whitespace-nowrap tabular-nums">{formatMoney(view.itemPrice(st))}</td>
                       )}
@@ -194,7 +210,8 @@ export function ClientView({
                       ))}
                   </React.Fragment>
                 );
-              })}
+                }),
+              ])}
             </tbody>
           </table>
         </div>

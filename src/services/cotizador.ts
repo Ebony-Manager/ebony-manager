@@ -160,7 +160,7 @@ function mapQuote(r: QuoteRow, sections: QuoteSection[]): Quote {
     deliveryDays: r.delivery_days,
     status: r.status as QuoteStatus,
     lang: r.lang === "en" ? "en" : "es",
-    pdfDetail: r.pdf_detail === "line" || r.pdf_detail === "total" ? r.pdf_detail : "section",
+    pdfDetail: r.pdf_detail === "line" || r.pdf_detail === "total" || r.pdf_detail === "area" ? r.pdf_detail : "section",
     terms: r.terms ? parseTerms(r.terms) : null,
     discountType: r.discount_type === "amount" ? "amount" : "pct",
     discountValue: num(r.discount_value),
