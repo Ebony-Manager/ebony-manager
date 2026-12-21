@@ -261,3 +261,7 @@ Todo lo que haga la app más barata, más rápida o más estable:
   impacto mínimo).
 - **Pendiente:** captura de Vercel → Usage para ver si las miniaturas en memoria (`adfebde`, 16 dic) bajaron el CPU
   (referencia: 3 h 15 m el 16 dic).
+- **Captura de Vercel → Usage (lun 21, 30 días):** Fluid Active CPU **3 h 13 m / 4 h** (16 dic: 3 h 15 m; iba subiendo
+  ~3 min/día y se proyectaba ~3 h 30 m) · Invocations **273K** (291K) · CDN 185K · Fast Origin Transfer 3.78 GB / 10 GB.
+  El CPU dejó de subir: las miniaturas en memoria ayudan, aunque parte es por la semana de fiestas (menos uso). Volver a
+  mirar a mediados de enero, con uso normal.
