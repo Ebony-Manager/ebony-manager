@@ -245,3 +245,19 @@ Todo lo que haga la app más barata, más rápida o más estable:
   permiso se revisa en cada pedido — es lo esperado; lo que se ahorra es el achicado (CPU de Vercel), que solo se ve en la
   captura de Usage. Pedirla a Carlos ~lun 21.
 - Vercel: solo `url.parse()` (inofensivo); 0 despliegues fallidos.
+
+### 21 dic 2026 (revisión del lunes; cubre vie 18 05:00 → lun 21 22:37 UTC)
+| Día (24 h hasta ~16:35 Panamá) | Consultas | Fotos (HIT) | `save_quote` | `profiles` | `projects` | Taller | ledger / payroll |
+|---|---|---|---|---|---|---|---|
+| Vie 18 | 9,678 | 1,424 (85 %) | 440 | 1,511 | 283 | 52 | 86 / 14 |
+| Lun 21 | 5,114 | 548 (70 %) | 735 | 1,296 | 63 | 33 | 76 / 36 |
+- Sáb 19 y dom 20 sin medir (sin revisión el fin de semana, por pedido de Carlos; Supabase guarda solo ~24 h).
+- Lunes tranquilo (semana de fiestas): sin 5xx; solo 2 errores 401 (`my_staff_photo`, sesión vencida). Pico 160/min (29 IP),
+  sin bucles. `payroll_employees` 52 y cumpleaños siguen bajos. `/auth/v1/user` 68 vs `jwks` 229. 238 de sesiones de trabajo.
+- Vercel: solo el aviso `url.parse()` (18 desde el vie, inofensivo); 0 despliegues fallidos.
+- Asesores de Supabase: los de siempre (funciones con ficha protegida por token); nuevo aviso informativo: `calendar_events`
+  tiene RLS sin políticas (solo se lee desde el servidor; no es un riesgo, solo nadie con sesión normal la ve).
+- Cambios de otras sesiones (`2e3c1bc`): recordatorio diario a la diseñadora de órdenes «Por corregir» (un cron más al día;
+  impacto mínimo).
+- **Pendiente:** captura de Vercel → Usage para ver si las miniaturas en memoria (`adfebde`, 16 dic) bajaron el CPU
+  (referencia: 3 h 15 m el 16 dic).
