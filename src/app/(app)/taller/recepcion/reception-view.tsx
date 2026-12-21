@@ -98,6 +98,9 @@ export function ReceptionView({ orders, tabs, initialOpenId = null }: { orders: 
   );
 }
 
+/** Los ítems por área, sin que un nombre se parta en su guion («P-» arriba y «07» abajo). */
+const itemsText = (items: string[]) => items.join(" · ").replace(/-/g, "\u2011");
+
 /** La tarjeta de una orden en el tablero: código, proyecto, ítems por área, proveedores (tachados al entregar), diseñadora y la próxima fecha. */
 function OrderTile({ order, rt, onOpen }: { order: ReceptionOrder; rt: Rt; onOpen: () => void }) {
   const issues = order.deliveries.reduce((n, d) => n + d.issues.filter((i) => i.status !== "resuelta").length, 0);
@@ -120,17 +123,15 @@ function OrderTile({ order, rt, onOpen }: { order: ReceptionOrder; rt: Rt; onOpe
         </span>
         {issues > 0 && <StatusBadge status="reception_con_problemas">{rt("open_issues", { n: issues })}</StatusBadge>}
       </span>
-      {order.items.length > 0 && <span className="line-clamp-2 text-xs text-foreground">{order.items.join(" · ")}</span>}
+      {order.items.length > 0 && <span className="line-clamp-2 text-xs text-foreground">{itemsText(order.items)}</span>}
       {/* Los proveedores a simple vista: llega «Móvil» y se sabe cuál orden es sin abrirlas todas. */}
       <span className="flex flex-wrap gap-1">
+        {/* Ya entregó: cápsula verde de «recibido» (algo que pasó, no tachado como si fuera un problema, Carlos 18 dic);
+            falta: la cápsula «por recibir». */}
         {order.deliveries.map((d) => (
-          <span
-            key={d.supplierRowId}
-            className={cn("inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px]", d.reception ? "text-muted-foreground line-through" : "text-foreground")}
-          >
-            {d.reception && <CircleCheck className="size-3" aria-hidden />}
+          <StatusBadge key={d.supplierRowId} status={d.reception ? "reception_recibida" : "reception_por_recibir"}>
             {d.supplierName}
-          </span>
+          </StatusBadge>
         ))}
       </span>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -153,7 +154,7 @@ function OrderCard({ order, rt }: { order: ReceptionOrder; rt: Rt }) {
           <p className="text-base font-semibold text-foreground">
             {order.code} · {order.projectName}
           </p>
-          {order.items.length > 0 && <p className="text-sm text-foreground">{order.items.join(" · ")}</p>}
+          {order.items.length > 0 && <p className="text-sm text-foreground">{itemsText(order.items)}</p>}
           {order.designerName && (
             <p className="text-sm text-muted-foreground">
               {rt("designer")}: {order.designerName}
@@ -221,10 +222,22 @@ export function ReceptionSummary({ delivery, rt }: { delivery: ReceptionDelivery
         <span>{rt(`retales_${r.retales}`)}</span>
       </p>
       {r.note && <p className="text-sm text-foreground">{r.note}</p>}
+      {/* Un retal por línea (no un párrafo corrido): cantidad, material y medida. */}
       {delivery.offcuts.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          {rt("sec_offcuts")}: {delivery.offcuts.map((o) => `${o.qty} × ${o.material} ${offcutSize(o)}`).join(" · ")}
-        </p>
+        <div className="flex flex-col gap-1 text-xs">
+          <p className="font-medium text-muted-foreground">
+            {rt("sec_offcuts")} ({delivery.offcuts.length})
+          </p>
+          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+            {delivery.offcuts.map((o, i) => (
+              <li key={i} className="flex items-baseline gap-2 px-2.5 py-1.5">
+                <span className="w-7 shrink-0 tabular-nums text-muted-foreground">{o.qty} ×</span>
+                <span className="min-w-0 flex-1 text-foreground">{o.material}</span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">{offcutSize(o)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <PhotoStrip photos={r.photos} />
     </div>
