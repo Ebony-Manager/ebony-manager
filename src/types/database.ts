@@ -4063,6 +4063,10 @@ export type Database = {
         Args: { p_token: string }
         Returns: number
       }
+      production_order_fix_reminders: {
+        Args: { p_token: string }
+        Returns: number
+      }
       prior_color_uses: {
         Args: { p_palette: string; p_exclude_work_order?: string | null }
         Returns: { source: string; project_name: string | null; piece: string | null; used_on: string | null; status: string | null }[]

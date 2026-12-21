@@ -82,6 +82,12 @@ export async function GET(request: Request) {
       if (error) throw new Error(error.message);
       return `${data ?? 0} recordatorios`;
     });
+    // Diseño: recordatorio diario a la diseñadora de sus órdenes devueltas «Por corregir» (uno por persona y día).
+    await step("ordenes_por_corregir", async () => {
+      const { data, error } = await anon.rpc("production_order_fix_reminders", { p_token: secret! });
+      if (error) throw new Error(error.message);
+      return `${data ?? 0} recordatorios`;
+    });
     // Los lunes: el seguimiento semanal de cotizaciones a quienes tienen Cotización (la función decide si es lunes).
     await step("seguimiento_ventas", () => rpcOk(anon.rpc("sales_weekly_follow_up", { p_token: secret! })));
     // Feriados de feriados.io (lo nuevo o cambiado queda por confirmar y avisa al admin).

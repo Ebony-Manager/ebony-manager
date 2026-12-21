@@ -19,6 +19,7 @@ export const NOTICE_RECIPIENTS: Record<string, { es: string; en: string }> = {
   solicitud_cotizacion: { es: "Administradores y quienes tienen Cotización (Karina)", en: "Admins and Quotes users (Karina)" },
   sales_weekly_follow_up: { es: "Administradores y quienes tienen Cotización", en: "Admins and Quotes users" },
   orden_por_revisar: { es: "Administradores y quien aprueba órdenes (Breiner)", en: "Admins and order approvers (Breiner)" },
+  orden_por_corregir: { es: "La diseñadora de la orden devuelta (cada día hábil hasta que la reenvíe)", en: "The returned order's designer (every business day until resent)" },
   orden_revisada: { es: "La diseñadora que la envió, administradores y quien aprueba órdenes", en: "The designer who sent it, admins and order approvers" },
   proyecto_aprobado: { es: "Administradores y quien aprueba órdenes (Breiner)", en: "Admins and order approvers (Breiner)" },
   proyecto_asignado: { es: "La diseñadora asignada al proyecto", en: "The designer assigned to the project" },

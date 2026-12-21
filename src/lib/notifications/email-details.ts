@@ -40,6 +40,7 @@ const BUTTON: Record<string, string> = {
   recepcion_problema: "Ver la orden",
   caja_baja: "Ver la caja",
   orden_recibida: "Ver la orden",
+  orden_por_corregir: "Corregir la orden",
   proyecto_aprobado: "Ver el proyecto",
   solicitud_cotizacion: "Revisar la solicitud",
   proyecto_asignado: "Ir a Diseño",
@@ -53,6 +54,7 @@ const BUTTON: Record<string, string> = {
 const WHY: Record<string, string> = {
   orden_por_revisar: "Te llega porque apruebas las órdenes de producción.",
   orden_revisada: "Te llega por una orden de producción que enviaste o que revisas.",
+  orden_por_corregir: "Te llega cada día hábil mientras tengas órdenes de producción devueltas sin reenviar.",
   caja_baja: "Te llega porque repones las cajas menudas.",
   recepcion_problema: "Te llega porque eres la diseñadora de esa orden de producción: el problema se reclama al proveedor.",
   orden_recibida: "Te llega porque eres la diseñadora de esa orden de producción.",
@@ -140,6 +142,7 @@ export async function noticeModel(db: Db, site: string, n: NoticeRow): Promise<E
     switch (n.typeKey) {
       case "orden_por_revisar":
       case "orden_revisada":
+      case "orden_por_corregir":
         return { ...base, ...(await orderModel(db, n)) };
       case "proyecto_aprobado":
       case "proyecto_asignado":

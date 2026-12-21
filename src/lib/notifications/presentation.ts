@@ -29,6 +29,7 @@ const NOTIFICATION_EMOJIS: Record<string, string> = {
   warehouse_tool_overdue: "🧰",
   orden_por_revisar: "📝",
   orden_revisada: "📋",
+  orden_por_corregir: "✏️",
   sales_weekly_follow_up: "📊",
   holiday_pending: "📅",
   proyecto_aprobado: "🎉",
