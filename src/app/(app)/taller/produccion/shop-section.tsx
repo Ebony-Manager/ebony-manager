@@ -58,7 +58,9 @@ function AuthorizationCard({ auth }: { auth: ProductionAuthorization }) {
         {auth.receivedByName && (
           <div className="min-w-0">
             <dt className="text-xs text-muted-foreground">{rt("auth_l_received")}</dt>
-            <dd className="text-foreground">{auth.receivedByName}</dd>
+            <dd className="text-foreground">
+              <PeopleLine people={[{ name: auth.receivedByName }]} />
+            </dd>
           </div>
         )}
         {auth.finalDate && (
@@ -94,6 +96,26 @@ function AuthorizationCard({ auth }: { auth: ProductionAuthorization }) {
         </ul>
       </details>
     </div>
+  );
+}
+
+/**
+ * Las personas de una orden como en el tablero de Diseño: sus círculos (foto o inicial, PersonAvatar) encimados y sus
+ * nombres. Sin foto guardada (diseñadora, pintor), la inicial.
+ */
+export function PeopleLine({ people, className }: { people: { name: string; photoUrl?: string | null }[]; className?: string }) {
+  if (people.length === 0) return null;
+  return (
+    <span className={`flex min-w-0 items-center gap-1.5 ${className ?? ""}`}>
+      <span className="flex shrink-0 -space-x-2">
+        {people.slice(0, 3).map((p, k) => (
+          <span key={k} className="rounded-full ring-2 ring-card">
+            <PersonAvatar name={p.name} photoUrl={p.photoUrl ?? null} />
+          </span>
+        ))}
+      </span>
+      <span className="truncate">{people.map((p) => p.name).join(", ")}</span>
+    </span>
   );
 }
 
@@ -203,28 +225,23 @@ export function ShopSection({ order, options, onMoved }: { order: BoardOrder; op
   );
 }
 
-/** En la tarjeta, según la etapa: quién la arma o quién la tiene, y la entrega final acordada al pasar a pintura. */
+/** Quién tiene la orden según su etapa (Carlos, 22 dic: con sus caras, como Diseño): la diseñadora hasta que se arma, los
+ * que arman, el pintor, quien recibe en embalaje. */
+export function orderPeople(order: BoardOrder): { name: string; photoUrl?: string | null }[] {
+  const receiver = (kind: "pintura" | "embalaje") => lastAuthorization(order.authorizations, kind)?.receivedByName;
+  if (order.status === "en_armado") return order.assemblers.map((p) => ({ name: p.name, photoUrl: personPhoto(p) }));
+  const r = order.status === "en_pintura" ? receiver("pintura") : order.status === "en_embalaje" ? receiver("embalaje") : null;
+  if (r) return [{ name: r }];
+  return order.designerName ? [{ name: order.designerName }] : [];
+}
+
+/** En la tarjeta, la entrega final acordada al pasar a pintura (las personas van en el pie, con `orderPeople`). */
 export function ShopTileLine({ order }: { order: BoardOrder }) {
-  const { rt } = useRt();
   const paint = lastAuthorization(order.authorizations, "pintura");
-  const who =
-    order.status === "en_armado"
-      ? order.assemblers.map((p) => p.name).join(", ")
-      : order.status === "en_pintura"
-        ? paint?.receivedByName
-        : order.status === "en_embalaje"
-          ? lastAuthorization(order.authorizations, "embalaje")?.receivedByName
-          : null;
-  if (!who && !paint?.finalDate) return null;
+  if (!paint?.finalDate || order.status === "en_armado") return null;
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-      {who && (
-        <span className="text-foreground">
-          {order.status === "en_armado" && <span className="text-muted-foreground">{rt("assembled_by")}: </span>}
-          {who}
-        </span>
-      )}
-      {paint?.finalDate && order.status !== "en_armado" && <DueDate dueDate={paint.finalDate} done={order.status === "instalada"} gender="f" />}
+      <DueDate dueDate={paint.finalDate} done={order.status === "instalada"} gender="f" />
     </span>
   );
 }

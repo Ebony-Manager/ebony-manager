@@ -30,7 +30,7 @@ import { TallerTabs, type TallerTab } from "../taller-tabs";
 import { DueDate } from "@/components/shared/due-date";
 import { addIssueAction, receiveAction, reopenIssueAction, resolveIssueAction } from "./actions";
 import { ItemsLine, ItemsList } from "../produccion/item-marks";
-import { ShopSection, ShopSteps, ShopTileLine } from "../produccion/shop-section";
+import { PeopleLine, ShopSection, ShopSteps, ShopTileLine, orderPeople } from "../produccion/shop-section";
 import { TINTED_HEADER_CLASS, tintedHeader } from "@/components/shared/step-path";
 import { daysInStage, daysLabel, useTd } from "@/app/(app)/diseno/shared";
 import { DeliveryStateBadge, IssueCard, PhotoPicker, PhotoStrip, useRt, type PickedPhoto, type Rt } from "./reception-shared";
@@ -144,7 +144,8 @@ function OrderTile({ order, rt, onOpen }: { order: BoardOrder; rt: Rt; onOpen: (
         </span>
       )}
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        {order.designerName && <span>{order.designerName}</span>}
+        {/* Quién la tiene, con su cara (como el pie de las órdenes en Diseño). */}
+        <PeopleLine people={orderPeople(order)} className="max-w-full" />
         {/* La próxima entrega: la pieza común de fecha límite (una entrega: «Atrasada»). */}
         {next && <DueDate dueDate={next} gender="f" />}
         {/* Desde que se recibe: cuánto lleva en su etapa, como las órdenes de Diseño (Carlos, 22 dic). */}
@@ -179,8 +180,9 @@ function OrderCard({ order, supervisor, onMoved, rt }: { order: BoardOrder; supe
             {order.code} · {order.projectName}
           </p>
           {order.designerName && (
-            <p className="text-sm text-muted-foreground">
-              {rt("designer")}: {order.designerName}
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+              <span>{rt("designer")}:</span>
+              <PeopleLine people={[{ name: order.designerName }]} className="text-foreground" />
             </p>
           )}
         </div>
