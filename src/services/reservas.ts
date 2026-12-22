@@ -38,6 +38,7 @@ export async function getReserves(): Promise<MaterialReserve[]> {
     supplierId: r.supplier_id,
     supplierName: supplierName.get(r.supplier_id) ?? "—",
     reservedOn: r.reserved_on,
+    expiresOn: r.expires_on,
     reference: r.reference,
     notes: r.notes,
     createdAt: r.created_at,
@@ -71,6 +72,7 @@ export async function getBoardNames(): Promise<string[]> {
 export type ReserveInput = {
   supplierId: string;
   reservedOn: string;
+  expiresOn: string | null;
   reference: string | null;
   notes: string | null;
   projectIds: string[];
@@ -80,7 +82,7 @@ export type ReserveInput = {
 /** Crea o cambia una reserva con sus proyectos y tableros. Un tablero ya usado no se puede quitar. */
 export async function saveReserve(id: string | null, input: ReserveInput): Promise<string> {
   const supabase = await createClient();
-  const row = { supplier_id: input.supplierId, reserved_on: input.reservedOn, reference: input.reference, notes: input.notes, updated_at: new Date().toISOString() };
+  const row = { supplier_id: input.supplierId, reserved_on: input.reservedOn, expires_on: input.expiresOn, reference: input.reference, notes: input.notes, updated_at: new Date().toISOString() };
   let reserveId = id;
   if (reserveId) {
     const { error } = await supabase.from("material_reserves").update(row).eq("id", reserveId);

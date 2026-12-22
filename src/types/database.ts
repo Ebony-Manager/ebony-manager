@@ -3650,6 +3650,7 @@ export type Database = {
           contacts: Json
           active: boolean
           address: string | null
+          for_production: boolean
           contact_name: string | null
           created_at: string
           email: string | null
@@ -3667,6 +3668,7 @@ export type Database = {
           contacts?: Json
           active?: boolean
           address?: string | null
+          for_production?: boolean
           contact_name?: string | null
           created_at?: string
           email?: string | null
@@ -3684,6 +3686,7 @@ export type Database = {
           contacts?: Json
           active?: boolean
           address?: string | null
+          for_production?: boolean
           contact_name?: string | null
           created_at?: string
           email?: string | null
@@ -3874,9 +3877,9 @@ export type Database = {
         Relationships: [{ foreignKeyName: "production_order_files_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "production_orders"; referencedColumns: ["id"] }]
       }
       material_reserves: {
-        Row: { id: string; supplier_id: string; reserved_on: string; reference: string | null; notes: string | null; created_by: string | null; created_at: string; updated_at: string }
-        Insert: { id?: string; supplier_id: string; reserved_on?: string; reference?: string | null; notes?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
-        Update: { id?: string; supplier_id?: string; reserved_on?: string; reference?: string | null; notes?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
+        Row: { id: string; supplier_id: string; reserved_on: string; expires_on: string | null; reference: string | null; notes: string | null; created_by: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; supplier_id: string; reserved_on?: string; expires_on?: string | null; reference?: string | null; notes?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; supplier_id?: string; reserved_on?: string; expires_on?: string | null; reference?: string | null; notes?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
         Relationships: [{ foreignKeyName: "material_reserves_supplier_id_fkey"; columns: ["supplier_id"]; isOneToOne: false; referencedRelation: "suppliers"; referencedColumns: ["id"] }]
       }
       material_reserve_projects: {
@@ -4072,6 +4075,10 @@ export type Database = {
         Returns: string
       }
       taller_not_started_notices: {
+        Args: { p_token: string }
+        Returns: number
+      }
+      material_reserve_expiry_reminders: {
         Args: { p_token: string }
         Returns: number
       }

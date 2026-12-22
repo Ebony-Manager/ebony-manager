@@ -19,8 +19,8 @@ import { cn } from "@/lib/utils";
 
 /** Masculino (un trabajo, un ítem) o femenino (una entrega, una herramienta, una inspección): «Atrasado» / «Atrasada». */
 export type DueGender = "m" | "f";
-/** Lo que pasa ese día, para la cápsula amarilla: «Se entrega hoy», «Se devuelve hoy». */
-export type DueVerb = "entrega" | "devuelve";
+/** Lo que pasa ese día, para la cápsula amarilla: «Se entrega hoy», «Se devuelve hoy», «Vence hoy». */
+export type DueVerb = "entrega" | "devuelve" | "vence";
 
 /** Días que faltan para la fecha (hora de Panamá): 0 = hoy, negativo = ya pasó. */
 export const daysUntil = (dueDate: string) =>
@@ -57,7 +57,7 @@ export function DueDate({
   const n = daysUntil(dueDate);
   if (!done && n < 0) return <OverdueBadge dueDate={dueDate} gender={gender} label={overdueLabel} />;
   if (!done && n <= 1) {
-    const key = n <= 0 ? (verb === "devuelve" ? c.due_today_devuelve : c.due_today_entrega) : verb === "devuelve" ? c.due_tomorrow_devuelve : c.due_tomorrow_entrega;
+    const key = c[`due_${n <= 0 ? "today" : "tomorrow"}_${verb}`];
     return <StatusBadge status="work_vence_pronto">{t(lang, key)}</StatusBadge>;
   }
   return (

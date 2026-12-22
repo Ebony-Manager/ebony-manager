@@ -48,13 +48,14 @@ export function ReserveDialog({
   const router = useRouter();
   const [supplierId, setSupplierId] = React.useState("");
   const [date, setDate] = React.useState("");
+  const [expires, setExpires] = React.useState("");
   const [reference, setReference] = React.useState("");
   const [notes, setNotes] = React.useState("");
   const [projectIds, setProjectIds] = React.useState<string[]>([]);
   const [lines, setLines] = React.useState<LineDraft[]>([newLine()]);
   const [saving, setSaving] = React.useState(false);
   const [baseline, setBaseline] = React.useState("");
-  const { error, validate, clear, reset } = useFormErrors<"supplier" | "date" | "lines">();
+  const { error, validate, clear, reset } = useFormErrors<"supplier" | "date" | "expires" | "lines">();
   const listId = React.useId();
 
   /* eslint-disable react-hooks/set-state-in-effect -- llena al abrir. */
@@ -67,16 +68,17 @@ export function ReserveDialog({
       : [newLine()];
     setSupplierId(s);
     setDate(d);
+    setExpires(current?.expiresOn ?? "");
     setReference(current?.reference ?? "");
     setNotes(current?.notes ?? "");
     setProjectIds(current?.projects.map((p) => p.id) ?? []);
     setLines(ls);
-    setBaseline(JSON.stringify([s, d, current?.reference ?? "", current?.notes ?? "", current?.projects.map((p) => p.id) ?? [], ls]));
+    setBaseline(JSON.stringify([s, d, current?.expiresOn ?? "", current?.reference ?? "", current?.notes ?? "", current?.projects.map((p) => p.id) ?? [], ls]));
     reset();
   }, [open, current, reset]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  const changed = baseline !== JSON.stringify([supplierId, date, reference, notes, projectIds, lines]);
+  const changed = baseline !== JSON.stringify([supplierId, date, expires, reference, notes, projectIds, lines]);
   const { requestClose, dialog } = useDiscardGuard(() => changed, onClose);
   const habitual = habitualSuppliers(suppliers, "corte_canteo");
   const total = lines.reduce((t, l) => t + Math.round((toNumber(l.quantity) || 0) * Math.round((toNumber(l.cost) || 0) * 100)), 0);
@@ -92,6 +94,7 @@ export function ReserveDialog({
       !validate([
         ["supplier", !supplierId, tr("err_supplier")],
         ["date", !date, tr("err_date")],
+        ["expires", !!expires && expires < date, tr("err_expires")],
         ["lines", lines.length === 0 || badLine, tr("err_boards")],
       ])
     )
@@ -100,6 +103,7 @@ export function ReserveDialog({
     const res = await saveReserveAction(current?.id ?? null, {
       supplierId,
       reservedOn: date,
+      expiresOn: expires || null,
       reference: reference || null,
       notes: notes || null,
       projectIds,
@@ -174,7 +178,17 @@ export function ReserveDialog({
                 }}
               />
             </Field>
-            <Field label={tr("f_reference")}>
+            <Field label={tr("f_expires")} hint={tr("f_expires_hint")} error={error("expires")} icon={ICON.date}>
+              <Input
+                type="date"
+                value={expires}
+                onChange={(e) => {
+                  setExpires(e.target.value);
+                  clear("expires");
+                }}
+              />
+            </Field>
+            <Field label={tr("f_reference")} className="min-[480px]:col-span-2">
               <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder={tr("f_reference_ph")} />
             </Field>
           </div>

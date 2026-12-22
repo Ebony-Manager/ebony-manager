@@ -88,6 +88,12 @@ export async function GET(request: Request) {
       if (error) throw new Error(error.message);
       return `${data ?? 0} recordatorios`;
     });
+    // Diseño: desde 5 días antes de que venza una reserva con tableros sin usar, cada día (cobro por almacenaje).
+    await step("reservas_por_vencer", async () => {
+      const { data, error } = await anon.rpc("material_reserve_expiry_reminders", { p_token: secret! });
+      if (error) throw new Error(error.message);
+      return `${data ?? 0} avisos`;
+    });
     // Los lunes: el seguimiento semanal de cotizaciones a quienes tienen Cotización (la función decide si es lunes).
     await step("seguimiento_ventas", () => rpcOk(anon.rpc("sales_weekly_follow_up", { p_token: secret! })));
     // Feriados de feriados.io (lo nuevo o cambiado queda por confirmar y avisa al admin).

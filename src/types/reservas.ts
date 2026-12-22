@@ -27,6 +27,8 @@ export interface MaterialReserve {
   supplierId: string;
   supplierName: string;
   reservedOn: string;
+  /** Hasta cuándo la guarda el proveedor sin cobrar almacenaje; null = no vence. */
+  expiresOn: string | null;
   reference: string | null;
   notes: string | null;
   projects: { id: string; name: string }[];

@@ -25,6 +25,7 @@ export async function saveReserveAction(id: string | null, input: reservas.Reser
   return run(async () => {
     if (!(await getSupplierOptions()).some((s) => s.id === input.supplierId)) throw new Error("Escoge el proveedor.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.reservedOn)) throw new Error("Escribe la fecha.");
+    if (input.expiresOn && (!/^\d{4}-\d{2}-\d{2}$/.test(input.expiresOn) || input.expiresOn < input.reservedOn)) throw new Error("El vencimiento no puede ser antes de la fecha de la reserva.");
     const lines = input.lines.map((l) => ({ ...l, board: l.board.replace(/\s+/g, " ").trim() }));
     if (lines.length === 0) throw new Error("Agrega al menos un tablero.");
     for (const l of lines) {

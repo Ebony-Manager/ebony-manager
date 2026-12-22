@@ -41,6 +41,7 @@ const BUTTON: Record<string, string> = {
   caja_baja: "Ver la caja",
   orden_recibida: "Ver la orden",
   orden_por_corregir: "Corregir la orden",
+  reserva_vence: "Ver las reservas",
   proyecto_aprobado: "Ver el proyecto",
   solicitud_cotizacion: "Revisar la solicitud",
   proyecto_asignado: "Ir a Diseño",
@@ -55,6 +56,7 @@ const WHY: Record<string, string> = {
   orden_por_revisar: "Te llega porque apruebas las órdenes de producción.",
   orden_revisada: "Te llega por una orden de producción que enviaste o que revisas.",
   orden_por_corregir: "Te llega cada día hábil mientras tengas órdenes de producción devueltas sin reenviar.",
+  reserva_vence: "Te llega cada día, desde 5 días antes, mientras queden tableros sin usar. Para que pare: úsalos en una orden o cambia la fecha de vencimiento.",
   caja_baja: "Te llega porque repones las cajas menudas.",
   recepcion_problema: "Te llega porque eres la diseñadora de esa orden de producción: el problema se reclama al proveedor.",
   orden_recibida: "Te llega porque eres la diseñadora de esa orden de producción.",
@@ -156,6 +158,22 @@ export async function noticeModel(db: Db, site: string, n: NoticeRow): Promise<E
         return { ...base, icon: { name: "send", tone: "info" }, status: { label: "Por revisar", tone: "warn", icon: "clock" }, lead: n.body, by: null };
       case "caja_baja":
         return { ...base, icon: { name: "triangle-alert", tone: "warn" }, status: { label: "Por reponer", tone: "warn", icon: "clock" }, by: null };
+      case "reserva_vence": {
+        // Una reserva por línea: «FDC · Cotización 123: quedan 5 tableros, vence el…».
+        const rows = (n.body ?? "").split("\n").map((l) => {
+          const i = l.lastIndexOf(": ");
+          return { text: l.slice(0, i), sub: l.slice(i + 2) };
+        });
+        const expired = n.title.startsWith("Reserva vencida");
+        return {
+          ...base,
+          icon: { name: "triangle-alert", tone: expired ? "error" : "warn" },
+          status: expired ? { label: "Vencida", tone: "error", icon: "triangle-alert" } : { label: "Por vencer", tone: "warn", icon: "clock" },
+          lead: "Los tableros que sigan donde el proveedor después de la fecha de vencimiento pagan almacenaje. Hay que retirarlos antes.",
+          list: { title: `Reservas (${rows.length})`, icon: "boxes", rows },
+          by: null,
+        };
+      }
       case "recepcion_problema":
         return { ...base, icon: { name: "triangle-alert", tone: "error" }, status: { label: "Por reclamar", tone: "error", icon: "triangle-alert" }, lead: n.body, by: n.actorName ? { name: n.actorName, label: "Anotó" } : null };
       case "holiday_pending":

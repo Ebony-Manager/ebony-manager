@@ -7,6 +7,7 @@ import { ChevronDown, Layers, Pencil, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/shared/confirm-button";
+import { DueDate, daysUntil } from "@/components/shared/due-date";
 import { ADD_BUTTON_CLASS, AddLabel, EmptyState, PAGE_CLASS, PageHeader, ShowToggle } from "@/components/shared/page-header";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { formatCents } from "@/lib/planilla/payroll-period";
@@ -86,6 +87,12 @@ export function ReservesView({
                       <ICON.project className="size-3.5 shrink-0" />
                       <span className="truncate">{r.projects.length ? r.projects.map((p) => p.name).join(", ") : tr("general")}</span>
                     </span>
+                    {r.expiresOn && t.remaining > 0 && (
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        {daysUntil(r.expiresOn) > 1 && tr("expires")}
+                        <DueDate dueDate={r.expiresOn} verb="vence" overdueLabel={tr("storage_charged")} />
+                      </span>
+                    )}
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1 text-xs">
                     <span className={cn("font-medium", t.remaining <= 0 ? "text-muted-foreground" : "text-foreground")}>
