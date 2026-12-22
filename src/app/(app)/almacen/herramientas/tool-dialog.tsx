@@ -19,6 +19,7 @@ import { formatDateCompact } from "@/lib/planilla/format";
 import { parseQty } from "@/lib/almacen/inventory";
 import { shownStatus, toolName } from "@/lib/almacen/tools";
 import { Field } from "../../contratistas/field";
+import { useShowMore } from "@/components/shared/show-more";
 import { FormSection } from "@/components/shared/form-section";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
@@ -105,6 +106,7 @@ export function ToolDialog({
 
   const history = current ? loans.filter((l) => l.toolId === current.id) : [];
   const openLoan = history.find((l) => l.returnedOn == null);
+  const { visible: historyShown, more: historyMore } = useShowMore(history, 3);
   const lent = current?.status === "prestada";
 
   async function uploadPhoto(toolId: string, blob: Blob, oldPath: string | null): Promise<string> {
@@ -324,7 +326,7 @@ export function ToolDialog({
                 <p className="text-sm text-muted-foreground">{ta("tool_history_empty")}</p>
               ) : (
                 <ul className="flex flex-col rounded-lg border border-border text-sm">
-                  {history.map((l) => (
+                  {historyShown.map((l) => (
                     <li key={l.id} className="flex flex-col gap-0.5 border-b border-border px-3 py-2 last:border-0">
                       <span className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-medium">{holderName(l, people)}</span>
@@ -346,6 +348,7 @@ export function ToolDialog({
                   ))}
                 </ul>
               )}
+              {historyMore}
             </FormSection>
           )}
 

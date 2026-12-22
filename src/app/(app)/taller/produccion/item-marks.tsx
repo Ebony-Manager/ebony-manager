@@ -14,17 +14,24 @@ import { useRt } from "../recepcion/reception-shared";
 const noBreak = (s: string) => s.replace(/-/g, "\u2011");
 
 /** Los ítems en la tarjeta: la misma fila gris del tablero de Diseño (nombre y los íconos de lo que lleva), bajo su área. */
-export function ItemsLine({ items }: { items: ReceptionItem[] }) {
+export function ItemsLine({ items, max }: { items: ReceptionItem[]; max?: number }) {
   const { td } = useTd();
+  const { rt } = useRt();
+  // En la tarjeta, los primeros `max` y «y n más»: una orden de 8 ítems no hace la tarjeta altísima (Carlos, 22 dic).
+  const limit = max ?? Infinity;
   const groups = groupByArea(items, (a, b) => ({
     ...a,
     needsPaint: a.needsPaint || b.needsPaint,
     colors: [...a.colors, ...b.colors],
     features: [...new Set([...a.features, ...b.features])],
   }));
+  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const before = groups.map((_, k) => groups.slice(0, k).reduce((n, g) => n + g.items.length, 0));
+  const shown = groups.map((g, k) => ({ ...g, items: g.items.slice(0, Math.max(0, limit - before[k])) })).filter((g) => g.items.length > 0);
+  const hidden = total - shown.reduce((n, g) => n + g.items.length, 0);
   return (
     <span className="flex flex-col gap-1">
-      {groups.map((g) => (
+      {shown.map((g) => (
         <React.Fragment key={g.area}>
           {g.area && <span className="text-xs text-muted-foreground">{noBreak(g.area)}</span>}
           {g.items.map((i) => (
@@ -35,6 +42,7 @@ export function ItemsLine({ items }: { items: ReceptionItem[] }) {
           ))}
         </React.Fragment>
       ))}
+      {hidden > 0 && <span className="px-1 text-xs text-muted-foreground">{rt("items_more", { n: hidden })}</span>}
     </span>
   );
 }

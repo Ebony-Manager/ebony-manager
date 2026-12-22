@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/shared/confirm-button";
 import { useConfirm } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/page-header";
+import { useShowMore } from "@/components/shared/show-more";
 import { FormSection } from "@/components/shared/form-section";
 import { StepPath, TINTED_HEADER_CLASS, tintedHeader } from "@/components/shared/step-path";
 import { LoadingBlock } from "@/components/shared/loading-block";
@@ -49,6 +50,7 @@ export function WorkOrderDetail({
   const [busy, setBusy] = React.useState(false);
   const { confirm, dialog: confirmDialog } = useConfirm();
   const [events, setEvents] = React.useState<WorkOrderEvent[] | null>(null);
+  const { visible: eventsShown, more: eventsMore } = useShowMore(events ?? [], 3);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const orderId = order?.id ?? null;
   const updatedKey = order ? `${order.status}:${order.files.length}:${order.title}:${order.assigneeContractorId}` : "";
@@ -312,7 +314,7 @@ export function WorkOrderDetail({
             <LoadingBlock rows={3} />
           ) : (
             <ul className="flex flex-col gap-1 text-xs">
-              {events.map((e) => (
+              {eventsShown.map((e) => (
                 <li key={e.id} className="flex items-baseline justify-between gap-3">
                   <span className="min-w-0 text-foreground">
                     <span className="font-medium">{nameOfUser(e.actorId, e.actorName)}</span> · {eventText(e)}
@@ -322,6 +324,7 @@ export function WorkOrderDetail({
               ))}
             </ul>
           )}
+          {eventsMore}
         </FormSection>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">

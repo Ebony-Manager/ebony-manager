@@ -14,24 +14,29 @@ export function StepPath({
   current,
   label,
   className,
+  compact = false,
 }: {
   steps: { key: string; label: string; icon: LucideIcon; color: string }[];
   /** Índice del paso actual; igual al largo = todo hecho. */
   current: number;
   label?: string;
   className?: string;
+  /** Muchos pasos (Producción: 6): también en la computadora, solo el actual con su nombre; los demás, su ícono (con su
+   * nombre al pasar el mouse). Así el recorrido cabe en una línea. */
+  compact?: boolean;
 }) {
   return (
     <ol className={cn("flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-xs", className)} aria-label={label}>
       {steps.map((s, k) => {
         // Con 4 pasos o más, en el teléfono los que no son el actual muestran solo su ícono: el recorrido cabe en una línea.
         const compactLabel = steps.length > 3 && k !== current;
+        const hideLabel = compact && k !== current;
         const done = k < current;
         const now = k === current;
         const Icon = s.icon;
         return (
           <li key={s.key} className="flex items-center gap-1.5">
-            {k > 0 && <span className={cn("h-px w-4", steps.length > 3 && "max-sm:w-2.5", done || now ? "bg-foreground/30" : "bg-border")} aria-hidden />}
+            {k > 0 && <span className={cn("h-px w-4", (compact || steps.length > 3) && "max-sm:w-2.5", done || now ? "bg-foreground/30" : "bg-border")} aria-hidden />}
             <span
               aria-current={now ? "step" : undefined}
               title={s.label}
@@ -39,7 +44,7 @@ export function StepPath({
               style={now ? { color: s.color } : undefined}
             >
               {done ? <CircleCheck className="size-3.5 text-success" /> : <Icon className="size-3.5" />}
-              <span className={cn(compactLabel && "max-sm:sr-only")}>{s.label}</span>
+              <span className={cn(hideLabel ? "sr-only" : compactLabel && "max-sm:sr-only")}>{s.label}</span>
             </span>
           </li>
         );

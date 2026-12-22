@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ConfirmButton } from "@/components/shared/confirm-button";
 import { EmptyState } from "@/components/shared/page-header";
 import { Field } from "@/components/shared/field";
+import { useShowMore } from "@/components/shared/show-more";
 import { FormSection } from "@/components/shared/form-section";
 import { LoadingBlock } from "@/components/shared/loading-block";
 import { useDiscardGuard, useFormBaseline } from "@/components/shared/discard-guard";
@@ -73,6 +74,7 @@ export function ItemDialog({
   const { lang, td } = useTd();
   const [busy, setBusy] = React.useState(false);
   const [events, setEvents] = React.useState<ItemEvent[] | null>(null);
+  const { visible: eventsShown, more: eventsMore } = useShowMore(events ?? [], 3);
   const [editing, setEditing] = React.useState(false);
   const [ordering, setOrdering] = React.useState(false);
   const [replacing, setReplacing] = React.useState<ItemFile | null>(null);
@@ -370,7 +372,7 @@ export function ItemDialog({
             <LoadingBlock rows={3} />
           ) : (
             <ul className="flex flex-col gap-1 text-xs">
-              {events.map((e) => (
+              {eventsShown.map((e) => (
                 <li key={e.id} className="flex items-baseline justify-between gap-3">
                   <span className="min-w-0 text-foreground">
                     <span className="font-medium">{e.actorName || who(e.actorId)}</span> · {eventText(e)}
@@ -380,6 +382,7 @@ export function ItemDialog({
               ))}
             </ul>
           )}
+          {eventsMore}
         </FormSection>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">

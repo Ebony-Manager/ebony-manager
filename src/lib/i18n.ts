@@ -5380,6 +5380,9 @@ export const strings = {
     no_docs: { es: "La orden no tiene documentos.", en: "The order has no documents." },
     deliveries: { es: "Entregas", en: "Deliveries" },
     deliveries_hint: { es: "Una por proveedor de la orden.", en: "One per supplier in the order." },
+    items_more: { es: "y {n} más", en: "and {n} more" },
+    auth_l_by: { es: "Autorizó", en: "Authorized by" },
+    auth_l_received: { es: "Recibió", en: "Received by" },
     no_deliveries: { es: "La orden no tiene proveedores.", en: "The order has no suppliers." },
     promised: { es: "Prometida para el {date}", en: "Promised for {date}" },
     no_date: { es: "Sin fecha de entrega", en: "No delivery date" },
@@ -5660,6 +5663,8 @@ export const strings = {
     done_mate: { es: "Guardada. Como se marcó con otro celular, Karina la revisa.", en: "Saved. Since it was punched on another phone, it will be reviewed." },
   },
   common: {
+    show_n_more: { es: "Ver {n} más", en: "Show {n} more" },
+    show_less: { es: "Ver menos", en: "Show less" },
     // Fecha límite (components/shared/due-date.tsx).
     due_in_n: { es: "en {n} días", en: "in {n} days" },
     due_today_entrega: { es: "Se entrega hoy", en: "Due today" },

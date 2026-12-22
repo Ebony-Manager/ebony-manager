@@ -33,6 +33,7 @@ export function ShopSteps({ status, hasPaint }: { status: ProductionStatus; hasP
   for (let s = nextStatus("recibida", hasPaint || status === "en_pintura"); s; s = nextStatus(s, hasPaint || status === "en_pintura")) path.push(s);
   return (
     <StepPath
+      compact
       current={path.indexOf(status)}
       steps={path.map((s) => ({ key: s, label: stageName(rt, s), icon: STATUS[`order_${s}`].icon, color: TONE_COLOR[STATUS[`order_${s}`].tone] }))}
     />
@@ -45,15 +46,29 @@ function AuthorizationCard({ auth }: { auth: ProductionAuthorization }) {
   const date = (d: string) => formatDateCompact(lang, d.slice(0, 10));
   return (
     <div className="flex flex-col gap-2 border-t border-border pt-3">
-      <div>
-        <p className="text-sm font-medium text-foreground">{rt(`auth_${auth.kind}`)}</p>
-        <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-          <span>{rt("auth_by", { name: auth.approvedByName ?? "—", date: date(auth.createdAt) })}</span>
-          {auth.receivedByName && <span>{rt("auth_received", { name: auth.receivedByName })}</span>}
-          {/* ui-allow: la fecha acordada en la autorización, tal cual; la cuenta de días va en la tarjeta */}
-          {auth.finalDate && <span>{`${rt("f_final_date")}: ${date(auth.finalDate)}`}</span>}
-        </p>
-      </div>
+      <p className="text-sm font-medium text-foreground">{rt(`auth_${auth.kind}`)}</p>
+      {/* Cada dato con su nombre arriba, como la ficha de un trabajo de Taller (no todo seguido en una línea). */}
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
+        <div className="min-w-0">
+          <dt className="text-xs text-muted-foreground">{rt("auth_l_by")}</dt>
+          <dd className="text-foreground">
+            {auth.approvedByName ?? "—"} <span className="text-muted-foreground">· {date(auth.createdAt)}</span>
+          </dd>
+        </div>
+        {auth.receivedByName && (
+          <div className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{rt("auth_l_received")}</dt>
+            <dd className="text-foreground">{auth.receivedByName}</dd>
+          </div>
+        )}
+        {auth.finalDate && (
+          <div className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{rt("f_final_date")}</dt>
+            {/* ui-allow: la fecha acordada en la autorización, tal cual; la cuenta de días va en la tarjeta */}
+            <dd className="text-foreground">{date(auth.finalDate)}</dd>
+          </div>
+        )}
+      </dl>
       {auth.notes && <p className="text-sm text-foreground">{auth.notes}</p>}
       {auth.items
         .filter((i) => i.photos.length > 0 || i.pieces)
@@ -132,8 +147,7 @@ export function ShopSection({ order, options, onMoved }: { order: BoardOrder; op
 
   return (
     <div className="flex flex-col gap-4">
-      <ShopSteps status={order.status} hasPaint={hasPaint} />
-      {/* Sin nada anotado todavía no hay bloque: solo el botón de lo que sigue. */}
+      {/* El recorrido va en el encabezado de la orden (OrderCard), como en Diseño. Sin nada anotado todavía no hay bloque: solo el botón de lo que sigue. */}
       {(order.assemblers.length > 0 || order.authorizations.length > 0) && (
         <ShopSummary
           state={order}
@@ -147,11 +161,19 @@ export function ShopSection({ order, options, onMoved }: { order: BoardOrder; op
         />
       )}
       {options && (next || previous) && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        // Lo que sigue es el botón principal (a todo el ancho en el teléfono); devolver queda discreto, en gris.
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between [&>button]:max-sm:w-full">
           {previous ? (
-            <ConfirmButton icon={Undo2} label={rt("return_to", { stage: stageName(rt, previous) })} confirmLabel={rt("go_confirm")} disabled={busy} onConfirm={() => void run(returnAction)} />
+            <ConfirmButton
+              icon={Undo2}
+              className="text-muted-foreground"
+              label={rt("return_to", { stage: stageName(rt, previous) })}
+              confirmLabel={rt("go_confirm")}
+              disabled={busy}
+              onConfirm={() => void run(returnAction)}
+            />
           ) : (
-            <span />
+            <span className="max-sm:hidden" />
           )}
           {next === "en_armado" && (
             <Button onClick={() => setOpen("assemblers")}>

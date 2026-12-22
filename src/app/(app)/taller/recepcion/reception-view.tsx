@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { CircleCheck, FileText, Images, PackageCheck, Plus, RotateCcw, TriangleAlert, Truck, Ruler } from "lucide-react";
+import { ChevronDown, CircleCheck, Clock, FileText, Images, PackageCheck, Plus, RotateCcw, TriangleAlert, Truck, Ruler } from "lucide-react";
 
 import { strings, t } from "@/lib/i18n";
 import { formatDateCompact } from "@/lib/planilla/format";
@@ -30,7 +30,9 @@ import { TallerTabs, type TallerTab } from "../taller-tabs";
 import { DueDate } from "@/components/shared/due-date";
 import { addIssueAction, receiveAction, reopenIssueAction, resolveIssueAction } from "./actions";
 import { ItemsLine, ItemsList } from "../produccion/item-marks";
-import { ShopSection, ShopTileLine } from "../produccion/shop-section";
+import { ShopSection, ShopSteps, ShopTileLine } from "../produccion/shop-section";
+import { TINTED_HEADER_CLASS, tintedHeader } from "@/components/shared/step-path";
+import { daysInStage, daysLabel, useTd } from "@/app/(app)/diseno/shared";
 import { DeliveryStateBadge, IssueCard, PhotoPicker, PhotoStrip, useRt, type PickedPhoto, type Rt } from "./reception-shared";
 
 /**
@@ -127,7 +129,7 @@ function OrderTile({ order, rt, onOpen }: { order: BoardOrder; rt: Rt; onOpen: (
         </span>
         {issues > 0 && <StatusBadge status="reception_con_problemas">{rt("open_issues", { n: issues })}</StatusBadge>}
       </span>
-      {order.items.length > 0 && <ItemsLine items={order.items} />}
+      {order.items.length > 0 && <ItemsLine items={order.items} max={4} />}
       {!receiving && <ShopTileLine order={order} />}
       {/* Los proveedores a simple vista: llega «Móvil» y se sabe cuál orden es sin abrirlas todas. */}
       {receiving && (
@@ -145,8 +147,22 @@ function OrderTile({ order, rt, onOpen }: { order: BoardOrder; rt: Rt; onOpen: (
         {order.designerName && <span>{order.designerName}</span>}
         {/* La próxima entrega: la pieza común de fecha límite (una entrega: «Atrasada»). */}
         {next && <DueDate dueDate={next} gender="f" />}
+        {/* Desde que se recibe: cuánto lleva en su etapa, como las órdenes de Diseño (Carlos, 22 dic). */}
+        {order.status !== "pedida" && !done && <StageAge since={order.statusSince} />}
       </span>
     </button>
+  );
+}
+
+/** Cuánto lleva la orden en su etapa: «hace 3 días» / «hoy» (las mismas palabras que el tablero de Diseño). */
+function StageAge({ since }: { since: string }) {
+  const { td } = useTd();
+  const n = daysInStage({ stageSince: since });
+  return (
+    <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+      <Clock className="size-3.5" />
+      {n === 0 ? td("in_stage_today") : td("in_stage_since", { days: daysLabel(td, n) })}
+    </span>
   );
 }
 
@@ -155,8 +171,9 @@ function OrderCard({ order, supervisor, onMoved, rt }: { order: BoardOrder; supe
   return (
     // Va dentro de la ventana: sin borde propio (no tarjeta sobre tarjeta) y con aire a la derecha para la X.
     <section className="flex flex-col gap-4">
-      {/* El título a todo el ancho (con aire para la X) y las cápsulas debajo: no se aprieta en el teléfono. */}
-      <div className="flex flex-col gap-2">
+      {/* Encabezado como la orden de Diseño y los trabajos de Taller: el color de su etapa, qué orden es y su recorrido
+          (sin repetir la etapa en una cápsula aparte), y desde cuándo está ahí. */}
+      <div className={TINTED_HEADER_CLASS} style={tintedHeader(TONE_COLOR[STATUS[`order_${order.status}`].tone])}>
         <div className="min-w-0 pr-8">
           <p className="text-base font-semibold text-foreground">
             {order.code} · {order.projectName}
@@ -167,27 +184,57 @@ function OrderCard({ order, supervisor, onMoved, rt }: { order: BoardOrder; supe
             </p>
           )}
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {open > 0 && <StatusBadge status="reception_con_problemas">{rt("open_issues", { n: open })}</StatusBadge>}
-          <StatusBadge status={`order_${order.status}`}>{rt(`order_status_${order.status}`)}</StatusBadge>
-        </div>
+        {order.status === "pedida" ? (
+          <div className="flex flex-wrap gap-1.5">
+            <StatusBadge status="order_pedida">{rt("order_status_pedida")}</StatusBadge>
+            {open > 0 && <StatusBadge status="reception_con_problemas">{rt("open_issues", { n: open })}</StatusBadge>}
+          </div>
+        ) : (
+          <>
+            <ShopSteps status={order.status} hasPaint={order.items.some((i) => i.needsPaint)} />
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+              <StageAge since={order.statusSince} />
+              {open > 0 && <StatusBadge status="reception_con_problemas">{rt("open_issues", { n: open })}</StatusBadge>}
+            </div>
+          </>
+        )}
       </div>
 
       {order.items.length > 0 && <ItemsList items={order.items} />}
 
       {order.status !== "pedida" && <ShopSection order={order} options={supervisor} onMoved={onMoved} />}
 
-      <FormSection icon={Truck} title={rt("deliveries")} note={rt("deliveries_hint")}>
-        {order.deliveries.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{rt("no_deliveries")}</p>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {order.deliveries.map((d) => (
-              <DeliveryCard key={d.supplierRowId} delivery={d} materials={order.materials} rt={rt} />
-            ))}
-          </div>
-        )}
-      </FormSection>
+      {/* Por recibir: las entregas son lo principal. Ya recibida, quedan como historial plegado (Carlos, 22 dic), salvo
+          que tenga un problema abierto, que se ve. */}
+      {order.status === "pedida" || open > 0 ? (
+        <FormSection icon={Truck} title={rt("deliveries")} note={rt("deliveries_hint")}>
+          {order.deliveries.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{rt("no_deliveries")}</p>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {order.deliveries.map((d) => (
+                <DeliveryCard key={d.supplierRowId} delivery={d} materials={order.materials} rt={rt} />
+              ))}
+            </div>
+          )}
+        </FormSection>
+      ) : (
+        order.deliveries.length > 0 && (
+          <details className="group border-t border-border pt-3">
+            <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-foreground hover:text-primary [&::-webkit-details-marker]:hidden">
+              <Truck className="size-4 text-primary" />
+              {rt("deliveries")} ({order.deliveries.length})
+              <span className="text-xs font-normal text-muted-foreground">· {order.deliveries.map((d) => d.supplierName).join(", ")}</span>
+              <ChevronDown className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="mt-3 flex flex-col gap-3">
+              {order.deliveries.map((d) => (
+                <DeliveryCard key={d.supplierRowId} delivery={d} materials={order.materials} rt={rt} />
+              ))}
+            </div>
+          </details>
+        )
+      )}
       {/* Los documentos de la orden, discretos y al final (Carlos, 10 dic: lo importante es la entrega): una línea de
           enlaces para cotejar con lo que llegó. */}
       {order.docs.length > 0 && (
@@ -287,7 +334,7 @@ function DeliveryCard({ delivery, materials, rt }: { delivery: ReceptionDelivery
                 («11-Dic-26 · en 3 días», «Se entrega hoy / mañana», «Atrasado · n días»; Carlos, 11 dic). */}
             {(delivery.reception || !delivery.deliveryDate) && (
               <>
-                {" · "}
+                {supply(delivery) ? " · " : ""}
                 {/* ui-allow: ya recibida o sin fecha: la fecha prometida tal cual, sin cuenta de días */}
                 <span className="whitespace-nowrap">{delivery.deliveryDate ? rt("promised", { date: formatDateCompact(lang, delivery.deliveryDate) }) : rt("no_date")}</span>
               </>
