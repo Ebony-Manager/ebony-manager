@@ -1,4 +1,4 @@
-import { Palmtree, Ban, Briefcase, CalendarClock, CalendarX, CircleDashed, CircleDot, CirclePause, Flag, Hammer, PaintBucket, CircleCheck, CircleX, Clock, FilePen, HandHelping, PackageCheck, PackageOpen, PackageX, RefreshCw, Send, ShieldAlert, ShoppingCart, UserRound, SearchX, Truck, TriangleAlert, Wrench, type LucideIcon } from "lucide-react";
+import { Drill, Package, Palmtree, Ban, Briefcase, CalendarClock, CalendarX, CircleDashed, CircleDot, CirclePause, Flag, Hammer, PaintBucket, CircleCheck, CircleX, Clock, FilePen, HandHelping, PackageCheck, PackageOpen, PackageX, RefreshCw, Send, ShieldAlert, ShoppingCart, UserRound, SearchX, Truck, TriangleAlert, Wrench, type LucideIcon } from "lucide-react";
 
 /**
  * Los estados de la app, cada uno con UN ícono y UN tono (colores del tema),
@@ -44,6 +44,11 @@ export const STATUS = {
   order_pedida: { icon: Truck, tone: "info" },
   order_recibida: { icon: PackageCheck, tone: "ok" },
   order_en_taller: { icon: Hammer, tone: "info" },
+  order_en_armado: { icon: Hammer, tone: "info" },
+  order_en_pintura: { icon: PaintBucket, tone: "warn" },
+  order_en_embalaje: { icon: Package, tone: "info" },
+  order_en_instalacion: { icon: Drill, tone: "warn" },
+  order_instalada: { icon: CircleCheck, tone: "ok" },
   order_cancelada: { icon: CircleX, tone: "muted" },
   // Retales: usado o descartado (los disponibles no llevan etiqueta).
   offcut_usado: { icon: CircleCheck, tone: "ok" },

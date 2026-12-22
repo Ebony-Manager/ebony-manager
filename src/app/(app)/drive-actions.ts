@@ -22,6 +22,7 @@ import {
 } from "@/lib/google/drive";
 import { placeProjectFolder, stageFolder } from "@/lib/google/drive-stages";
 import { opportunityFolderName } from "@/lib/google/drive-names";
+import { getProjectPresentations } from "@/services/taller-produccion";
 import { stageForProject } from "@/lib/google/stage-rules";
 
 // Archivos de Drive (oportunidades de Ventas y proyectos). Ver lib/google/drive.ts.
@@ -160,6 +161,12 @@ export async function ensureProjectFolderAction(id: string): Promise<DriveResult
  * La carpeta PRESENTACION EN TALLER del proyecto (fotos y videos del mueble
  * presentado completo en taller). Crea la del proyecto si no tenía.
  */
+/** Los muebles presentados en las órdenes del proyecto (fotos de sus autorizaciones), para la pestaña Presentación. */
+export async function getProjectPresentationsAction(projectId: string) {
+  await requireAnyModule("proyectos", "contratistas", "diseno");
+  return getProjectPresentations(projectId);
+}
+
 export async function ensureShopPresentationFolderAction(projectId: string): Promise<DriveResult<FolderReady>> {
   const res = await ensureProjectFolderAction(projectId);
   if (!res.ok) return res;

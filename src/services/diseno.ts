@@ -43,7 +43,7 @@ type ItemRow = {
   project_item_files: { id: string; kind: string; round: number; drive_file_id: string; name: string; mime_type: string | null; size_bytes: number | null; created_at: string }[] | null;
 };
 
-type ColorRow = { id: string; sort_order: number; location: string | null; name: string; code: string | null; family: string | null; sample_id: string | null; created_at: string; hex?: string | null };
+export type ColorRow = { id: string; sort_order: number; location: string | null; name: string; code: string | null; family: string | null; sample_id: string | null; created_at: string; hex?: string | null };
 
 /** Los colores de un ítem, en su orden. */
 export function mapColors(rows: ColorRow[] | null | undefined): ItemColorEntry[] {

@@ -1,5 +1,8 @@
 import type { SupplyKind } from "@/types/produccion";
 import type { OffcutInput } from "@/types/retales";
+import type { ItemColorEntry } from "@/types/diseno";
+import type { ItemFeature } from "@/lib/diseno/features";
+import type { ProductionStatus } from "@/lib/produccion/flow";
 
 /**
  * Recepción de la producción de los proveedores (Taller → Recepción). Ver la migración
@@ -66,17 +69,27 @@ export interface ReceptionDoc {
   mimeType: string | null;
 }
 
+/** Un ítem de la orden con lo que lleva a la vista (pintura y su color, luz, vidrio, metal…): lo acompaña en todo el taller. */
+export interface ReceptionItem {
+  id: string;
+  name: string;
+  area: string;
+  needsPaint: boolean;
+  colors: ItemColorEntry[];
+  features: ItemFeature[];
+}
+
 export interface ReceptionOrder {
   id: string;
   code: string;
+  projectId: string;
   projectName: string;
   designerName: string | null;
-  status: "pedida" | "recibida";
+  status: ProductionStatus;
   statusSince: string;
   docs: ReceptionDoc[];
   deliveries: ReceptionDelivery[];
-  /** Los ítems de la orden por área («Recámara 1: Cama, Respaldares»): para saber qué llegó sin abrirla. */
-  items: string[];
+  items: ReceptionItem[];
   /** Colores / materiales de los ítems de la orden: sugerencias al anotar un retal. */
   materials: string[];
 }

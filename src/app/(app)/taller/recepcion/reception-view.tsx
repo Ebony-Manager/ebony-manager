@@ -22,30 +22,35 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { DriveFileLink } from "@/components/shared/drive-file-link";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
-import type { IssueKind, ReceptionDelivery, ReceptionOrder, Retales } from "@/types/recepcion";
+import type { IssueKind, ReceptionDelivery, Retales } from "@/types/recepcion";
+import type { BoardOrder, SupervisorOptions } from "@/types/taller-produccion";
+import { PRODUCTION_STATUSES, type ProductionStatus } from "@/lib/produccion/flow";
 import { offcutSize } from "@/types/retales";
 import { TallerTabs, type TallerTab } from "../taller-tabs";
 import { DueDate } from "@/components/shared/due-date";
 import { addIssueAction, receiveAction, reopenIssueAction, resolveIssueAction } from "./actions";
+import { ItemsLine, ItemsList } from "../produccion/item-marks";
+import { ShopSection, ShopTileLine } from "../produccion/shop-section";
 import { DeliveryStateBadge, IssueCard, PhotoPicker, PhotoStrip, useRt, type PickedPhoto, type Rt } from "./reception-shared";
 
 /**
- * Taller → Producción: las órdenes pedidas en un tablero por etapa (por ahora Por recibir y Recibida · por armar;
- * vendrán armado, pintura e instalación). Cada tarjeta resume la orden; al tocarla se abre con sus entregas por
- * proveedor, donde Héctor (Recepción) coteja contra la hoja del proveedor y anota el resultado con fotos. Lo que falta o
- * llega dañado le llega a la diseñadora. Solo lo que hace falta: sin montos ni cotizaciones.
+ * Taller → Producción: las órdenes en un tablero por etapa, de Por recibir a Instalada. Cada tarjeta resume la orden con
+ * lo que lleva cada ítem; al tocarla se abre con su recorrido, sus autorizaciones y sus entregas por proveedor, donde
+ * Héctor (Recepción) coteja contra la hoja del proveedor y anota el resultado con fotos. De Recibida en adelante la mueve
+ * quien supervisa producción (`supervisor`; null = solo mira y recibe). Sin montos ni cotizaciones.
  */
-export function ReceptionView({ orders, tabs, initialOpenId = null }: { orders: ReceptionOrder[]; tabs: TallerTab[]; initialOpenId?: string | null }) {
+export function ReceptionView({ orders, tabs, supervisor, initialOpenId = null }: { orders: BoardOrder[]; tabs: TallerTab[]; supervisor: SupervisorOptions | null; initialOpenId?: string | null }) {
   const { lang, rt } = useRt();
-  const pending = orders.filter((o) => o.status === "pedida");
-  const received = orders.filter((o) => o.status === "recibida");
-  const [tab, setTab] = React.useState<"pedida" | "recibida">(orders.find((o) => o.id === initialOpenId)?.status ?? "pedida");
+  const [tab, setTab] = React.useState<ProductionStatus>(orders.find((o) => o.id === initialOpenId)?.status ?? "pedida");
   const [openId, setOpenId] = React.useState<string | null>(initialOpenId);
   const open = orders.find((o) => o.id === openId) ?? null;
-  const stages = [
-    { key: "pedida" as const, list: pending, icon: Truck, title: rt("tab_pending"), empty: rt("empty_pending") },
-    { key: "recibida" as const, list: received, icon: PackageCheck, title: rt("tab_received"), empty: rt("empty_received") },
-  ];
+  const stages = PRODUCTION_STATUSES.map((key) => ({
+    key,
+    list: orders.filter((o) => o.status === key),
+    icon: STATUS[`order_${key}`].icon,
+    title: rt(key === "pedida" ? "tab_pending" : key === "recibida" ? "tab_received" : `tab_${key}`),
+    empty: rt(key === "pedida" ? "empty_pending" : "empty_stage"),
+  }));
   const tiles = (st: (typeof stages)[number]) =>
     st.list.map((o) => <OrderTile key={o.id} order={o} rt={rt} onOpen={() => setOpenId(o.id)} />);
   const column = (st: (typeof stages)[number]) => (
@@ -78,7 +83,8 @@ export function ReceptionView({ orders, tabs, initialOpenId = null }: { orders: 
           return st.list.length === 0 ? <EmptyState>{st.empty}</EmptyState> : tiles(st);
         })()}
       </div>
-      <div className="hidden gap-3 lg:grid lg:grid-cols-2">{stages.map(column)}</div>
+      {/* Son 7 etapas: cada columna guarda su ancho y el tablero se desliza de lado. */}
+      <div className="hidden auto-cols-[minmax(15.5rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2 lg:grid">{stages.map(column)}</div>
 
       {/* La orden abierta: sus entregas por proveedor, para recibir y anotar problemas. */}
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpenId(null)}>
@@ -91,24 +97,22 @@ export function ReceptionView({ orders, tabs, initialOpenId = null }: { orders: 
           <DialogHeader className="sr-only">
             <DialogTitle>{open ? `${open.code} · ${open.projectName}` : ""}</DialogTitle>
           </DialogHeader>
-          {open && <OrderCard order={open} rt={rt} />}
+          {open && <OrderCard order={open} supervisor={supervisor} onMoved={setTab} rt={rt} />}
         </DialogContent>
       </Dialog>
     </div>
   );
 }
 
-/** Los ítems por área, sin que un nombre se parta en su guion («P-» arriba y «07» abajo). */
-const itemsText = (items: string[]) => items.join(" · ").replace(/-/g, "\u2011");
-
-/** La tarjeta de una orden en el tablero: código, proyecto, ítems por área, proveedores (tachados al entregar), diseñadora y la próxima fecha. */
-function OrderTile({ order, rt, onOpen }: { order: ReceptionOrder; rt: Rt; onOpen: () => void }) {
+/** La tarjeta de una orden en el tablero: código, proyecto, ítems por área, con lo que lleva cada uno, y según la etapa sus proveedores o quién la tiene en el taller. */
+function OrderTile({ order, rt, onOpen }: { order: BoardOrder; rt: Rt; onOpen: () => void }) {
   const issues = order.deliveries.reduce((n, d) => n + d.issues.filter((i) => i.status !== "resuelta").length, 0);
   const next = order.deliveries
     .filter((d) => !d.reception && d.deliveryDate)
     .map((d) => d.deliveryDate!)
     .sort()[0];
-  const done = order.status === "recibida" && issues === 0;
+  const done = order.status === "instalada";
+  const receiving = order.status === "pedida" || order.status === "recibida";
   return (
     <button
       type="button"
@@ -123,17 +127,20 @@ function OrderTile({ order, rt, onOpen }: { order: ReceptionOrder; rt: Rt; onOpe
         </span>
         {issues > 0 && <StatusBadge status="reception_con_problemas">{rt("open_issues", { n: issues })}</StatusBadge>}
       </span>
-      {order.items.length > 0 && <span className="line-clamp-2 text-xs text-foreground">{itemsText(order.items)}</span>}
+      {order.items.length > 0 && <ItemsLine items={order.items} />}
+      {!receiving && <ShopTileLine order={order} />}
       {/* Los proveedores a simple vista: llega «Móvil» y se sabe cuál orden es sin abrirlas todas. */}
-      <span className="flex flex-wrap gap-1">
-        {/* Ya entregó: cápsula verde de «recibido» (algo que pasó, no tachado como si fuera un problema, Carlos 18 dic);
-            falta: la cápsula «por recibir». */}
-        {order.deliveries.map((d) => (
-          <StatusBadge key={d.supplierRowId} status={d.reception ? "reception_recibida" : "reception_por_recibir"}>
-            {d.supplierName}
-          </StatusBadge>
-        ))}
-      </span>
+      {receiving && (
+        <span className="flex flex-wrap gap-1">
+          {/* Ya entregó: cápsula verde de «recibido» (algo que pasó, no tachado como si fuera un problema, Carlos 18 dic);
+              falta: la cápsula «por recibir». */}
+          {order.deliveries.map((d) => (
+            <StatusBadge key={d.supplierRowId} status={d.reception ? "reception_recibida" : "reception_por_recibir"}>
+              {d.supplierName}
+            </StatusBadge>
+          ))}
+        </span>
+      )}
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         {order.designerName && <span>{order.designerName}</span>}
         {/* La próxima entrega: la pieza común de fecha límite (una entrega: «Atrasada»). */}
@@ -143,7 +150,7 @@ function OrderTile({ order, rt, onOpen }: { order: ReceptionOrder; rt: Rt; onOpe
   );
 }
 
-function OrderCard({ order, rt }: { order: ReceptionOrder; rt: Rt }) {
+function OrderCard({ order, supervisor, onMoved, rt }: { order: BoardOrder; supervisor: SupervisorOptions | null; onMoved: (status: ProductionStatus) => void; rt: Rt }) {
   const open = order.deliveries.reduce((n, d) => n + d.issues.filter((i) => i.status !== "resuelta").length, 0);
   return (
     // Va dentro de la ventana: sin borde propio (no tarjeta sobre tarjeta) y con aire a la derecha para la X.
@@ -154,7 +161,6 @@ function OrderCard({ order, rt }: { order: ReceptionOrder; rt: Rt }) {
           <p className="text-base font-semibold text-foreground">
             {order.code} · {order.projectName}
           </p>
-          {order.items.length > 0 && <p className="text-sm text-foreground">{itemsText(order.items)}</p>}
           {order.designerName && (
             <p className="text-sm text-muted-foreground">
               {rt("designer")}: {order.designerName}
@@ -166,6 +172,10 @@ function OrderCard({ order, rt }: { order: ReceptionOrder; rt: Rt }) {
           <StatusBadge status={`order_${order.status}`}>{rt(`order_status_${order.status}`)}</StatusBadge>
         </div>
       </div>
+
+      {order.items.length > 0 && <ItemsList items={order.items} />}
+
+      {order.status !== "pedida" && <ShopSection order={order} options={supervisor} onMoved={onMoved} />}
 
       <FormSection icon={Truck} title={rt("deliveries")} note={rt("deliveries_hint")}>
         {order.deliveries.length === 0 ? (

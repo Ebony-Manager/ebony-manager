@@ -1,3 +1,4 @@
+import { SHOP_STATUSES } from "@/lib/produccion/flow";
 import type { ItemFile, ItemFileKind, ItemStage } from "@/types/diseno";
 
 /** Los pasos que piden un documento: se sube en la ficha del ítem y el botón del paso se habilita con él.
@@ -24,7 +25,7 @@ export function stepFiles<F extends Pick<ItemFile, "kind" | "round">>(item: { ro
 export const hasStepFile = (item: { round: number; files: Pick<ItemFile, "kind" | "round">[] }, step: FileStep) => stepFiles(item, step).length > 0;
 
 /** Las etapas de una orden en las que lo del ítem ya no se toca (la orden está en revisión o más allá). */
-export const LOCKED_ORDER_STATUSES = ["en_revision", "aprobada", "pedida", "recibida", "en_taller"] as const;
+export const LOCKED_ORDER_STATUSES = ["en_revision", "aprobada", "pedida", "recibida", "en_taller", ...SHOP_STATUSES] as const;
 
 /**
  * Qué se puede hacer con un archivo del ítem:

@@ -3969,6 +3969,18 @@ export type Database = {
         Update: { id?: string; order_id?: string; supplier_row_id?: string; kind?: string; description?: string; photos?: Json; status?: string; created_by?: string | null; created_at?: string; claimed_by?: string | null; claimed_at?: string | null; resolved_by?: string | null; resolved_at?: string | null; resolution_note?: string | null }
         Relationships: []
       }
+      production_order_assemblers: {
+        Row: { id: string; order_id: string; employee_id: string | null; contractor_id: string | null; created_at: string }
+        Insert: { id?: string; order_id: string; employee_id?: string | null; contractor_id?: string | null; created_at?: string }
+        Update: { id?: string; order_id?: string; employee_id?: string | null; contractor_id?: string | null; created_at?: string }
+        Relationships: []
+      }
+      production_authorizations: {
+        Row: { id: string; order_id: string; kind: string; from_status: string; items: Json; photos: Json; checklist: Json; final_date: string | null; notes: string | null; approved_by: string | null; received_employee_id: string | null; received_contractor_id: string | null; created_at: string }
+        Insert: { id?: string; order_id: string; kind: string; from_status: string; items?: Json; photos?: Json; checklist?: Json; final_date?: string | null; notes?: string | null; approved_by?: string | null; received_employee_id?: string | null; received_contractor_id?: string | null; created_at?: string }
+        Update: { id?: string; order_id?: string; kind?: string; from_status?: string; items?: Json; photos?: Json; checklist?: Json; final_date?: string | null; notes?: string | null; approved_by?: string | null; received_employee_id?: string | null; received_contractor_id?: string | null; created_at?: string }
+        Relationships: []
+      }
       production_order_events: {
         Row: { id: number; order_id: string; kind: string; from_status: string | null; to_status: string | null; detail: string | null; actor_id: string | null; created_at: string }
         Insert: { id?: number; order_id: string; kind: string; from_status?: string | null; to_status?: string | null; detail?: string | null; actor_id?: string | null; created_at?: string }
@@ -4142,6 +4154,10 @@ export type Database = {
       quote_items_pending: {
         Args: { p_project: string }
         Returns: number
+      }
+      move_production_order: {
+        Args: { p_order: string; p_from: string; p_to: string; p_actor: string; p_assemblers?: Json; p_authorization?: Json }
+        Returns: undefined
       }
       taller_painters: {
         Args: Record<PropertyKey, never>

@@ -5,10 +5,12 @@ import { revalidatePath } from "next/cache";
 
 import { getProfile, requireAnyModule, requireModule } from "@/lib/auth/dal";
 import { hasAnyModule } from "@/lib/auth/modules";
-import { driveEnabled, ensureSubfolders, getItem, renameItem, startUpload } from "@/lib/google/drive";
+import { startUpload } from "@/lib/google/drive";
 import { dispatchNotices } from "@/lib/notifications/dispatch";
 import * as recepcion from "@/services/recepcion";
-import { ISSUE_KINDS, RETALES, type IssueInput, type ReceptionInput, type ReceptionPhoto } from "@/types/recepcion";
+import { checkOrderPhotos, orderSubfolder } from "@/services/order-folder";
+import { ISSUE_KINDS, RETALES, type IssueInput, type ReceptionInput } from "@/types/recepcion";
+import { PRODUCTION_STATUSES } from "@/lib/produccion/flow";
 import { projectPath } from "@/app/(app)/proyectos/paths";
 
 // Taller → Recepción: Héctor recibe lo que mandan los proveedores de cada orden. Pide Taller con la categoría
@@ -40,29 +42,15 @@ async function receiver() {
 }
 
 function revalidate(orderId: string, projectId?: string) {
-  revalidatePath("/taller/recepcion");
+  revalidatePath("/taller/produccion");
   revalidatePath(`/diseno/orden/${orderId}`);
   if (projectId) revalidatePath(projectPath(projectId));
 }
 
 async function receivableRow(supplierRowId: string) {
   const row = await recepcion.getSupplierRow(supplierRowId);
-  if (row.status !== "pedida" && row.status !== "recibida") throw new Error("Esa orden todavía no está pedida.");
+  if (!(PRODUCTION_STATUSES as readonly string[]).includes(row.status)) throw new Error("Esa orden todavía no está pedida.");
   return row;
-}
-
-/** RECEPCION, dentro de la carpeta de la orden en Drive. */
-async function receptionFolder(orderId: string): Promise<string> {
-  if (!driveEnabled()) throw new Error("Drive no está conectado (faltan las variables en Vercel).");
-  const source = await recepcion.getOrderDocFolderSource(orderId);
-  if (!source) throw new Error("La orden no tiene documentos en Drive.");
-  const parent = (await getItem(source)).parentId;
-  if (!parent) throw new Error("No se encontró la carpeta de la orden en Drive.");
-  // Las carpetas de antes se llamaban «ORDEN 1»: pasan a su código (OP-001), como se nombra la orden en todas partes.
-  const folder = await getItem(parent);
-  const code = await recepcion.getOrderCode(orderId);
-  if (code && /^ORDEN \d+$/i.test(folder.name.trim())) await renameItem(parent, code).catch(() => undefined);
-  return (await ensureSubfolders(parent, ["RECEPCION"])).get("RECEPCION")!;
 }
 
 /** Abre la subida de una foto: el navegador la manda directo a Drive. */
@@ -72,23 +60,10 @@ export async function startReceptionUploadAction(supplierRowId: string, name: st
     if (size > PHOTO_MAX) return { ok: false, error: `«${name}» pesa demasiado.` };
     const row = await receivableRow(supplierRowId);
     const origin = (await headers()).get("origin");
-    return { ok: true, data: await startUpload(await receptionFolder(row.orderId), name, mimeType, size, origin) };
+    return { ok: true, data: await startUpload(await orderSubfolder(row.orderId, "RECEPCION"), name, mimeType, size, origin) };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Error" };
   }
-}
-
-/** Revisa que cada foto de verdad esté en la carpeta RECEPCION de la orden (y toma su nombre y tipo de Drive). */
-async function checkPhotos(orderId: string, photos: ReceptionPhoto[]): Promise<ReceptionPhoto[]> {
-  if (!photos.length) return [];
-  const folder = await receptionFolder(orderId);
-  return Promise.all(
-    photos.map(async (p) => {
-      const item = await getItem(p.id);
-      if (item.parentId !== folder) throw new Error(`«${p.name}» no quedó en la carpeta de la recepción.`);
-      return { id: item.id, name: item.name, mimeType: item.mimeType };
-    }),
-  );
 }
 
 function checkIssues(issues: IssueInput[]) {
@@ -113,9 +88,9 @@ export async function receiveAction(supplierRowId: string, input: ReceptionInput
     }
     if (!input.complete && input.issues.length === 0) throw new Error("Anota qué faltó o qué llegó dañado.");
     checkIssues(input.issues);
-    const photos = await checkPhotos(row.orderId, input.photos);
+    const photos = await checkOrderPhotos(row.orderId, "RECEPCION", input.photos);
     if (photos.length === 0) throw new Error("Toma al menos una foto de lo recibido o de la hoja del proveedor.");
-    const issues = await Promise.all(input.issues.map(async (i) => ({ ...i, photos: await checkPhotos(row.orderId, i.photos) })));
+    const issues = await Promise.all(input.issues.map(async (i) => ({ ...i, photos: await checkOrderPhotos(row.orderId, "RECEPCION", i.photos) })));
     await recepcion.saveReception(supplierRowId, row.orderId, { ...input, photos, issues }, me.id);
     revalidate(row.orderId, row.projectId);
     return null;
@@ -128,7 +103,7 @@ export async function addIssueAction(supplierRowId: string, issue: IssueInput): 
     const me = await receiver();
     const row = await receivableRow(supplierRowId);
     checkIssues([issue]);
-    const photos = await checkPhotos(row.orderId, issue.photos);
+    const photos = await checkOrderPhotos(row.orderId, "RECEPCION", issue.photos);
     await recepcion.addIssues(supplierRowId, row.orderId, [{ ...issue, photos }], me.id);
     revalidate(row.orderId, row.projectId);
     return null;

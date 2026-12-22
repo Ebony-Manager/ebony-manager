@@ -16,6 +16,7 @@ import { ColorSwatch } from "@/components/shared/color-swatch";
 import { orderMissing, type MissingKey } from "@/lib/produccion/missing";
 import { cn } from "@/lib/utils";
 import { StepPath } from "@/components/shared/step-path";
+import { SHOP_STATUSES } from "@/lib/produccion/flow";
 import { STATUS, TONE_COLOR } from "@/lib/ui/status";
 import type { OrderStatus, OrderSummary } from "@/types/produccion";
 import type { ProjectItem } from "@/types/diseno";
@@ -81,10 +82,12 @@ export function OrderChecklist({
 }
 
 /** El recorrido de la orden (Borrador → En revisión → Aprobada → Pedida) con la etapa actual resaltada en su color. */
-const ORDER_PATH: OrderStatus[] = ["borrador", "en_revision", "aprobada", "pedida", "recibida"];
+const DESIGN_PATH: OrderStatus[] = ["borrador", "en_revision", "aprobada", "pedida", "recibida"];
 export function OrderSteps({ status, to }: { status: OrderStatus; to: To }) {
   // «Por corregir» se ve en el lugar de Borrador (vuelve a la diseñadora), con su color.
   const shown = status === "por_corregir" ? "borrador" : status;
+  // Ya en el taller, el recorrido que importa es el del taller.
+  const ORDER_PATH = (SHOP_STATUSES as readonly string[]).includes(status) ? (["recibida", ...SHOP_STATUSES] as OrderStatus[]) : DESIGN_PATH;
   const at = ORDER_PATH.indexOf(shown);
   return (
     <StepPath

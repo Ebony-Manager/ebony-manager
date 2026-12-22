@@ -59,6 +59,17 @@ cotización de proveedores, despiece, estado de la aprobación, fechas de entreg
 producción. Cuando queda aprobada y con fechas, en la app empieza lo del taller. Si algún día conviene llevar el flujo
 completo a la app, se decide después.
 
+### El recorrido en Taller → Producción (primer paso, 22 dic 2026)
+La orden avanza **entera** (no por ítem, por ahora): Por recibir → Recibida · por armar → En armado → En pintura (si algún
+ítem lleva) → En embalaje → En instalación → Instalada. Lógica en `src/lib/produccion/flow.ts`; se mueve solo con
+`move_production_order` (servidor).
+- Héctor solo recibe. Lo demás lo mueve quien tiene **Supervisar producción** (`taller_supervisar`).
+- A armado se pasa escogiendo quién arma (empleados o contratistas, uno o varios).
+- A pintura y a embalaje se pasa con una **autorización**: al salir de armado, fotos de cada ítem presentado; a pintura,
+  además piezas, color obligatorio, pintor y entrega final; de pintura a embalaje, fotos del mueble terminado. El checklist
+  es un «lo leí» y se edita en Settings → Formularios.
+- Las piezas de pintura salen en embalaje solo como referencia. Después: contratos y metraje desde la orden, avance por ítem.
+
 ## Contratos que nacen de la orden de producción
 Los contratos de armado (ebanistas) y de pintura (pintores) se crearán desde la orden de producción, ya valorizados
 con las **tarifas de mano de obra** que existen (por m², metro lineal o unidad, y por fase), y quedan **sin asignar**

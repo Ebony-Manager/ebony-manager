@@ -42,6 +42,7 @@ const NOTIFICATION_EMOJIS: Record<string, string> = {
   caja_gasto: "🧾",
   ponchada: "📍",
   orden_recibida: "📦",
+  orden_avanza: "🏭",
 };
 
 /** Prefix an icon by notification type for consistent inbox and push display. */

@@ -37,6 +37,9 @@ export const APP_MODULES = [
   "diseno_aprobar",
   // Taller: trabajos del taller (por ahora cortes de CNC con sus DXF): ver, crear, editar, cambiar estado y borrar. Sin dinero.
   "taller",
+  // Supervisar producción (dentro de Taller): mueve las órdenes ya recibidas (armado, pintura, embalaje, instalación) y
+  // llena sus autorizaciones. Jefa de taller y supervisoras.
+  "taller_supervisar",
   // Caja menuda: anota los gastos de SU caja (la que maneja: el camión, la oficina) y ve su saldo.
   "caja",
   // Reponer cajas (dentro de Caja): ve todas las cajas, las repone y le llega el aviso cuando una baja del tope.
@@ -67,6 +70,7 @@ export const MODULE_PARENT: Partial<Record<AppModule, AppModule>> = {
   almacen_ajustes: "almacen",
   almacen_herramientas: "almacen",
   caja_reponer: "caja",
+  taller_supervisar: "taller",
   form_autorizaciones: "accesos",
   form_registro: "accesos",
 };

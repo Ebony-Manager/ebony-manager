@@ -3,6 +3,7 @@ import "server-only";
 import type { Json } from "@/types/database";
 import { adminClient } from "@/lib/notifications/push";
 import { serviceAccountToken } from "./drive";
+import { SHOP_STATUSES } from "@/lib/produccion/flow";
 
 /**
  * Google Calendar de Ebony con la cuenta de servicio (delegación de dominio, permiso
@@ -109,7 +110,7 @@ async function desiredEvents(s: CalendarSettings): Promise<Desired[]> {
       order_id: string;
       production_orders: { id: string; number: number; code: string; status: string; project_id: string; projects: { name: string } | null };
     };
-    const list = ((rows ?? []) as unknown as R[]).filter((r) => ["aprobada", "pedida", "recibida", "en_taller"].includes(r.production_orders.status));
+    const list = ((rows ?? []) as unknown as R[]).filter((r) => ["aprobada", "pedida", "recibida", "en_taller", ...SHOP_STATUSES].includes(r.production_orders.status));
     const supplierIds = [...new Set(list.map((r) => r.supplier_id))];
     const { data: sups } = supplierIds.length ? await db.from("suppliers").select("id, name").in("id", supplierIds) : { data: [] };
     const supName = new Map((sups ?? []).map((x) => [x.id, x.name]));

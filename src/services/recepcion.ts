@@ -16,6 +16,9 @@ import type {
   Retales,
 } from "@/types/recepcion";
 import type { SupplyKind } from "@/types/produccion";
+import { itemFeatures } from "@/lib/diseno/features";
+import { PRODUCTION_STATUSES, type ProductionStatus } from "@/lib/produccion/flow";
+import { mapColors, type ColorRow } from "@/services/diseno";
 
 /**
  * Recepción de la producción (Taller → Recepción). Quien recibe (Héctor) solo tiene Taller: no lee las tablas de la
@@ -24,8 +27,8 @@ import type { SupplyKind } from "@/types/produccion";
  */
 
 const DOC_KINDS = ["hoja_ruta", "despiece", "optimizacion"] as const;
-/** Las recibidas se siguen viendo un tiempo (por si llega una reposición o hay que revisar algo). */
-const RECEIVED_DAYS = 30;
+/** Las instaladas se siguen viendo un tiempo. Las demás, hasta que avancen. */
+const INSTALLED_DAYS = 30;
 
 /** Las categorías de Taller del usuario conectado (null = todas). */
 export async function myTallerKinds(): Promise<string[] | null> {
@@ -35,7 +38,7 @@ export async function myTallerKinds(): Promise<string[] | null> {
   return (data as string[] | null) ?? null;
 }
 
-const photosOf = (j: Json): ReceptionPhoto[] =>
+export const photosOf = (j: Json): ReceptionPhoto[] =>
   Array.isArray(j)
     ? j.flatMap((p) => {
         const o = p as Record<string, unknown> | null;
@@ -43,9 +46,9 @@ const photosOf = (j: Json): ReceptionPhoto[] =>
       })
     : [];
 
-const photosJson = (p: ReceptionPhoto[]): Json => p.map((x) => ({ id: x.id, name: x.name, mimeType: x.mimeType })) as unknown as Json;
+export const photosJson = (p: ReceptionPhoto[]): Json => p.map((x) => ({ id: x.id, name: x.name, mimeType: x.mimeType })) as unknown as Json;
 
-async function namesOf(ids: (string | null)[]): Promise<Map<string, string>> {
+export async function namesOf(ids: (string | null)[]): Promise<Map<string, string>> {
   const unique = [...new Set(ids.filter((x): x is string => !!x))];
   if (!unique.length) return new Map();
   const { data } = await adminClient().from("profiles").select("id, full_name, email").in("id", unique);
@@ -109,30 +112,17 @@ export async function getReceptionState(orderIds: string[]): Promise<{ reception
   return { receptions, issues: (iss ?? []).map((i) => mapIssue(i, names)) };
 }
 
-/** «Recámara 1: Cama, Respaldares» — los ítems agrupados por área, sin repetir; los sin área van solos. */
-export function itemsByArea(items: { name: string; area: string | null }[]): string[] {
-  const groups = new Map<string, Set<string>>();
-  for (const i of items) {
-    const area = i.area?.trim() ?? "";
-    const name = i.name.trim();
-    if (!name) continue;
-    if (!groups.has(area)) groups.set(area, new Set());
-    groups.get(area)!.add(name);
-  }
-  return [...groups].map(([area, names]) => (area ? `${area}: ${[...names].join(", ")}` : [...names].join(", ")));
-}
-
-/** Las órdenes pedidas (por recibir) y las recibidas en los últimos días. */
+/** Las órdenes desde que se piden hasta que se instalan (y las instaladas en los últimos días). */
 export async function getReceptionOrders(): Promise<ReceptionOrder[]> {
   const db = adminClient();
-  const since = new Date(Date.now() - RECEIVED_DAYS * 86400000).toISOString();
+  const since = new Date(Date.now() - INSTALLED_DAYS * 86400000).toISOString();
   const { data: orders, error } = await db
     .from("production_orders")
-    .select("id, code, status, status_since, created_by, projects(name)")
-    .or(`status.eq.pedida,and(status.eq.recibida,status_since.gte.${since})`)
+    .select("id, code, status, status_since, created_by, project_id, projects(name)")
+    .or(`status.in.(${PRODUCTION_STATUSES.filter((s) => s !== "instalada").join(",")}),and(status.eq.instalada,status_since.gte.${since})`)
     .order("status_since", { ascending: true });
   if (error) throw new Error(error.message);
-  const list = (orders ?? []) as unknown as { id: string; code: string; status: "pedida" | "recibida"; status_since: string; created_by: string | null; projects: { name: string } | null }[];
+  const list = (orders ?? []) as unknown as { id: string; code: string; project_id: string; status: ProductionStatus; status_since: string; created_by: string | null; projects: { name: string } | null }[];
   if (!list.length) return [];
   const ids = list.map((o) => o.id);
   const [{ data: sups, error: e1 }, { data: files, error: e2 }, state, names, { data: offcuts }, { data: colorRows }] = await Promise.all([
@@ -141,17 +131,30 @@ export async function getReceptionOrders(): Promise<ReceptionOrder[]> {
     getReceptionState(ids),
     namesOf(list.map((o) => o.created_by)),
     db.from("inventory_offcuts").select("supplier_row_id, material, thickness_mm, length_mm, width_mm, qty").in("order_id", ids).order("created_at"),
-    // Colores de los ítems de cada orden: sugerencias de material al anotar un retal.
-    db.from("production_order_items").select("order_id, color, sort_order, project_items(name, area, project_item_colors(name))").in("order_id", ids),
+    db
+      .from("production_order_items")
+      .select("order_id, color, sort_order, project_items(id, name, area, notes, needs_paint, quote_section_id, project_item_colors(id, sort_order, location, name, code, family, sample_id, created_at, hex))")
+      .in("order_id", ids),
   ]);
   if (e1 || e2) throw new Error((e1 ?? e2)!.message);
-  type C = { order_id: string; color: string | null; sort_order: number | null; project_items: { name: string; area: string | null; project_item_colors: { name: string }[] | null } | null };
+  type C = {
+    order_id: string;
+    color: string | null;
+    sort_order: number | null;
+    project_items: { id: string; name: string; area: string | null; notes: string | null; needs_paint: boolean | null; quote_section_id: string | null; project_item_colors: ColorRow[] | null } | null;
+  };
   const itemRows = ((colorRows ?? []) as unknown as C[]).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+  // Lo que lleva cada ítem (luz, vidrio, metal…), igual que en Diseño: de la receta de su cotización y su descripción.
+  const sectionIds = [...new Set(itemRows.flatMap((r) => (r.project_items?.quote_section_id ? [r.project_items.quote_section_id] : [])))];
+  const { data: lines } = sectionIds.length ? await db.from("quote_lines").select("section_id, category").in("section_id", sectionIds) : { data: [] };
+  const categories = new Map<string, string[]>();
+  for (const l of lines ?? []) if (l.category) categories.set(l.section_id, [...(categories.get(l.section_id) ?? []), l.category]);
   type S = { id: string; order_id: string; supplies: string; supplies_note: string | null; delivery_date: string | null; suppliers: { name: string } | null };
   const supRows = (sups ?? []) as unknown as S[];
   return list.map((o) => ({
     id: o.id,
     code: o.code,
+    projectId: o.project_id,
     projectName: o.projects?.name ?? "Proyecto",
     designerName: o.created_by ? (names.get(o.created_by) ?? null) : null,
     status: o.status,
@@ -173,7 +176,12 @@ export async function getReceptionOrders(): Promise<ReceptionOrder[]> {
           .filter((x) => x.supplier_row_id === s.id)
           .map((x) => ({ material: x.material, thicknessMm: x.thickness_mm == null ? null : Number(x.thickness_mm), lengthMm: Number(x.length_mm), widthMm: Number(x.width_mm), qty: x.qty })),
       })),
-    items: itemsByArea(itemRows.filter((r) => r.order_id === o.id && r.project_items).map((r) => r.project_items!)),
+    items: itemRows.flatMap((r) => {
+      const i = r.order_id === o.id ? r.project_items : null;
+      if (!i) return [];
+      const cats = i.quote_section_id ? categories.get(i.quote_section_id) : undefined;
+      return [{ id: i.id, name: i.name, area: i.area ?? "", needsPaint: i.needs_paint ?? true, colors: mapColors(i.project_item_colors), features: itemFeatures(i.notes, cats) }];
+    }),
     materials: [
       ...new Set(
         itemRows
@@ -278,14 +286,16 @@ export async function setIssueStatus(issueId: string, status: IssueStatus, userI
   if (error) throw new Error(error.message);
 }
 
-/** ¿Es un archivo que quien recibe puede abrir? Documentos de la orden (sin cotizaciones) o fotos de la recepción. */
+/** ¿Es un archivo que Taller puede abrir? Documentos de la orden (sin cotizaciones), fotos de la recepción o de una autorización. */
 export async function isReceptionFile(driveFileId: string): Promise<boolean> {
   const db = adminClient();
   const needle = JSON.stringify([{ id: driveFileId }]);
-  const [{ data: doc }, { data: rec }, { data: iss }] = await Promise.all([
-    db.from("production_order_files").select("id, production_orders!inner(status)").eq("drive_file_id", driveFileId).in("kind", [...DOC_KINDS]).in("production_orders.status", ["pedida", "recibida"]).limit(1),
+  const [{ data: doc }, { data: rec }, { data: iss }, { data: aut }, { data: pre }] = await Promise.all([
+    db.from("production_order_files").select("id, production_orders!inner(status)").eq("drive_file_id", driveFileId).in("kind", [...DOC_KINDS]).in("production_orders.status", [...PRODUCTION_STATUSES]).limit(1),
     db.from("production_receptions").select("id").filter("photos", "cs", needle).limit(1),
     db.from("production_reception_issues").select("id").filter("photos", "cs", needle).limit(1),
+    db.from("production_authorizations").select("id").filter("photos", "cs", needle).limit(1),
+    db.from("production_authorizations").select("id").filter("items", "cs", JSON.stringify([{ photos: [{ id: driveFileId }] }])).limit(1),
   ]);
-  return !!(doc?.length || rec?.length || iss?.length);
+  return !!(doc?.length || rec?.length || iss?.length || aut?.length || pre?.length);
 }

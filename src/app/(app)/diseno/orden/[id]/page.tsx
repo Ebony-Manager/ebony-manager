@@ -5,6 +5,8 @@ import { hasModule } from "@/lib/auth/modules";
 import { getProjectItems } from "@/services/diseno";
 import { getColorOptions, getHardwareVariantOptions, getLaborRateOptions, getOrder, getOrderSummaries, getSupplierOptions } from "@/services/produccion";
 import { getReceptionState } from "@/services/recepcion";
+import { getShopStates } from "@/services/taller-produccion";
+import { PRODUCTION_STATUSES, SHOP_STATUSES } from "@/lib/produccion/flow";
 import type { ReceptionDelivery } from "@/types/recepcion";
 import { OrderView } from "./order-view";
 
@@ -27,7 +29,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   ]);
   // Entregas al taller (lo que anotó Recepción), desde que la orden está pedida.
   let deliveries: ReceptionDelivery[] | undefined;
-  if (["pedida", "recibida", "en_taller"].includes(order.status)) {
+  if ((PRODUCTION_STATUSES as readonly string[]).includes(order.status)) {
     const state = await getReceptionState([order.id]).catch(() => null);
     if (state)
       deliveries = order.suppliers.map((s) => ({
@@ -41,6 +43,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         offcuts: [],
       }));
   }
+  // Lo del taller: quién arma y las autorizaciones a pintura y embalaje, con sus fotos.
+  const shop = (SHOP_STATUSES as readonly string[]).includes(order.status) ? (await getShopStates([order.id]).catch(() => null))?.get(order.id) : undefined;
   const taken = new Set(orders.flatMap((o) => o.itemIds));
   const freeItems = items.filter((i) => i.stage === "aprobado" && !taken.has(i.id));
   return (
@@ -52,6 +56,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       freeItems={freeItems}
       supplierOptions={supplierOptions}
       deliveries={deliveries}
+      shop={shop}
       canApprove={hasModule(profile, "diseno_aprobar")}
       canWithdraw={profile.role === "admin" || !hasModule(profile, "diseno_aprobar") || order.createdBy === profile.id}
     />

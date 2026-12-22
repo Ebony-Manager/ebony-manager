@@ -26,6 +26,9 @@ import { Field, useField } from "@/components/shared/field";
 import { FormSection } from "@/components/shared/form-section";
 import type { ReceptionDelivery } from "@/types/recepcion";
 import { DeliveriesBlock } from "./deliveries-block";
+import { ShopSummary } from "@/app/(app)/taller/produccion/shop-section";
+import { PRODUCTION_STATUSES } from "@/lib/produccion/flow";
+import type { ShopState } from "@/types/taller-produccion";
 import { STATUS, TONE_COLOR } from "@/lib/ui/status";
 import { ICON } from "@/lib/ui/concepts";
 import { FileDropZone } from "@/components/shared/file-drop-zone";
@@ -92,12 +95,15 @@ export function OrderView({
   canApprove = false,
   canWithdraw = true,
   deliveries,
+  shop,
   variant = "page",
   onDeleted,
 }: {
   order: ProductionOrder;
   /** Entregas al taller (Recepción): solo en la página de una orden pedida o recibida. */
   deliveries?: ReceptionDelivery[];
+  /** Quién la arma y sus autorizaciones, ya en el taller. */
+  shop?: ShopState;
   rates: LaborRateOption[];
   hardwareItems: HardwareVariantOption[];
   /** Ya no se usa (el color se elige con el selector de colores); se deja por compatibilidad. */
@@ -135,7 +141,7 @@ export function OrderView({
   const datesOpen = order.status === "aprobada" || order.status === "pedida";
   const editable = EDITABLE_ORDER_STATUSES.includes(order.status);
   // Después de aprobada: cómo va cada herraje (apartado por Almacén o su compra).
-  const hardwareLive = order.status === "aprobada" || order.status === "pedida" || order.status === "recibida" || order.status === "en_taller";
+  const hardwareLive = order.status === "aprobada" || (PRODUCTION_STATUSES as readonly string[]).includes(order.status);
   const missing = orderMissing({ itemCount: order.items.length, fileKinds: order.files.map((f) => f.kind), laborCount: order.labor.length, hardwareOk: order.noHardware || order.hardware.length > 0, ...supplierCounts(order) });
   const colorsPending = order.items.filter((i) => i.needsPaint && !i.color?.trim()).length;
 
@@ -416,6 +422,7 @@ export function OrderView({
         )}
       </FormSection>
 
+      {shop && <ShopSummary state={shop} />}
       {deliveries && deliveries.length > 0 && <DeliveriesBlock deliveries={deliveries} />}
 
       {/* Mano de obra: por ahora las hojas de ebanistería y pintura como archivo (Carlos, 10 dic), hasta que la calculadora

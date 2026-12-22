@@ -14,6 +14,7 @@ import {
   type QuoteTerms,
 } from "@/lib/settings/documents";
 import type { AlegraConfig } from "@/lib/alegra/invoice";
+import { parseChecklists, type Checklists } from "@/lib/produccion/flow";
 
 /**
  * Ajustes de los documentos para el cliente (`app_settings`): todos los
@@ -40,7 +41,15 @@ export async function getSectionKinds(): Promise<string[]> {
   return parseKinds(data?.value);
 }
 
-type Saveable = { terms: QuoteTerms; company: CompanyInfo; payment: PaymentInfo; kinds: string[]; alegra: AlegraConfig };
+/** Los checklists de las autorizaciones a pintura y a embalaje (Settings → Formularios). */
+export async function getChecklists(): Promise<Checklists> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("app_settings").select("value").eq("key", SETTING_KEYS.checklists).maybeSingle();
+  if (error) throw new Error(error.message);
+  return parseChecklists(data?.value);
+}
+
+type Saveable = { terms: QuoteTerms; company: CompanyInfo; payment: PaymentInfo; kinds: string[]; alegra: AlegraConfig; checklists: Checklists };
 
 export async function saveDocumentSetting<K extends keyof Saveable>(kind: K, value: Saveable[K]): Promise<void> {
   const supabase = await createClient();
