@@ -100,6 +100,8 @@ export function AssemblersDialog({ order, people, onClose, onMoved }: { order: B
           </Button>
           <Button onClick={() => void save()} disabled={saving}>
             {rt(order.status === "recibida" ? "go_en_armado" : "asm_save")}
+            {/* Cuántos escogió, a la vista en el botón (Carlos, 22 dic). */}
+            {picked.size > 0 && <span className="tabular-nums opacity-80">({picked.size})</span>}
           </Button>
         </DialogFooter>
         {dialog}

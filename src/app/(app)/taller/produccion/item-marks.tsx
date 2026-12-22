@@ -51,14 +51,17 @@ export function ItemsLine({ items, max }: { items: ReceptionItem[]; max?: number
 export function ItemsList({ items }: { items: ReceptionItem[] }) {
   const { rt } = useRt();
   const { td } = useTd();
+  // Por área, como la tarjeta (el área una vez arriba, no repetida en cada fila; Carlos, 22 dic).
+  const areas = [...new Set(items.map((i) => i.area))];
   return (
+    <div className="flex flex-col gap-2">
+      {areas.map((area) => (
+        <div key={area} className="flex flex-col gap-1">
+          {area && <p className="text-xs text-muted-foreground">{noBreak(area)}</p>}
     <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
-      {items.map((i) => (
+      {items.filter((i) => i.area === area).map((i) => (
         <li key={i.id} className="flex flex-col gap-1 px-3 py-2">
-          <span className="text-sm text-foreground">
-            <span className="font-medium">{noBreak(i.name)}</span>
-            {i.area && <span className="text-muted-foreground"> · {i.area}</span>}
-          </span>
+          <span className="text-sm font-medium text-foreground">{noBreak(i.name)}</span>
           {(i.needsPaint || i.features.length > 0) && (
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               {i.needsPaint && i.colors.length === 0 && (
@@ -90,5 +93,8 @@ export function ItemsList({ items }: { items: ReceptionItem[] }) {
         </li>
       ))}
     </ul>
+        </div>
+      ))}
+    </div>
   );
 }

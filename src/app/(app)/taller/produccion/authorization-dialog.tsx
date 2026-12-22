@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DIALOG_STICKY_FOOTER_CLASS, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Field } from "@/components/shared/field";
 import { FormSection } from "@/components/shared/form-section";
@@ -127,13 +127,14 @@ export function AuthorizationDialog({
             <FormSection icon={Camera} title={rt("sec_presentation")} note={rt("presentation_note")} required>
               <div className="flex flex-col divide-y divide-border">
                 {order.items.map((i) => (
-                  <div key={i.id} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
+                  <div key={i.id} className="flex flex-col gap-2.5 py-3 first:pt-0 last:pb-0">
                     <p className="text-sm">
                       <span className="font-medium text-foreground">{i.name}</span>
                       {i.area && <span className="text-muted-foreground"> · {i.area}</span>}
                     </p>
                     {paints(i) && (
-                      <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-[8rem_minmax(0,1fr)]">
+                      // Piezas (un número corto) y color en la misma línea, también en el teléfono (Carlos, 22 dic).
+                      <div className="grid grid-cols-[8rem_minmax(0,1fr)] gap-3">
                         <Field label={rt("f_pieces")} required error={error(`pieces_${i.id}`)}>
                           <Input
                             type="number"
@@ -203,12 +204,12 @@ export function AuthorizationDialog({
 
           <FormSection icon={ClipboardCheck} title={rt("sec_checklist")} note={`${checked.size}/${points.length}`} required error={error("checklist")}>
             {groups.map((g, k) => (
-              <div key={k} className="flex flex-col gap-1">
+              <div key={k} className="flex flex-col">
                 {g.title && <p className="text-xs font-medium text-muted-foreground">{g.title}</p>}
                 {g.points.map((p) => {
                   const on = checked.has(p.n);
                   return (
-                    <label key={p.n} className="flex min-h-10 cursor-pointer items-start gap-3 rounded-md px-2 py-2 text-sm text-foreground hover:bg-muted/40">
+                    <label key={p.n} className="flex cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-muted/40">
                       <input
                         type="checkbox"
                         className="mt-0.5 size-4 shrink-0 accent-primary"
@@ -282,7 +283,8 @@ export function AuthorizationDialog({
             </Field>
           </FormSection>
         </div>
-        <DialogFooter>
+        {/* Siempre a la vista: la ventana es larga y en el teléfono no hay que bajar hasta el final a buscarlos. */}
+        <DialogFooter className={DIALOG_STICKY_FOOTER_CLASS}>
           <Button variant="outline" onClick={() => void requestClose()} disabled={saving}>
             {rt("cancel")}
           </Button>

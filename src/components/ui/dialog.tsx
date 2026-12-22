@@ -143,3 +143,9 @@ export {
   DialogTitle,
   DialogTrigger,
 };
+
+/**
+ * Pie fijo de una ventana larga (autorizaciones de Producción): «Cancelar» y la acción quedan siempre a la vista,
+ * pegados abajo mientras se baja por la ventana. Va en el `className` de `DialogFooter`.
+ */
+export const DIALOG_STICKY_FOOTER_CLASS = "sticky -bottom-5 z-10 -mx-5 -mb-5 border-t border-border bg-card px-5 py-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6";
