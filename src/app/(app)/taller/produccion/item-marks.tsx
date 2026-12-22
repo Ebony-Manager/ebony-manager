@@ -13,8 +13,7 @@ import { useRt } from "../recepcion/reception-shared";
 /** Un nombre no se parte en su guion («P-» arriba y «07» abajo). */
 const noBreak = (s: string) => s.replace(/-/g, "\u2011");
 
-/** Los ítems en la tarjeta, por área, cada uno con los íconos de lo que lleva (pintura, luz, vidrio, metal…): a simple
- *  vista se sabe qué debería tener el mueble. */
+/** Los ítems en la tarjeta: la misma fila gris del tablero de Diseño (nombre y los íconos de lo que lleva), bajo su área. */
 export function ItemsLine({ items }: { items: ReceptionItem[] }) {
   const { td } = useTd();
   const groups = groupByArea(items, (a, b) => ({
@@ -24,23 +23,17 @@ export function ItemsLine({ items }: { items: ReceptionItem[] }) {
     features: [...new Set([...a.features, ...b.features])],
   }));
   return (
-    <span className="flex flex-col gap-0.5 text-xs text-foreground">
+    <span className="flex flex-col gap-1">
       {groups.map((g) => (
-        <span key={g.area}>
-          {g.area && <span className="text-muted-foreground">{noBreak(g.area)}: </span>}
-          {g.items.map((i, n) => (
-            <React.Fragment key={i.id}>
-              {n > 0 && " "}
-              <span className="mr-0.5 inline-flex max-w-full items-center gap-1 align-bottom">
-                <span className="min-w-0">
-                  {noBreak(i.name)}
-                  {n < g.items.length - 1 && !i.needsPaint && i.features.length === 0 && ","}
-                </span>
-                <ItemFeatureIcons item={i} td={td} />
-              </span>
-            </React.Fragment>
+        <React.Fragment key={g.area}>
+          {g.area && <span className="text-xs text-muted-foreground">{noBreak(g.area)}</span>}
+          {g.items.map((i) => (
+            <span key={i.id} className="flex items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-sm text-foreground">
+              <span className="min-w-0 flex-1 truncate">{noBreak(i.name)}</span>
+              <ItemFeatureIcons item={i} td={td} />
+            </span>
           ))}
-        </span>
+        </React.Fragment>
       ))}
     </span>
   );
