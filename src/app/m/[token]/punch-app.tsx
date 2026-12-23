@@ -15,6 +15,7 @@ import { OsmMap } from "@/components/shared/osm-map";
 import { Confetti } from "@/components/shared/confetti";
 import { useInstallInvite } from "@/components/layout/install-banner";
 import type { PunchContext, PunchProject } from "@/services/punch-app";
+import { hasInnerCamera, PunchCamera } from "./punch-camera";
 
 type Mt = (k: keyof typeof strings.mi, vars?: Record<string, string | number>) => string;
 function useMt() {
@@ -106,6 +107,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
   // La hora en pantalla es la del celular: arranca vacía y se llena al montar (el servidor no la sabe).
   const [now, setNow] = React.useState<Date | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [camera, setCamera] = React.useState(false);
   const [done, setDone] = React.useState<{ kind: "in" | "out"; minutes: number; place: string; offline: boolean; review: boolean; mate: string | null } | null>(null);
   const [queued, setQueued] = React.useState(0);
   const [online, setOnline] = React.useState(true);
@@ -260,6 +262,20 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
       </main>
     );
 
+  const selfieLabel = mate ? mt(kind === "in" ? "mate_selfie_in" : "mate_selfie_out", { name: mate.name.split(" ")[0] }) : mt(kind === "in" ? "selfie_in" : "selfie_out");
+
+  if (camera)
+    return (
+      <PunchCamera
+        title={mate ? mt("mate_for", { name: mate.name }) : placeName}
+        action={mt(kind === "in" ? "cam_take_in" : "cam_take_out")}
+        onBack={() => setCamera(false)}
+        onPhoto={(f) => {
+          setCamera(false);
+          void onPhoto(f);
+        }}
+      />
+    );
   if (picking)
     return (
       <Picker
@@ -434,9 +450,9 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
           if (f) void onPhoto(f);
         }}
       />
-      <Button className="h-15 rounded-full text-[17px]" disabled={busy || geo.state !== "ok" || !place} onClick={() => fileRef.current?.click()}>
+      <Button className="h-15 rounded-full text-[17px]" disabled={busy || geo.state !== "ok" || !place} onClick={() => (hasInnerCamera(navigator) ? setCamera(true) : fileRef.current?.click())}>
         <Camera className="size-5" />
-        {busy ? mt("saving") : !place ? mt("pick_place") : mate ? mt(kind === "in" ? "mate_selfie_in" : "mate_selfie_out", { name: mate.name.split(" ")[0] }) : mt(kind === "in" ? "selfie_in" : "selfie_out")}
+        {busy ? mt("saving") : !place ? mt("pick_place") : selfieLabel}
       </Button>
       {!mate && ctx.team.length > 0 && (
         <Button variant="ghost" className="-mt-2 h-11 text-muted-foreground" onClick={() => (online ? setPickingMate(true) : toast.error(mt("mate_needs_internet")))}>
