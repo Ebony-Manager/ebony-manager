@@ -41,7 +41,7 @@ export function DeliveriesBlock({ deliveries }: { deliveries: ReceptionDelivery[
                 <p className="text-sm text-muted-foreground">
                   {supply(d)}
                   {/* ui-allow: ya recibida o sin fecha: la fecha prometida tal cual */}
-                  {(d.reception || !d.deliveryDate) && <span className="whitespace-nowrap">{` · ${d.deliveryDate ? rt("promised", { date: formatDateCompact(lang, d.deliveryDate) }) : rt("no_date")}`}</span>}
+                  {(d.reception || !d.deliveryDate) && <span className="block">{`${d.deliveryDate ? rt("promised", { date: formatDateCompact(lang, d.deliveryDate) }) : rt("no_date")}`}</span>}
                 </p>
                 {/* Por recibir: la misma pieza de la fecha límite que Recepción y Taller (Carlos, 11 dic). */}
                 {!d.reception && d.deliveryDate && (

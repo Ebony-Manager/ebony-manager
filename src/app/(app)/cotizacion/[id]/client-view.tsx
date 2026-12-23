@@ -139,7 +139,8 @@ export function ClientView({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] border-collapse text-sm">
+          {/* En el teléfono la tabla cabe en la pantalla: la descripción baja de línea y el precio se ve sin deslizar (revisión 23 dic). */}
+          <table className="w-full border-collapse text-sm sm:min-w-[520px]">
             <thead>
               <tr className="border-b border-border text-[11px] tracking-[0.06em] text-muted-foreground uppercase">
                 <th className="py-2 pr-3 text-left font-semibold">{tt("cv_item")}</th>

@@ -146,7 +146,8 @@ function OffcutRow({ offcut: o, canEdit, ot, onClose }: { offcut: Offcut; canEdi
         )}
       </div>
       {canEdit && (
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+        // En el teléfono los botones van debajo, alineados con el texto, para no apretarlo (revisión 23 dic).
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 max-sm:w-full max-sm:justify-start max-sm:pl-12">
           {o.status === "disponible" ? (
             <>
               <Button size="sm" variant="outline" disabled={busy} onClick={() => onClose("usado")}>
