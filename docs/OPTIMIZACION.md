@@ -265,3 +265,18 @@ Todo lo que haga la app más barata, más rápida o más estable:
   ~3 min/día y se proyectaba ~3 h 30 m) · Invocations **273K** (291K) · CDN 185K · Fast Origin Transfer 3.78 GB / 10 GB.
   El CPU dejó de subir: las miniaturas en memoria ayudan, aunque parte es por la semana de fiestas (menos uso). Volver a
   mirar a mediados de enero, con uso normal.
+
+### 24 dic 2026 (revisión del jueves; cubre lun 21 23:30 → jue 24 22:37 UTC)
+| Día (24 h hasta ~16:35 Panamá) | Consultas | Fotos (HIT) | `save_quote` | `profiles` | `projects` | Taller | ledger / payroll |
+|---|---|---|---|---|---|---|---|
+| Mar 22 | 13,879 | 804 (66 %) | 361 | 2,055 | 371 | 71 | 101 / 44 |
+| Mié 23 | 11,432 | 660 (63 %) | 286 | 1,736 | 458 | 32 | 141 / 61 |
+| Jue 24 | 5,058 | 522 (69 %) | 220 | 852 | 134 | 8 | 130 / 167 |
+- Semana de fiestas: el 24 cayó a la mitad. Sin 5xx en los tres días; 8 respuestas 4xx el 24 (sesiones vencidas).
+- Picos: lun 21:18 Panamá 366/min (7 IP), 2 minutos de solicitudes de dinero y avisos que se detuvieron solos, no es bucle;
+  jue 24 07:29 Panamá 143/min desde 1 IP = el resumen diario de almacén (cron), normal.
+- Vercel: aviso `url.parse()` (62 desde el lun, inofensivo) y 2 «Push falló 410» en el resumen diario: un celular que ya no
+  acepta avisos. El código ya borra esas suscripciones vencidas (`push.ts`, 404/410), no hay nada que arreglar. 0 despliegues fallidos.
+- Cambios de otras sesiones: Producción en 7 etapas, reservas con vencimiento (correo y aviso diario), selfie de Ponchar con la
+  cámara en pantalla. No se ve más tráfico por ellos.
+- CPU de Vercel: 3 h 13 m el lun 21 (ver revisión del 21). Próxima captura a mediados de enero.
