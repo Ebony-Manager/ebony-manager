@@ -2,11 +2,12 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Camera, Check, ChevronLeft, CloudOff, Download, LogIn, LogOut, Users, MapPin, Navigation, Search, Share, SquarePlus, TriangleAlert, X } from "lucide-react";
+import { Camera, Check, ChevronLeft, CloudOff, Download, LogIn, LogOut, MessageCircle, Users, MapPin, Navigation, Search, Share, SquarePlus, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 
 import { useLang } from "@/context/language-context";
 import { strings, t } from "@/lib/i18n";
+import { whatsappUrl } from "@/lib/almacen/inventory";
 import { formatDateTimeCompact } from "@/lib/planilla/format";
 import { shrinkImage } from "@/lib/ui/shrink-image";
 import { Button } from "@/components/ui/button";
@@ -14,11 +15,10 @@ import { Input } from "@/components/ui/input";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { OsmMap } from "@/components/shared/osm-map";
 import { Confetti } from "@/components/shared/confetti";
-import { ConfirmButton } from "@/components/shared/confirm-button";
 import { useInstallInvite } from "@/components/layout/install-banner";
 import type { PunchContext, PunchProject } from "@/services/punch-app";
 import { hasInnerCamera, PunchCamera } from "./punch-camera";
-import { enqueue, flushQueue, readQueue, removeQueued, send, type Queued } from "./punch-queue";
+import { enqueue, flushQueue, readQueue, send, type Queued } from "./punch-queue";
 
 type Mt = (k: keyof typeof strings.mi, vars?: Record<string, string | number>) => string;
 function useMt() {
@@ -58,7 +58,7 @@ const nowMinutes = () => {
  * Sin datos se guarda en el celular y se sube sola al volver la conexión.
  */
 /** `backHref`: abierta desde Ebony Manager (/ponchar, `token` «me»): flecha para volver y sin invitar a instalar. */
-export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { token: string; name: string; photoUrl: string | null; birthday: boolean; ctx: PunchContext; backHref?: string }) {
+export function PunchApp({ token, employeeId, phone, name, photoUrl, birthday, ctx, backHref }: { token: string; employeeId: string; /** El WhatsApp de Ebony. */ phone: string; name: string; photoUrl: string | null; birthday: boolean; ctx: PunchContext; backHref?: string }) {
   const { lang, mt } = useMt();
   const [kind, setKind] = React.useState<"in" | "out">(ctx.kind);
   const [last, setLast] = React.useState(ctx.last);
@@ -76,7 +76,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
   const [camera, setCamera] = React.useState(false);
   const [done, setDone] = React.useState<{ kind: "in" | "out"; minutes: number; place: string; offline: boolean; review: boolean; mate: string | null } | null>(null);
   // Sin conexión y sin espacio en el celular: esta no quedó en ninguna parte.
-  const [unsaved, setUnsaved] = React.useState<{ kind: "in" | "out"; minutes: number; place: string } | null>(null);
+  const [unsaved, setUnsaved] = React.useState<{ kind: "in" | "out"; atMs: number; place: string } | null>(null);
   const [queue, setQueue] = React.useState<Queued[]>([]);
   const queued = queue.filter((q) => !q.rejected).length;
   const [online, setOnline] = React.useState(true);
@@ -91,7 +91,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
   const placeName = place === TALLER ? mt("taller") : (ctx.all.find((p) => p.id === place)?.name ?? "");
   const placeProject: PunchProject | null = place === TALLER ? null : (ctx.all.find((p) => p.id === place) ?? null);
 
-  const flush = React.useCallback(async () => setQueue(await flushQueue()), []);
+  const flush = React.useCallback(async () => setQueue(await flushQueue({ token, employeeId })), [token, employeeId]);
 
   React.useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- la hora (y si hay GPS) solo se sabe en el celular, al montar.
@@ -143,6 +143,8 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
       const a = anchor.current;
       const item: Queued = {
         token,
+        employeeId,
+        name,
         place: placeName,
         photo: await fileToDataUrl(small),
         data: {
@@ -168,7 +170,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
       if (r.ok) {
         setDone({ kind, minutes: r.minutes ?? nowMinutes(), place: placeName, offline: false, review: !!r.reviewReason, mate: null });
       } else if (r.network) {
-        if (!enqueue({ ...item, data: { ...item.data, offline: true } })) return setUnsaved({ kind, minutes: nowMinutes(), place: placeName });
+        if (!enqueue({ ...item, data: { ...item.data, offline: true } })) return setUnsaved({ kind, atMs: Number(item.data.clientAtMs), place: placeName });
         setQueue(readQueue());
         setDone({ kind, minutes: nowMinutes(), place: placeName, offline: true, review: false, mate: null });
       } else {
@@ -193,10 +195,11 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
         </div>
         <h1 className="text-2xl font-semibold text-foreground">{mt(unsaved.kind === "in" ? "unsaved_in" : "unsaved_out")}</h1>
         <p className="text-base text-muted-foreground">
-          {hm(unsaved.minutes)} · {unsaved.place}
+          {formatDateTimeCompact(lang, new Date(unsaved.atMs).toISOString())} · {unsaved.place}
         </p>
         <p className="max-w-sm rounded-xl bg-destructive/10 px-3 py-2 text-sm text-foreground">{mt("unsaved_body")}</p>
-        <Button variant="outline" className="mt-4 h-12 w-full max-w-sm rounded-full text-base" onClick={() => setUnsaved(null)}>
+        <WhatsAppPunch phone={phone} name={name} kind={unsaved.kind} atMs={unsaved.atMs} place={unsaved.place} reason={mt("wa_no_space")} />
+        <Button variant="ghost" className="h-12 w-full max-w-sm rounded-full text-base" onClick={() => setUnsaved(null)}>
           {mt("back")}
         </Button>
       </main>
@@ -304,7 +307,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
 
       {!backHref && <InstallCard mt={mt} />}
 
-      <RejectedPunches queue={queue} onChange={setQueue} />
+      <RejectedPunches queue={queue} phone={phone} />
 
       {(!online || queued > 0) && (
         <div className="flex items-start gap-2 rounded-xl bg-warning/15 px-3 py-2.5 text-sm text-foreground">
@@ -443,8 +446,24 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
   );
 }
 
-/** Las ponchadas que el servidor rechazó, con sus datos para que Karina las anote. Siguen en el celular hasta que se borren aquí. */
-function RejectedPunches({ queue, onChange }: { queue: Queued[]; onChange: (q: Queued[]) => void }) {
+/** Abre el WhatsApp de Ebony con los datos de la ponchada ya escritos. */
+function WhatsAppPunch({ phone, name, kind, atMs, place, reason }: { phone: string; name?: string; kind: unknown; atMs: number; place?: string; reason: string }) {
+  const { lang, mt } = useMt();
+  const what = [mt(kind === "in" ? "entry_in" : "entry_out"), formatDateTimeCompact(lang, new Date(atMs).toISOString()), place].filter(Boolean).join(" · ");
+  const url = whatsappUrl(phone, [mt("wa_punch"), name, what, reason].filter(Boolean).join("\n"));
+  if (!url) return null;
+  return (
+    <Button asChild variant="outline" className="h-12 w-full max-w-sm rounded-full text-base">
+      <a href={url} target="_blank" rel="noreferrer">
+        <MessageCircle className="size-5" />
+        {mt("wa_send")}
+      </a>
+    </Button>
+  );
+}
+
+/** Las ponchadas que el servidor rechazó: siguen en el celular, se reintentan solas y se pueden avisar por WhatsApp. */
+function RejectedPunches({ queue, phone }: { queue: Queued[]; phone: string }) {
   const { lang, mt } = useMt();
   const items = queue.filter((q) => q.rejected);
   if (!items.length) return null;
@@ -458,20 +477,12 @@ function RejectedPunches({ queue, onChange }: { queue: Queued[]; onChange: (q: Q
         </div>
       </div>
       {items.map((q) => (
-        <div key={String(q.data.clientId)} className="flex flex-col gap-1 border-t border-border pt-3">
+        <div key={String(q.data.clientId)} className="flex flex-col gap-2 border-t border-border pt-3">
           <p className="font-medium">
             {[mt(q.data.kind === "in" ? "entry_in" : "entry_out"), formatDateTimeCompact(lang, new Date(Number(q.data.clientAtMs)).toISOString()), q.place].filter(Boolean).join(" · ")}
           </p>
           <p className="text-muted-foreground">{q.rejected}</p>
-          <ConfirmButton
-            className="mt-1 h-11 w-fit"
-            label={mt("rejected_clear")}
-            confirmLabel={mt("rejected_clear_confirm")}
-            onConfirm={() => {
-              removeQueued(q.data.clientId);
-              onChange(readQueue());
-            }}
-          />
+          <WhatsAppPunch phone={phone} name={q.name} kind={q.data.kind} atMs={Number(q.data.clientAtMs)} place={q.place} reason={q.rejected!} />
         </div>
       ))}
     </section>
@@ -479,12 +490,12 @@ function RejectedPunches({ queue, onChange }: { queue: Queued[]; onChange: (q: Q
 }
 
 /** En la pantalla de «Este enlace ya no sirve»: lo que quedó en el celular con el enlace viejo, que si no nadie vería. */
-export function LeftoverPunches() {
+export function LeftoverPunches({ phone }: { phone: string }) {
   const [queue, setQueue] = React.useState<Queued[]>([]);
   React.useEffect(() => {
     void flushQueue().then(setQueue);
   }, []);
-  return <RejectedPunches queue={queue} onChange={setQueue} />;
+  return <RejectedPunches queue={queue} phone={phone} />;
 }
 
 /** Lista con buscador a pantalla completa: para «Otro proyecto» y para escoger al compañero. */

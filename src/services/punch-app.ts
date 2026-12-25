@@ -5,6 +5,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { adminClient } from "@/lib/notifications/push";
 import { createClient } from "@/lib/supabase/server";
 import { decidePunchTime, mapsLink, nextKind, panamaParts, type ReviewReason } from "@/lib/attendance/app-punch";
+import { parseCompany, SETTING_KEYS } from "@/lib/settings/documents";
 
 /**
  * Mi espacio · Ponchar. Quien poncha no tiene usuario: entra con su enlace personal (`/m/<token>`), del que solo se
@@ -63,6 +64,12 @@ export async function resolveSelf(): Promise<PunchEmployee | null> {
   if (!link?.employee_id) return null;
   const { data } = await db.from("staff_app_access").select(ACCESS_SELECT).eq("employee_id", link.employee_id).maybeSingle();
   return employeeOf(data as unknown as AccessRow | null);
+}
+
+/** El WhatsApp de Ebony: el teléfono de la empresa en Settings → Cotizaciones. Quien poncha no tiene sesión para leerlo. */
+export async function getEbonyPhone(): Promise<string> {
+  const { data } = await adminClient().from("app_settings").select("value").eq("key", SETTING_KEYS.company).maybeSingle();
+  return parseCompany(data?.value).phone;
 }
 
 export interface PunchProject {

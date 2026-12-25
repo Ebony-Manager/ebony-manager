@@ -1,6 +1,6 @@
 /**
  * Mi espacio · Ponchar: las ponchadas guardadas en el celular mientras no hay conexión. Una ponchada sale de aquí solo
- * cuando el servidor la recibió o cuando la persona la borra: si el servidor la rechaza, se queda con su motivo.
+ * cuando el servidor la recibió: si la rechaza, se queda con su motivo y se vuelve a intentar.
  */
 export const QUEUE_KEY = "ebony.punch.queue.v1";
 
@@ -8,7 +8,9 @@ export interface Queued {
   token: string;
   data: Record<string, unknown>;
   photo: string;
-  /** Nombre del lugar, para mostrarla sin la lista de obras. Las guardadas antes del 25 dic no lo traen. */
+  /** De quién es y dónde, para subirla con su enlace nuevo y para el aviso. Las guardadas antes del 25 dic no lo traen. */
+  employeeId?: string;
+  name?: string;
   place?: string;
   /** Por qué la rechazó el servidor. Sin esto, está por subir. */
   rejected?: string;
@@ -36,7 +38,7 @@ const writeQueue = (q: Queued[]): boolean => {
 
 export const enqueue = (item: Queued): boolean => writeQueue([...readQueue(), item]);
 
-export const removeQueued = (clientId: unknown): boolean => writeQueue(readQueue().filter((q) => q.data.clientId !== clientId));
+const removeQueued = (clientId: unknown): boolean => writeQueue(readQueue().filter((q) => q.data.clientId !== clientId));
 
 const dataUrlToBlob = (u: string) => fetch(u).then((r) => r.blob());
 
@@ -58,12 +60,13 @@ export async function send(item: Queued): Promise<SendResult> {
 }
 
 /**
- * Sube lo guardado y devuelve lo que queda. Las rechazadas se vuelven a intentar cada vez (el enlace se puede reactivar).
+ * Sube lo guardado y devuelve lo que queda. Las rechazadas se vuelven a intentar cada vez.
+ * `current` es el enlace abierto ahora: si le reemplazaron el enlace a esa misma persona, lo guardado sube con el nuevo.
  * La cola se relee en cada paso: mientras una sube, la persona puede ponchar otra y no se debe pisar.
  */
-export async function flushQueue(): Promise<Queued[]> {
+export async function flushQueue(current?: { token: string; employeeId: string }): Promise<Queued[]> {
   for (const item of readQueue()) {
-    const r = await send(item);
+    const r = await send(current && item.employeeId === current.employeeId ? { ...item, token: current.token } : item);
     if (r.ok) removeQueued(item.data.clientId);
     else if (!r.network) writeQueue(readQueue().map((q) => (q.data.clientId === item.data.clientId ? { ...q, rejected: r.error } : q)));
   }
