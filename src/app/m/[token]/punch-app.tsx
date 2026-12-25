@@ -456,7 +456,7 @@ function WhatsAppPunch({ phone, name, kind, atMs, place, reason }: { phone: stri
   return (
     <Button asChild variant="outline" className="h-12 w-full max-w-sm rounded-full text-base">
       <a href={url} target="_blank" rel="noreferrer">
-        <WhatsAppIcon brand className="size-5" />
+        <WhatsAppIcon className="size-5" />
         {mt("wa_send")}
       </a>
     </Button>
