@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Camera, Check, ChevronLeft, CloudOff, Download, LogIn, LogOut, MessageCircle, Users, MapPin, Navigation, Search, Share, SquarePlus, TriangleAlert, X } from "lucide-react";
+import { Camera, Check, ChevronLeft, CloudOff, Download, LogIn, LogOut, Users, MapPin, Navigation, Search, Share, SquarePlus, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 
 import { useLang } from "@/context/language-context";
@@ -10,6 +10,7 @@ import { strings, t } from "@/lib/i18n";
 import { whatsappUrl } from "@/lib/almacen/inventory";
 import { formatDateTimeCompact } from "@/lib/planilla/format";
 import { shrinkImage } from "@/lib/ui/shrink-image";
+import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PersonAvatar } from "@/components/shared/person-avatar";
@@ -455,7 +456,7 @@ function WhatsAppPunch({ phone, name, kind, atMs, place, reason }: { phone: stri
   return (
     <Button asChild variant="outline" className="h-12 w-full max-w-sm rounded-full text-base">
       <a href={url} target="_blank" rel="noreferrer">
-        <MessageCircle className="size-5" />
+        <WhatsAppIcon brand className="size-5" />
         {mt("wa_send")}
       </a>
     </Button>
