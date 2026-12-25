@@ -2,20 +2,23 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Camera, Check, ChevronLeft, CloudOff, Download, LogIn, LogOut, Users, MapPin, Navigation, Search, Share, SquarePlus, X } from "lucide-react";
+import { Camera, Check, ChevronLeft, CloudOff, Download, LogIn, LogOut, Users, MapPin, Navigation, Search, Share, SquarePlus, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 
 import { useLang } from "@/context/language-context";
 import { strings, t } from "@/lib/i18n";
+import { formatDateTimeCompact } from "@/lib/planilla/format";
 import { shrinkImage } from "@/lib/ui/shrink-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { OsmMap } from "@/components/shared/osm-map";
 import { Confetti } from "@/components/shared/confetti";
+import { ConfirmButton } from "@/components/shared/confirm-button";
 import { useInstallInvite } from "@/components/layout/install-banner";
 import type { PunchContext, PunchProject } from "@/services/punch-app";
 import { hasInnerCamera, PunchCamera } from "./punch-camera";
+import { enqueue, flushQueue, readQueue, removeQueued, send, type Queued } from "./punch-queue";
 
 type Mt = (k: keyof typeof strings.mi, vars?: Record<string, string | number>) => string;
 function useMt() {
@@ -32,33 +35,13 @@ function useMt() {
 }
 
 const TALLER = "taller";
-const QUEUE_KEY = "ebony.punch.queue.v1";
 
-interface Queued {
-  token: string;
-  data: Record<string, unknown>;
-  photo: string;
-}
-
-const readQueue = (): Queued[] => {
-  try {
-    return JSON.parse(localStorage.getItem(QUEUE_KEY) ?? "[]") as Queued[];
-  } catch {
-    return [];
-  }
-};
-const writeQueue = (q: Queued[]) => {
-  try {
-    localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
-  } catch {}
-};
 const fileToDataUrl = (f: Blob) => new Promise<string>((ok, bad) => {
   const r = new FileReader();
   r.onload = () => ok(String(r.result));
   r.onerror = () => bad(r.error);
   r.readAsDataURL(f);
 });
-const dataUrlToBlob = (u: string) => fetch(u).then((r) => r.blob());
 
 function hm(minutes: number) {
   const h = Math.floor(minutes / 60);
@@ -68,23 +51,6 @@ const nowMinutes = () => {
   const d = new Date();
   return d.getHours() * 60 + d.getMinutes();
 };
-
-/** Envía una ponchada. `network` = no hubo conexión (se guarda en la cola); si no, el error del servidor. */
-async function send(item: Queued): Promise<{ ok: true; minutes: number; reviewReason: string | null } | { ok: false; network: boolean; error: string }> {
-  const fd = new FormData();
-  fd.set("token", item.token);
-  fd.set("data", JSON.stringify(item.data));
-  fd.set("photo", await dataUrlToBlob(item.photo), "selfie.jpg");
-  let res: Response;
-  try {
-    res = await fetch("/api/m/punch", { method: "POST", body: fd });
-  } catch {
-    return { ok: false, network: true, error: "" };
-  }
-  const body = (await res.json().catch(() => ({}))) as { minutes?: number; reviewReason?: string | null; error?: string };
-  if (!res.ok) return { ok: false, network: res.status >= 500, error: body.error ?? "Error" };
-  return { ok: true, minutes: body.minutes ?? nowMinutes(), reviewReason: body.reviewReason ?? null };
-}
 
 /**
  * Mi espacio · Ponchar. La hora la pone el sistema; la primera del día es entrada y la siguiente salida; se escoge
@@ -109,7 +75,10 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
   const [busy, setBusy] = React.useState(false);
   const [camera, setCamera] = React.useState(false);
   const [done, setDone] = React.useState<{ kind: "in" | "out"; minutes: number; place: string; offline: boolean; review: boolean; mate: string | null } | null>(null);
-  const [queued, setQueued] = React.useState(0);
+  // Sin conexión y sin espacio en el celular: esta no quedó en ninguna parte.
+  const [unsaved, setUnsaved] = React.useState<{ kind: "in" | "out"; minutes: number; place: string } | null>(null);
+  const [queue, setQueue] = React.useState<Queued[]>([]);
+  const queued = queue.filter((q) => !q.rejected).length;
   const [online, setOnline] = React.useState(true);
   // La hora real: la del servidor al abrir con conexión, más lo que corrió desde entonces (no el reloj del teléfono).
   const anchor = React.useRef<{ server: number; perf: number } | null>(null);
@@ -122,17 +91,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
   const placeName = place === TALLER ? mt("taller") : (ctx.all.find((p) => p.id === place)?.name ?? "");
   const placeProject: PunchProject | null = place === TALLER ? null : (ctx.all.find((p) => p.id === place) ?? null);
 
-  const flush = React.useCallback(async () => {
-    const q = readQueue();
-    if (!q.length) return setQueued(0);
-    const left: Queued[] = [];
-    for (const item of q) {
-      const r = await send(item);
-      if (!r.ok && r.network) left.push(item);
-    }
-    writeQueue(left);
-    setQueued(left.length);
-  }, []);
+  const flush = React.useCallback(async () => setQueue(await flushQueue()), []);
 
   React.useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- la hora (y si hay GPS) solo se sabe en el celular, al montar.
@@ -149,7 +108,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
     void navigator.serviceWorker?.register("/sw.js").catch(() => undefined);
     void (async () => {
       setOnline(navigator.onLine);
-      setQueued(readQueue().length);
+      setQueue(readQueue());
       try {
         const r = await fetch("/api/m/time", { cache: "no-store" });
         const { now } = (await r.json()) as { now: number };
@@ -184,6 +143,7 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
       const a = anchor.current;
       const item: Queued = {
         token,
+        place: placeName,
         photo: await fileToDataUrl(small),
         data: {
           clientId: crypto.randomUUID(),
@@ -203,13 +163,13 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
       if (mate) {
         // La de un compañero no se guarda en el celular: sin internet no se puede.
         if (!r.ok) return void toast.error(r.network ? mt("mate_needs_internet") : r.error, { duration: 8000 });
-        return setDone({ kind, minutes: r.minutes, place: placeName, offline: false, review: true, mate: mate.name });
+        return setDone({ kind, minutes: r.minutes ?? nowMinutes(), place: placeName, offline: false, review: true, mate: mate.name });
       }
       if (r.ok) {
-        setDone({ kind, minutes: r.minutes, place: placeName, offline: false, review: !!r.reviewReason, mate: null });
+        setDone({ kind, minutes: r.minutes ?? nowMinutes(), place: placeName, offline: false, review: !!r.reviewReason, mate: null });
       } else if (r.network) {
-        writeQueue([...readQueue(), { ...item, data: { ...item.data, offline: true } }]);
-        setQueued(readQueue().length);
+        if (!enqueue({ ...item, data: { ...item.data, offline: true } })) return setUnsaved({ kind, minutes: nowMinutes(), place: placeName });
+        setQueue(readQueue());
         setDone({ kind, minutes: nowMinutes(), place: placeName, offline: true, review: false, mate: null });
       } else {
         toast.error(r.error, { duration: 8000 });
@@ -224,6 +184,23 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
   }
 
   const today = new Intl.DateTimeFormat(lang === "en" ? "en-US" : "es-PA", { weekday: "long", day: "numeric", month: "long" }).format(now ?? new Date());
+
+  if (unsaved)
+    return (
+      <main role="alert" className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-6 text-center">
+        <div className="flex size-20 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+          <TriangleAlert className="size-10" />
+        </div>
+        <h1 className="text-2xl font-semibold text-foreground">{mt(unsaved.kind === "in" ? "unsaved_in" : "unsaved_out")}</h1>
+        <p className="text-base text-muted-foreground">
+          {hm(unsaved.minutes)} · {unsaved.place}
+        </p>
+        <p className="max-w-sm rounded-xl bg-destructive/10 px-3 py-2 text-sm text-foreground">{mt("unsaved_body")}</p>
+        <Button variant="outline" className="mt-4 h-12 w-full max-w-sm rounded-full text-base" onClick={() => setUnsaved(null)}>
+          {mt("back")}
+        </Button>
+      </main>
+    );
 
   if (done)
     return (
@@ -326,6 +303,8 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
       <Hero name={name} photoUrl={photoUrl} birthday={birthday} now={now} last={last} today={today} mt={mt} />
 
       {!backHref && <InstallCard mt={mt} />}
+
+      <RejectedPunches queue={queue} onChange={setQueue} />
 
       {(!online || queued > 0) && (
         <div className="flex items-start gap-2 rounded-xl bg-warning/15 px-3 py-2.5 text-sm text-foreground">
@@ -462,6 +441,50 @@ export function PunchApp({ token, name, photoUrl, birthday, ctx, backHref }: { t
       )}
     </main>
   );
+}
+
+/** Las ponchadas que el servidor rechazó, con sus datos para que Karina las anote. Siguen en el celular hasta que se borren aquí. */
+function RejectedPunches({ queue, onChange }: { queue: Queued[]; onChange: (q: Queued[]) => void }) {
+  const { lang, mt } = useMt();
+  const items = queue.filter((q) => q.rejected);
+  if (!items.length) return null;
+  return (
+    <section role="alert" className="flex flex-col gap-3 rounded-2xl bg-destructive/10 px-4 py-3 text-left text-sm text-foreground">
+      <div className="flex items-start gap-2">
+        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
+        <div>
+          <p className="font-semibold">{items.length === 1 ? mt("rejected_one") : mt("rejected_many", { n: items.length })}</p>
+          <p className="text-muted-foreground">{mt("rejected_body")}</p>
+        </div>
+      </div>
+      {items.map((q) => (
+        <div key={String(q.data.clientId)} className="flex flex-col gap-1 border-t border-border pt-3">
+          <p className="font-medium">
+            {[mt(q.data.kind === "in" ? "entry_in" : "entry_out"), formatDateTimeCompact(lang, new Date(Number(q.data.clientAtMs)).toISOString()), q.place].filter(Boolean).join(" · ")}
+          </p>
+          <p className="text-muted-foreground">{q.rejected}</p>
+          <ConfirmButton
+            className="mt-1 h-11 w-fit"
+            label={mt("rejected_clear")}
+            confirmLabel={mt("rejected_clear_confirm")}
+            onConfirm={() => {
+              removeQueued(q.data.clientId);
+              onChange(readQueue());
+            }}
+          />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** En la pantalla de «Este enlace ya no sirve»: lo que quedó en el celular con el enlace viejo, que si no nadie vería. */
+export function LeftoverPunches() {
+  const [queue, setQueue] = React.useState<Queued[]>([]);
+  React.useEffect(() => {
+    void flushQueue().then(setQueue);
+  }, []);
+  return <RejectedPunches queue={queue} onChange={setQueue} />;
 }
 
 /** Lista con buscador a pantalla completa: para «Otro proyecto» y para escoger al compañero. */
