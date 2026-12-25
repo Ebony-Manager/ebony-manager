@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-import { getPunchContext, resolveAccess } from "@/services/punch-app";
-import { PunchApp } from "./punch-app";
+import { getEbonyPhone, getPunchContext, resolveAccess } from "@/services/punch-app";
+import { LeftoverPunches, PunchApp } from "./punch-app";
 
 // Mi espacio · Ponchar: la app del personal. Se entra con el enlace personal que manda Personal (sin Google ni
 // contraseña). Ver la migración 20261214120000_ponchar_app.sql.
@@ -21,8 +21,9 @@ export default async function MiEspacioPage({ params }: { params: Promise<{ toke
       <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-background px-6 text-center">
         <h1 className="text-xl font-semibold text-foreground">Este enlace ya no sirve</h1>
         <p className="max-w-xs text-sm text-muted-foreground">Pídele a Karina tu enlace nuevo para ponchar.</p>
+        <LeftoverPunches phone={await getEbonyPhone()} />
       </main>
     );
-  const ctx = await getPunchContext(employee.id);
-  return <PunchApp token={token} name={employee.name} photoUrl={employee.photoUrl} birthday={employee.birthday} ctx={ctx} />;
+  const [ctx, phone] = await Promise.all([getPunchContext(employee.id), getEbonyPhone()]);
+  return <PunchApp token={token} employeeId={employee.id} phone={phone} name={employee.name} photoUrl={employee.photoUrl} birthday={employee.birthday} ctx={ctx} />;
 }
