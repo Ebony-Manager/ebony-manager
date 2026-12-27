@@ -4,7 +4,7 @@ import { enqueue, flushQueue, readQueue, type Queued } from "./punch-queue";
 
 const punch = (clientId: string): Queued => ({ token: "enlace", photo: "data:image/jpeg;base64,/9j/", place: "Taller", data: { clientId, kind: "in" } });
 const ids = () => readQueue().map((q) => q.data.clientId);
-const EXPIRED = "Este enlace ya no sirve. Pídele uno nuevo a Karina.";
+const EXPIRED = "Este enlace ya no sirve. Pide uno nuevo en la oficina.";
 
 let store: Map<string, string>;
 let full: boolean;

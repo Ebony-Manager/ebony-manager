@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   // «me»: desde Ebony Manager, con la sesión (ver /ponchar); si no, el enlace personal.
   const token = String(form.get("token") ?? "");
   const employee = token === "me" ? await resolveSelf() : await resolveAccess(token);
-  if (!employee) return Response.json({ error: "Este enlace ya no sirve. Pídele uno nuevo a Karina." }, { status: 401 });
+  if (!employee) return Response.json({ error: "Este enlace ya no sirve. Pide uno nuevo en la oficina." }, { status: 401 });
 
   const photo = form.get("photo");
   if (!(photo instanceof File) || photo.size === 0) return Response.json({ error: "Falta la selfie." }, { status: 400 });

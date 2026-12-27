@@ -19,7 +19,7 @@ export default async function PoncharPage() {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-background px-6 text-center">
         <h1 className="text-xl font-semibold text-foreground">No tienes el ponchado activo</h1>
-        <p className="max-w-xs text-sm text-muted-foreground">Pídele a Karina que te active el enlace para ponchar.</p>
+        <p className="max-w-xs text-sm text-muted-foreground">Pide en la oficina que te active el enlace para ponchar.</p>
         <LeftoverPunches phone={await getEbonyPhone()} />
         <Link href="/" className="text-sm font-medium text-primary hover:underline">Volver a Ebony Manager</Link>
       </main>

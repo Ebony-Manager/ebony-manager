@@ -21,7 +21,7 @@ export default async function MiEspacioPage({ params }: { params: Promise<{ toke
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-background px-6 text-center">
         <h1 className="text-xl font-semibold text-foreground">Este enlace ya no sirve</h1>
-        <p className="max-w-xs text-sm text-muted-foreground">Pídele a Karina tu enlace nuevo para ponchar.</p>
+        <p className="max-w-xs text-sm text-muted-foreground">Pide en la oficina tu enlace nuevo para ponchar.</p>
         <LeftoverPunches phone={await getEbonyPhone()} />
       </main>
     );

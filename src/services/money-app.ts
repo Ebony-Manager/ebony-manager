@@ -110,9 +110,9 @@ export async function requestCode(idDoc: string, phone: string): Promise<{ ok: b
           kicker: "Solicitudes",
           title: "Tu código para entrar",
           body: `<p style="margin:0 0 14px 0;font-size:32px;font-weight:700;letter-spacing:.2em;">${code}</p><p style="margin:0;font-size:15px;line-height:1.6;">Sirve por 10 minutos. No se lo des a nadie.</p>`,
-          footnote: "Si no lo pediste tú, no hagas nada y avísale a Karina.",
+          footnote: "Si no lo pediste tú, no hagas nada y avísale a la oficina.",
         }),
-        text: `Tu código para entrar: ${code}\nSirve por 10 minutos. No se lo des a nadie.\nSi no lo pediste tú, avísale a Karina.`,
+        text: `Tu código para entrar: ${code}\nSirve por 10 minutos. No se lo des a nadie.\nSi no lo pediste tú, avísale a la oficina.`,
       });
       if (!res.ok) console.error("Solicitudes: el código no salió", res.error);
     });
@@ -324,7 +324,7 @@ export async function emailDecision(r: { email: string | null; type: MoneyReques
       facts,
       note: r.note ? { text: r.note, tone: "muted", label: "Comentario" } : null,
       button: { href, label: "Ver mis solicitudes" },
-      footnote: "¿Dudas? Habla con Karina.",
+      footnote: "¿Dudas? Habla con la oficina.",
     }),
     text: [title, "", ...facts.map((f) => `${f.label}: ${f.value}`), r.note && `Comentario: ${r.note}`, lead, "", href].filter((l) => l !== null).join("\n"),
   });
