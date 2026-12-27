@@ -31,7 +31,13 @@ export interface MoneyPerson {
   history: { type: MoneyRequestType; date: string }[];
 }
 
-export type MoneyBlock = { reason: "waiting" | "owes" | "nothing" | "no_date" } | { reason: "months" | "per_year"; from: string };
+/** Una regla y si la persona la cumple. `from`: desde cuándo la cumplirá. `used`: cuántos lleva en 12 meses. */
+export interface MoneyCheck {
+  rule: "months" | "owes" | "per_year" | "waiting" | "nothing" | "no_date";
+  ok: boolean;
+  from?: string;
+  used?: number;
+}
 
 /** «YYYY-MM-DD» + n meses; si el mes no tiene ese día, su último día. */
 export function addMonths(date: string, n: number): string {
@@ -40,18 +46,28 @@ export function addMonths(date: string, n: number): string {
   return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
 }
 
-/** Por qué no puede pedir ahora (y desde cuándo), o null si puede. */
-export function moneyBlock(p: MoneyPerson, type: MoneyRequestType, today: string): MoneyBlock | null {
-  if (p.waiting) return { reason: "waiting" };
-  if (p.owes) return { reason: "owes" };
-  if (p.kind === "contractor") return p.baseCents > 0 ? null : { reason: "nothing" };
-  if (!p.startDate) return { reason: "no_date" };
-  const from = addMonths(p.startDate, MONEY_RULES.months[type]);
-  if (today < from) return { reason: "months", from };
-  const inYear = p.history.filter((h) => h.type === type && addMonths(h.date, 12) > today).map((h) => h.date).sort();
-  const max = MONEY_RULES.perYear[type];
-  return inYear.length >= max ? { reason: "per_year", from: addMonths(inYear[inYear.length - max], 12) } : null;
+/** Las reglas de un tipo, una por una, para verlas con check o X. Si todas están bien, puede pedir. */
+export function moneyChecks(p: MoneyPerson, type: MoneyRequestType, today: string): MoneyCheck[] {
+  const checks: MoneyCheck[] = [];
+  if (p.kind === "contractor") checks.push({ rule: "nothing", ok: p.baseCents > 0 });
+  else if (!p.startDate) checks.push({ rule: "no_date", ok: false });
+  else {
+    const from = addMonths(p.startDate, MONEY_RULES.months[type]);
+    checks.push({ rule: "months", ok: today >= from, from });
+  }
+  checks.push({ rule: "owes", ok: !p.owes });
+  if (p.kind === "employee") {
+    const inYear = p.history.filter((h) => h.type === type && addMonths(h.date, 12) > today).map((h) => h.date).sort();
+    const max = MONEY_RULES.perYear[type];
+    const ok = inYear.length < max;
+    checks.push({ rule: "per_year", ok, used: inYear.length, from: ok ? undefined : addMonths(inYear[inYear.length - max], 12) });
+  }
+  // Solo se muestra cuando la hay: sin solicitud en espera no es una regla que haga falta leer.
+  if (p.waiting) checks.push({ rule: "waiting", ok: false });
+  return checks;
 }
+
+export const canAsk = (checks: MoneyCheck[]) => checks.every((c) => c.ok);
 
 /** Lo que se descuenta en total: el préstamo lleva siempre el recargo; el adelanto, no. */
 export function totalToDeduct(type: MoneyRequestType, amountCents: number, surchargePct: number = MONEY_RULES.surchargePct): number {

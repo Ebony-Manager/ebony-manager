@@ -5,7 +5,7 @@ import { hasModule } from "@/lib/auth/modules";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { dispatchNotices } from "@/lib/notifications/dispatch";
 import { adminClient } from "@/lib/notifications/push";
-import { addMonths, amountProblem, moneyBlock, totalToDeduct, MONEY_RULES } from "@/lib/personal/money-rules";
+import { addMonths, amountProblem, canAsk, moneyChecks, totalToDeduct, MONEY_RULES } from "@/lib/personal/money-rules";
 import type { MoneyRequestType } from "@/lib/personal/jotform-money";
 import { computeLoanSchedule, defaultLoanStartPeriod } from "@/lib/planilla/payroll-loans";
 import { nextPeriod, type Period } from "@/lib/planilla/payroll-period";
@@ -74,7 +74,7 @@ export async function getAppMoneyRequests(me: Profile): Promise<AppMoneyRequest[
           yearCount: person.history.filter((h) => addMonths(h.date, 12) > today).length,
           baseCents: person.baseCents,
           // «En espera» es esta misma solicitud: no cuenta.
-          meetsRules: !moneyBlock({ ...person, waiting: false }, type, today) && !amountProblem(person, type, base.amountCents, base.installments),
+          meetsRules: canAsk(moneyChecks({ ...person, waiting: false }, type, today)) && !amountProblem(person, type, base.amountCents, base.installments),
           start,
         },
       };

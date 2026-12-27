@@ -11,7 +11,7 @@ import { esc } from "@/lib/email/blocks";
 import { sendEmail } from "@/lib/email/send";
 import { dispatchNotices } from "@/lib/notifications/dispatch";
 import { adminClient } from "@/lib/notifications/push";
-import { amountProblem, moneyBlock, normId, normPhone, totalToDeduct, MONEY_RULES, type MoneyBlock, type MoneyPerson } from "@/lib/personal/money-rules";
+import { amountProblem, canAsk, moneyChecks, normId, normPhone, totalToDeduct, MONEY_RULES, type MoneyCheck, type MoneyPerson } from "@/lib/personal/money-rules";
 import type { MoneyRequestType } from "@/lib/personal/jotform-money";
 import { SETTING_KEYS } from "@/lib/settings/documents";
 import { resolveAccess, resolveSelf } from "@/services/punch-app";
@@ -212,7 +212,7 @@ export interface MyMoneyRequest {
 export interface MyMoney {
   kind: MoneyWho["kind"];
   name: string;
-  blocks: Record<MoneyRequestType, MoneyBlock | null>;
+  checks: Record<MoneyRequestType, MoneyCheck[]>;
   requests: MyMoneyRequest[];
 }
 
@@ -234,7 +234,7 @@ export async function getMyMoney(who: MoneyWho): Promise<MyMoney> {
   return {
     kind: who.kind,
     name: who.name,
-    blocks: { adelanto: moneyBlock(person, "adelanto", today), prestamo: moneyBlock(person, "prestamo", today) },
+    checks: { adelanto: moneyChecks(person, "adelanto", today), prestamo: moneyChecks(person, "prestamo", today) },
     requests: mine.data.map((r) => ({
       id: r.id,
       type: r.request_type as MoneyRequestType,
@@ -260,7 +260,7 @@ export async function submitMoneyRequest(who: MoneyWho, input: { type: unknown; 
   const reason = typeof input.reason === "string" ? input.reason.trim().slice(0, 500) : "";
   if (!type || !Number.isInteger(amount) || amount < 100 || amount > 10_000_00 || !Number.isInteger(n) || n < 1 || n > MONEY_RULES.maxInstallments || !reason) return "invalid";
   const person = await loadMoneyPerson(who);
-  if (moneyBlock(person, type, todayInPanama())) return "blocked";
+  if (!canAsk(moneyChecks(person, type, todayInPanama()))) return "blocked";
   const db = adminClient();
   const tries = await db
     .from("money_requests")

@@ -3,20 +3,20 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { ChevronLeft, LogOut } from "lucide-react";
+import { Banknote, CalendarDays, Check, ChevronLeft, CircleCheck, CircleX, Clock, Coins, LogOut } from "lucide-react";
 
 import { useLang } from "@/context/language-context";
 import { strings, t } from "@/lib/i18n";
 import { formatDate } from "@/lib/planilla/format";
 import { formatCents } from "@/lib/planilla/payroll-period";
-import { MONEY_RULES, totalToDeduct } from "@/lib/personal/money-rules";
+import { canAsk, MONEY_RULES, totalToDeduct, type MoneyCheck } from "@/lib/personal/money-rules";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { Field } from "@/components/shared/field";
+import { StepPath } from "@/components/shared/step-path";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { MyMoney } from "@/services/money-app";
 import { BottomTabs } from "../m/[token]/bottom-tabs";
@@ -68,10 +68,15 @@ export function RequestsApp({ money, token, base }: { money: MyMoney; token: str
     );
 
   const contractor = money.kind === "contractor";
-  const rules: Record<Type, Key[]> = {
-    adelanto: contractor ? ["rule_contractor", "rule_contractor_adelanto"] : ["rule_adelanto_1", "rule_adelanto_2"],
-    prestamo: contractor ? ["rule_contractor", "rule_contractor_prestamo"] : ["rule_prestamo_1", "rule_prestamo_2"],
-  };
+  // La que está en camino va arriba, con su recorrido; las demás, al final.
+  const open = money.requests.filter((r) => r.status === "requested" || r.status === "approved");
+  const waiting = open.some((r) => r.status === "requested");
+  const past = money.requests.filter((r) => !open.includes(r));
+  const steps = [
+    { key: "review", label: td("step_review"), icon: Clock, color: "var(--warning)" },
+    { key: "approved", label: td("step_approved"), icon: Check, color: "var(--primary)" },
+    { key: "sent", label: td("step_sent"), icon: Banknote, color: "var(--success)" },
+  ];
 
   return (
     <Screen tabs={!!base}>
@@ -95,19 +100,51 @@ export function RequestsApp({ money, token, base }: { money: MyMoney; token: str
         )}
       </header>
 
-      {(["adelanto", "prestamo"] as const).map((type) => {
-        const block = money.blocks[type];
+      {open.map((r) => (
+        <section key={r.id} className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
+          <h2 className="text-sm font-medium text-muted-foreground">{td("current")}</h2>
+          <p className="text-xl font-semibold tabular-nums">
+            {td(r.type)} · {formatCents(r.amountCents)}
+          </p>
+          {/* Aprobada: el paso que falta es la transferencia. */}
+          <StepPath steps={steps} current={r.status === "requested" ? 0 : 1} label={td("current")} className="justify-start gap-x-0 [&_.h-px]:w-2 [&_li]:gap-0" />
+          {r.note && <p className="text-sm">{r.note}</p>}
+          {r.status === "requested" && <p className="text-base font-medium">{td("no_waiting")}</p>}
+        </section>
+      ))}
+
+      {/* Con una en espera no puede pedir nada más: solo ve la suya. */}
+      {!waiting && (["adelanto", "prestamo"] as const).map((type) => {
+        const ok = canAsk(money.checks[type]);
+        const facts = [
+          { icon: Coins, label: td("how_much"), text: td(contractor ? "how_much_contractor" : `how_much_${type}`) },
+          { icon: CalendarDays, label: td("how_pay"), text: td(`how_pay_${type}`) },
+          { icon: Banknote, label: td("cost"), text: td(`cost_${type}`) },
+        ];
         return (
-          <section key={type} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
-            <h2 className="text-lg font-semibold">{td(type)}</h2>
-            <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
-              {rules[type].map((k) => (
-                <li key={k}>{td(k)}</li>
+          <section key={type} className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xl font-semibold">{td(type)}</h2>
+              <StatusBadge status={ok ? "closing_paid" : "money_rejected"}>{td(ok ? "can" : "cannot")}</StatusBadge>
+            </div>
+            <ul className="flex flex-col gap-2.5">
+              {money.checks[type].map((c) => (
+                <CheckRow key={c.rule} check={c} type={type} />
               ))}
             </ul>
-            {block ? (
-              <p className="rounded-lg bg-muted px-3 py-2.5 text-sm">{td(`block_${block.reason}`, "from" in block ? { date: formatDate(lang, block.from) } : undefined)}</p>
-            ) : (
+            {/* Cuánto y cómo se paga, solo si puede pedir: si no, lo único que importa es qué le falta. */}
+            {ok && <dl className="flex flex-col gap-2.5 border-t border-border pt-4">
+              {facts.map(({ icon: Icon, label, text }) => (
+                <div key={label} className="flex items-start gap-3">
+                  <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
+                  <div>
+                    <dt className="text-xs text-muted-foreground">{label}</dt>
+                    <dd className="text-sm font-medium">{text}</dd>
+                  </div>
+                </div>
+              ))}
+            </dl>}
+            {ok && (
               <Button className="h-12 text-base" onClick={() => setAsking(type)}>
                 {td("ask")} {td(type).toLowerCase()}
               </Button>
@@ -115,15 +152,18 @@ export function RequestsApp({ money, token, base }: { money: MyMoney; token: str
           </section>
         );
       })}
-      <p className="text-sm text-muted-foreground">{td("rule_general")}</p>
+      <p className="flex items-center gap-3 text-sm text-muted-foreground">
+        <Clock className="size-5 shrink-0" aria-hidden />
+        {td("answer_time")}
+      </p>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold">{td("mine")}</h2>
-        {money.requests.length === 0 ? (
+        {past.length === 0 ? (
           <p className="text-sm text-muted-foreground">{td("mine_empty")}</p>
         ) : (
           <ul className="divide-y divide-border">
-            {money.requests.map((r) => (
+            {past.map((r) => (
               <li key={r.id} className="flex flex-col gap-1 py-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium tabular-nums">
@@ -145,6 +185,22 @@ export function RequestsApp({ money, token, base }: { money: MyMoney; token: str
   );
 }
 
+/** Una regla: check verde si la cumple, X roja si no (y desde cuándo la cumplirá). */
+function CheckRow({ check: c, type }: { check: MoneyCheck; type: Type }) {
+  const { lang, td } = useTd();
+  const text = c.rule === "months" || c.rule === "per_year" ? `${c.rule}_${type}` : c.rule;
+  const Icon = c.ok ? CircleCheck : CircleX;
+  return (
+    <li className="flex items-start gap-3">
+      <Icon className={`size-6 shrink-0 ${c.ok ? "text-success" : "text-destructive"}`} aria-hidden />
+      <div className="pt-0.5">
+        <p className="text-base leading-snug font-medium">{td(`${c.ok ? "ok" : "no"}_${text}` as Key, { n: c.used ?? 0 })}</p>
+        {!c.ok && c.from && <p className="text-sm text-muted-foreground">{td("from_date", { date: formatDate(lang, c.from) })}</p>}
+      </div>
+    </li>
+  );
+}
+
 function AskForm({ type, token, onBack }: { type: Type; token: string | null; onBack: () => void }) {
   const { td } = useTd();
   const router = useRouter();
@@ -152,16 +208,17 @@ function AskForm({ type, token, onBack }: { type: Type; token: string | null; on
   const [installments, setInstallments] = React.useState(type === "prestamo" ? MONEY_RULES.maxInstallments : 1);
   const [reason, setReason] = React.useState("");
   const [sending, setSending] = React.useState(false);
-  const { error, validate, clear } = useFormErrors<"amount" | "reason">();
+  const { error, validate, clear } = useFormErrors<"amount" | "installments" | "reason">();
   const cents = Math.round((parseFloat(amount) || 0) * 100);
   const total = totalToDeduct(type, cents);
-  const count = (n: number) => (n === 1 ? td("quincena_one") : td("quincena_many", { n }));
 
   async function send() {
     if (sending || !validate([["amount", cents < 100, td("e_amount")], ["reason", !reason.trim(), td("e_reason")]])) return;
     setSending(true);
     const problem = await post("/api/m/dinero", { token, type, amountCents: cents, installments, reason });
     setSending(false);
+    // Lo que hay que corregir se queda escrito junto al campo, no en un aviso que se va.
+    if (problem === "amount" || problem === "installments") return void validate([[problem, true, td(`p_${problem}`)]]);
     if (problem) {
       toast.error(td(problem === "invalid" ? "p_error" : (`p_${problem}` as Key)), { duration: 7000 });
       if (problem === "session") router.refresh();
@@ -197,19 +254,25 @@ function AskForm({ type, token, onBack }: { type: Type; token: string | null; on
         />
       </Field>
       {type === "prestamo" && (
-        <Field label={td("f_installments")}>
-          <Select value={String(installments)} onValueChange={(v) => setInstallments(Number(v))}>
-            <SelectTrigger className="h-12 w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Array.from({ length: MONEY_RULES.maxInstallments }, (_, i) => MONEY_RULES.maxInstallments - i).map((n) => (
-                <SelectItem key={n} value={String(n)}>
-                  {count(n)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <Field label={td("f_installments")} error={error("installments")}>
+          <div role="group" aria-label={td("f_installments")} className="grid grid-cols-6 gap-2">
+            {Array.from({ length: MONEY_RULES.maxInstallments }, (_, i) => i + 1).map((n) => (
+              <Button
+                key={n}
+                type="button"
+                variant={n === installments ? "default" : "outline"}
+                aria-pressed={n === installments}
+                className="h-12 px-0 text-base"
+                onClick={() => {
+                  setInstallments(n);
+                  clear("installments");
+                  clear("amount");
+                }}
+              >
+                {n}
+              </Button>
+            ))}
+          </div>
         </Field>
       )}
       <Field label={td("f_reason")} required error={error("reason")}>
@@ -224,9 +287,18 @@ function AskForm({ type, token, onBack }: { type: Type; token: string | null; on
         />
       </Field>
       {cents >= 100 && (
-        <p className="rounded-lg bg-muted px-3 py-2.5 text-sm">
-          {installments === 1 ? td("plan_one", { total: formatCents(total) }) : td("plan_many", { total: formatCents(total), n: installments, each: formatCents(Math.floor(total / installments)) })}
-        </p>
+        <dl className="flex flex-col gap-2 rounded-xl bg-muted px-4 py-3 tabular-nums">
+          {[
+            [td("you_get"), formatCents(cents)],
+            [td("you_pay"), formatCents(total)],
+            [td("each_one"), td(installments === 1 ? "each_once" : "each_many", { each: formatCents(Math.floor(total / installments)), n: installments })],
+          ].map(([label, value]) => (
+            <div key={label} className="flex items-baseline justify-between gap-3">
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="text-base font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
       )}
       <Button type="submit" className="mt-auto h-12 text-base" disabled={sending}>
         {sending ? td("sending") : td("send")}
