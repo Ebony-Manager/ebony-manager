@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { ImageResponse } from "next/og";
+import { __iconNode as i_banknote } from "lucide-react/dist/esm/icons/banknote.mjs";
 import { __iconNode as i_boxes } from "lucide-react/dist/esm/icons/boxes.mjs";
 import { __iconNode as i_briefcase } from "lucide-react/dist/esm/icons/briefcase.mjs";
 import { __iconNode as i_calendar } from "lucide-react/dist/esm/icons/calendar.mjs";
@@ -10,6 +11,7 @@ import { __iconNode as i_clock } from "lucide-react/dist/esm/icons/clock.mjs";
 import { __iconNode as i_factory } from "lucide-react/dist/esm/icons/factory.mjs";
 import { __iconNode as i_folder } from "lucide-react/dist/esm/icons/folder.mjs";
 import { __iconNode as i_hammer } from "lucide-react/dist/esm/icons/hammer.mjs";
+import { __iconNode as i_hand_coins } from "lucide-react/dist/esm/icons/hand-coins.mjs";
 import { __iconNode as i_map_pin } from "lucide-react/dist/esm/icons/map-pin.mjs";
 import { __iconNode as i_package } from "lucide-react/dist/esm/icons/package.mjs";
 import { __iconNode as i_package_x } from "lucide-react/dist/esm/icons/package-x.mjs";
@@ -27,6 +29,7 @@ import { __iconNode as i_user } from "lucide-react/dist/esm/icons/user.mjs";
  * (el cuadrito de color de la app). Termina en .png: el proxy de la sesión no la toca (es pública).
  */
 const ICONS: Record<string, [string, Record<string, string>][]> = {
+  "banknote": i_banknote,
   "boxes": i_boxes,
   "briefcase": i_briefcase,
   "calendar": i_calendar,
@@ -37,6 +40,7 @@ const ICONS: Record<string, [string, Record<string, string>][]> = {
   "factory": i_factory,
   "folder": i_folder,
   "hammer": i_hammer,
+  "hand-coins": i_hand_coins,
   "map-pin": i_map_pin,
   "package": i_package,
   "package-x": i_package_x,

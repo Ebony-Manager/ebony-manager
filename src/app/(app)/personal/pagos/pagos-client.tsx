@@ -225,6 +225,9 @@ export function PagosClient({
           }))}
         />
 
+        {/* Lo que está esperando va primero: los filtros de abajo son de la lista, no de esto. */}
+        {tab === "prestamos" && <AppMoneyRequests requests={appRequests} onChanged={reload} />}
+
         {/* El filtro de cada pestaña, a todo el ancho en el celular. */}
         {tab === "quincena" && <SegmentedFilter fill value={registroCategoria} options={CATEGORIA_FILTERS} onChange={setRegistroCategoria} />}
         {tab === "historial" && <SegmentedFilter fill value={auditoriaCategoria} options={CATEGORIA_FILTERS} onChange={setAuditoriaCategoria} />}
@@ -264,7 +267,6 @@ export function PagosClient({
             <div className="mb-4">
               <ChargeTypeChips value={chargeType} onChange={setChargeType} />
             </div>
-            <AppMoneyRequests requests={appRequests} onChanged={reload} />
             <MoneyRequestInbox
               requests={moneyRequests}
               employees={employees}

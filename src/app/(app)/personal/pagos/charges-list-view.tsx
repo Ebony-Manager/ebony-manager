@@ -243,6 +243,7 @@ export function ChargesListView({
         <KpiCard
           icon={Percent}
           tone="positive"
+          className="max-lg:col-span-2"
           label={tp("lo_kpi_interest")}
           value={formatCents(interestCollected)}
           sublabel={`${tp("lo_kpi_interest_of")} ${formatCents(interestAgreed)}`}

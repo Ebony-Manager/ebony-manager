@@ -25,7 +25,7 @@ export async function noticeEmail(n: NoticeRow, site = EMAIL_SITE): Promise<{ su
   // Con el emoji de su tipo al inicio (el mismo del buzón y el celular): a simple vista se sabe de qué trata.
   const base = m.subject ?? (project && !m.title.includes(project) ? `${m.title} · ${project}` : m.title);
   const subject = m.emoji ? `${m.emoji} ${base}` : notificationTitle(n.typeKey, base);
-  const text = [m.title, m.status?.label, "", m.lead, m.note?.text, project, ...(m.facts ?? []).map((f) => `${f.label}: ${f.value}`), "", m.button.href]
+  const text = [m.title, m.status?.label, "", m.by && `${m.by.label}: ${m.by.name}`, m.lead, m.note?.text, project, ...(m.facts ?? []).map((f) => `${f.label}: ${f.value}`), "", m.button.href]
     .filter((l) => l !== null && l !== undefined)
     .join("\n");
   return { subject, html, text };

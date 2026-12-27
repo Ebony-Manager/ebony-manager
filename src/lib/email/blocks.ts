@@ -5,7 +5,7 @@
 // Todo en tablas y estilos en línea: así se ve igual en Gmail, Outlook y el celular.
 // Los íconos son PNG servidos por /email/icon (los correos no muestran SVG).
 
-import { EMAIL_LOGO_URL } from "./branded";
+import { EMAIL_COLORS, EMAIL_LOGO_URL } from "./branded";
 
 export type Tone = "ok" | "warn" | "error" | "info" | "muted";
 
@@ -18,16 +18,7 @@ export const TONE_HEX: Record<Tone, string> = {
   muted: "62627a",
 };
 
-const C = {
-  page: "#f4f4f6",
-  card: "#ffffff",
-  ink: "#0d0d12",
-  text: "#3b3b48",
-  muted: "#62627a",
-  faint: "#9a9aab",
-  line: "#e2e2ee",
-  soft: "#f7f7fb",
-};
+const C = EMAIL_COLORS;
 
 const FONT = "Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 

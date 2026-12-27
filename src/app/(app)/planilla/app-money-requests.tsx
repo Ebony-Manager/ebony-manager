@@ -50,6 +50,21 @@ export function AppMoneyRequests({ requests, onChanged }: { requests: AppMoneyRe
     done();
   }
 
+  const plan = (r: AppMoneyRequest) => td(r.installments === 1 ? "each_once" : "each_many", { each: formatCents(Math.floor(r.totalCents / r.installments)), n: r.installments });
+  const facts = (r: AppMoneyRequest): [string, string][] => [
+    ...(r.reason ? [[td("l_reason"), r.reason] as [string, string]] : []),
+    ...(r.totalCents !== r.amountCents ? [[td("l_total"), formatCents(r.totalCents)] as [string, string]] : []),
+    [td("l_deduct"), plan(r)],
+    [td("l_asked"), formatDate(lang, r.date)],
+    ...(r.review
+      ? ([
+          ...(r.review.since ? [[td("l_since"), formatDate(lang, r.review.since)]] : []),
+          [td("l_owes"), r.review.owedCents > 0 ? formatCents(r.review.owedCents) : td("l_nothing")],
+          [td("l_year"), String(r.review.yearCount)],
+        ] as [string, string][])
+      : []),
+  ];
+
   const groups = [
     { key: "to_approve" as const, icon: HandCoins, rows: requests.filter((r) => r.review) },
     { key: "to_deliver" as const, icon: Landmark, rows: requests.filter((r) => !r.review) },
@@ -60,7 +75,7 @@ export function AppMoneyRequests({ requests, onChanged }: { requests: AppMoneyRe
       {groups.map(
         ({ key, icon: Icon, rows }) =>
           rows.length > 0 && (
-            <section key={key} className="mb-4 flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
+            <section key={key} className="flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3 sm:p-4">
               <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 <Icon className="size-4 text-primary" />
                 {td(key)} ({rows.length})
@@ -69,32 +84,27 @@ export function AppMoneyRequests({ requests, onChanged }: { requests: AppMoneyRe
               <ul className="flex flex-col gap-3">
                 {rows.map((r) => (
                   <li key={r.id} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-semibold text-foreground">{r.name}</span>
-                          <Badge variant={r.type === "prestamo" ? "default" : "secondary"}>{td(r.type)}</Badge>
-                          <StatusBadge status={`kind_${r.kind}`}>{t(lang, strings.staff[`kind_${r.kind}`])}</StatusBadge>
-                        </div>
-                        <p className="text-xs text-muted-foreground">{td("asked", { date: formatDate(lang, r.date) })}</p>
+                    <div>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0 text-base font-semibold text-foreground">{r.name}</span>
+                        <span className="shrink-0 text-xl font-semibold text-foreground tabular-nums">{formatCents(r.amountCents)}</span>
                       </div>
-                      <div className="text-right tabular-nums">
-                        <p className="text-base font-semibold text-foreground">{formatCents(r.amountCents)}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {td("plan_admin", { total: formatCents(r.totalCents), n: r.installments, each: formatCents(Math.floor(r.totalCents / r.installments)) })}
-                        </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                        <Badge variant={r.type === "prestamo" ? "default" : "secondary"}>{td(r.type)}</Badge>
+                        <StatusBadge status={`kind_${r.kind}`}>{t(lang, strings.staff[`kind_${r.kind}`])}</StatusBadge>
+                        {r.review && <StatusBadge status={r.review.meetsRules ? "closing_paid" : "att_bloqueado"}>{td(r.review.meetsRules ? "rules_ok" : "rules_bad")}</StatusBadge>}
                       </div>
                     </div>
-                    {r.reason && <p className="text-sm text-foreground">{r.reason}</p>}
-                    {r.review && (
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                        <StatusBadge status={r.review.meetsRules ? "closing_paid" : "att_bloqueado"}>{td(r.review.meetsRules ? "rules_ok" : "rules_bad")}</StatusBadge>
-                        {r.review.since && <span>{td("since", { date: formatDate(lang, r.review.since) })}</span>}
-                        <span>{r.review.owedCents > 0 ? td("owes_now", { amount: formatCents(r.review.owedCents) }) : td("owes_nothing")}</span>
-                        <span>{td("year_count", { n: r.review.yearCount })}</span>
-                      </div>
-                    )}
-                    <div className="flex flex-wrap gap-2">
+                    {/* Cada dato con su nombre: una columna en el celular, dos en la computadora. */}
+                    <dl className="grid gap-x-8 gap-y-2 border-t border-border pt-3 sm:grid-cols-2">
+                      {facts(r).map(([label, value]) => (
+                        <div key={label} className="flex items-baseline justify-between gap-4 text-sm">
+                          <dt className="shrink-0 text-muted-foreground">{label}</dt>
+                          <dd className="min-w-0 text-right font-medium break-words text-foreground tabular-nums">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <div className="flex gap-2 max-sm:[&>*]:h-11 max-sm:[&>*]:flex-1">
                       {r.review ? (
                         <>
                           <Button size="sm" className="h-9" onClick={() => setDeciding({ request: r, approve: true })}>
@@ -227,7 +237,7 @@ function DecideDialog({ request: r, approve, onClose, onDone }: { request: AppMo
           {planOk && (
             <div className="text-sm">
               <p className="text-foreground">
-                {td("plan_admin", { total: formatCents(total), n, each: formatCents(Math.floor(total / n)) })}{" "}
+                {td("l_deduct")}: {td(n === 1 ? "each_once" : "each_many", { each: formatCents(Math.floor(total / n)), n })}.{" "}
                 {r.kind === "employee" && review.baseCents > 0 && td("plan_pct", { pct: Math.round((each * 1000) / review.baseCents) / 10 })}
               </p>
               {warning && <p className="font-medium text-destructive">{warning}</p>}

@@ -3,7 +3,8 @@ import "server-only";
 import type { createClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/types/database";
-import type { EmailModel, ListRow, Person, Tone } from "@/lib/email/blocks";
+import type { EmailModel, Fact, ListRow, Person, Tone } from "@/lib/email/blocks";
+import type { MoneyRequestType } from "@/lib/personal/jotform-money";
 
 /**
  * Lo que dice cada correo de aviso, con los datos de verdad (la orden, el
@@ -161,6 +162,9 @@ export async function noticeModel(db: Db, site: string, n: NoticeRow): Promise<E
         return { ...base, ...(await samplesModel(db, n)) };
       case "solicitud_cotizacion":
         return { ...base, icon: { name: "send", tone: "info" }, status: { label: "Por revisar", tone: "warn", icon: "clock" }, lead: n.body, by: null };
+      case "dinero_solicitud":
+      case "dinero_por_entregar":
+        return { ...base, ...(await moneyModel(db, n)) };
       case "caja_baja":
         return { ...base, icon: { name: "triangle-alert", tone: "warn" }, status: { label: "Por reponer", tone: "warn", icon: "clock" }, by: null };
       case "reserva_vence": {
@@ -199,6 +203,47 @@ export async function noticeModel(db: Db, site: string, n: NoticeRow): Promise<E
     console.error("Correo: no se pudieron leer los detalles", n.typeKey, err);
   }
   return base;
+}
+
+/** La tarjeta de un adelanto o préstamo: el monto en grande y cada dato en su renglón (aviso y respuesta a la persona). */
+export function moneyCard(r: { type: MoneyRequestType; amountCents: number; totalCents: number; installments: number }): Pick<EmailModel, "cardTitle"> & { facts: Fact[] } {
+  const each = money(Math.floor(r.totalCents / r.installments) / 100);
+  return {
+    cardTitle: { icon: "hand-coins", label: r.type === "prestamo" ? "Préstamo" : "Adelanto", text: money(r.amountCents / 100) },
+    facts: [
+      ...(r.totalCents !== r.amountCents ? [{ icon: "banknote", label: "Paga en total", value: money(r.totalCents / 100) }] : []),
+      { icon: "calendar-days", label: "Se descuenta", value: r.installments === 1 ? `${each}, una sola vez` : `${each} × ${r.installments} quincenas` },
+    ],
+  };
+}
+
+async function moneyModel(db: Db, n: NoticeRow): Promise<Partial<EmailModel>> {
+  const id = idFrom(n.dedupeKey, /:([0-9a-f-]{36})$/);
+  if (!id) return {};
+  const { data: r } = await db.from("money_requests").select("*").eq("id", id).maybeSingle();
+  if (!r?.request_type || !r.person_id) return {};
+  const name = [r.first_name, r.last_name].filter(Boolean).join(" ");
+  const contractor = r.person_kind === "contractor";
+  const { data: p } = contractor
+    ? await db.from("contractors").select("photo_path").eq("id", r.person_id).maybeSingle()
+    : await db.from("payroll_employees").select("photo_path").eq("id", r.person_id).maybeSingle();
+  const card = moneyCard({
+    type: r.request_type as MoneyRequestType,
+    amountCents: r.approved_cents ?? r.amount_cents ?? 0,
+    totalCents: r.approved_total_cents ?? r.deduct_cents ?? 0,
+    installments: r.approved_installments ?? r.installments ?? 1,
+  });
+  const asked = fmtDate(r.created_at);
+  return {
+    ...card,
+    facts: [...card.facts, ...(asked ? [{ icon: "clock", label: "Pidió el", value: asked }] : [])],
+    icon: { name: "hand-coins", tone: "info" },
+    subject: `${n.title} · ${name}`,
+    status: n.typeKey === "dinero_solicitud" ? { label: "Por aprobar", tone: "warn", icon: "clock" } : { label: "Aprobado, falta transferir", tone: "info", icon: "banknote" },
+    lead: null,
+    by: { name, label: contractor ? "Contratista" : "Empleado", photo: await signed(db, contractor ? "contractor-photos" : "employee-photos", p?.photo_path) },
+    note: r.reason ? { text: r.reason, tone: "muted", label: "Para qué es" } : null,
+  };
 }
 
 async function orderModel(db: Db, n: NoticeRow): Promise<Partial<EmailModel>> {

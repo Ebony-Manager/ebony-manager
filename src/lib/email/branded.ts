@@ -7,13 +7,15 @@
 /** El logo en PNG (los correos no muestran SVG), servido por la app. */
 export const EMAIL_LOGO_URL = "https://admin.ebonypanama.com/email/ebony-logo.png";
 
+/** Los colores de TODOS los correos (también lib/email/blocks.ts): una sola paleta, la del tema de la app. */
 export const EMAIL_COLORS = {
-  page: "#f4f4f2",
-  ink: "#0a0a0a",
-  text: "#3f3f3f",
-  muted: "#6b6b6b",
-  faint: "#9a9a9a",
-  line: "#ececea",
+  page: "#f4f4f6",
+  card: "#ffffff",
+  ink: "#0d0d12",
+  text: "#3b3b48",
+  muted: "#62627a",
+  faint: "#9a9aab",
+  line: "#e2e2ee",
   warn: "#b54708",
 } as const;
 

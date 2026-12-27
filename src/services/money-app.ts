@@ -7,9 +7,11 @@ import { after } from "next/server";
 import { signedEffectCents } from "@/lib/contractors/contractor-ledger";
 import { isScheduled, todayInPanama } from "@/lib/contractors/contractor-loans";
 import { brandedEmailHtml } from "@/lib/email/branded";
-import { esc } from "@/lib/email/blocks";
+import { renderEmail } from "@/lib/email/blocks";
 import { sendEmail } from "@/lib/email/send";
 import { dispatchNotices } from "@/lib/notifications/dispatch";
+import { EMAIL_SITE } from "@/lib/notifications/email";
+import { moneyCard } from "@/lib/notifications/email-details";
 import { adminClient } from "@/lib/notifications/push";
 import { amountProblem, canAsk, moneyChecks, normId, normPhone, totalToDeduct, MONEY_RULES, type MoneyCheck, type MoneyPerson } from "@/lib/personal/money-rules";
 import type { MoneyRequestType } from "@/lib/personal/jotform-money";
@@ -301,17 +303,30 @@ export async function submitMoneyRequest(who: MoneyWho, input: { type: unknown; 
 }
 
 /** El correo con la respuesta, como hacía JotForm. Si no sale, la respuesta igual queda en su pantalla. */
-export async function emailDecision(r: { email: string | null; type: MoneyRequestType; approved: boolean; amountCents: number; plan: string | null; note: string | null }): Promise<boolean> {
+export async function emailDecision(r: { email: string | null; type: MoneyRequestType; approved: boolean; amountCents: number; totalCents: number; installments: number; note: string | null }): Promise<boolean> {
   if (!r.email) return false;
   const what = r.type === "prestamo" ? "préstamo" : "adelanto";
-  const amount = `$${(r.amountCents / 100).toFixed(2)}`;
-  const title = r.approved ? `Tu ${what} de ${amount} fue aprobado` : `Tu solicitud de ${what} no fue aprobada`;
-  const lines = [r.approved ? r.plan : `Pediste ${amount}.`, r.note ? `Comentario: ${r.note}` : null, r.approved ? "La transferencia se hace a la cuenta que tienes registrada." : null].filter((x): x is string => !!x);
+  const title = r.approved ? `Tu ${what} de $${(r.amountCents / 100).toFixed(2)} fue aprobado` : `Tu solicitud de ${what} no fue aprobada`;
+  const card = moneyCard(r);
+  const lead = r.approved ? "La transferencia se hace a la cuenta que tienes registrada." : null;
+  const facts = r.approved ? card.facts.map((f) => ({ ...f, label: f.label === "Paga en total" ? "Pagas en total" : "Te descuentan" })) : [];
+  const href = `${EMAIL_SITE}/solicitudes`;
   const res = await sendEmail({
     to: [r.email],
     subject: title,
-    html: brandedEmailHtml({ kicker: "Solicitudes", title: esc(title), body: lines.map((l) => `<p style="margin:0 0 12px 0;font-size:15px;line-height:1.6;">${esc(l)}</p>`).join(""), footnote: "¿Dudas? Habla con Karina." }),
-    text: [title, "", ...lines].join("\n"),
+    html: renderEmail(EMAIL_SITE, {
+      kicker: "Solicitudes",
+      title,
+      icon: { name: "hand-coins", tone: r.approved ? "ok" : "muted" },
+      status: r.approved ? { label: "Aprobada", tone: "ok", icon: "circle-check" } : { label: "No aprobada", tone: "muted", icon: "circle-dashed" },
+      lead,
+      cardTitle: card.cardTitle,
+      facts,
+      note: r.note ? { text: r.note, tone: "muted", label: "Comentario" } : null,
+      button: { href, label: "Ver mis solicitudes" },
+      footnote: "¿Dudas? Habla con Karina.",
+    }),
+    text: [title, "", ...facts.map((f) => `${f.label}: ${f.value}`), r.note && `Comentario: ${r.note}`, lead, "", href].filter((l) => l !== null).join("\n"),
   });
   if (!res.ok) console.error("Solicitudes: el correo de respuesta no salió", res.error);
   return res.ok;

@@ -119,7 +119,7 @@ export async function decideMoneyRequest(id: string, input: MoneyDecision, me: P
   if (!input.approve) {
     if (!note) throw new Error("Escribe por qué no se aprueba.");
     await move({ status: "rejected", ...decided });
-    return { emailed: await emailDecision({ email: r.email, type, approved: false, amountCents: r.amount_cents ?? 0, plan: null, note }) };
+    return { emailed: await emailDecision({ email: r.email, type, approved: false, amountCents: r.amount_cents ?? 0, totalCents: r.deduct_cents ?? 0, installments: r.installments ?? 1, note }) };
   }
 
   const n = type === "adelanto" ? 1 : input.installments;
@@ -168,9 +168,7 @@ export async function decideMoneyRequest(id: string, input: MoneyDecision, me: P
   if (error) console.error("Solicitudes: el préstamo quedó creado pero sin enlazar", id, loanId, error.message);
   await dispatchNotices().catch(() => undefined);
 
-  const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
-  const planText = n === 1 ? `Se te descuentan ${usd(total)} en 1 quincena.` : `Se te descuentan ${usd(total)} en ${n} quincenas: ${usd(plan[0].amountCents)} en cada una.`;
-  return { emailed: await emailDecision({ email: r.email, type, approved: true, amountCents: amount, plan: planText, note }) };
+  return { emailed: await emailDecision({ email: r.email, type, approved: true, amountCents: amount, totalCents: total, installments: n, note }) };
 }
 
 /** La transferencia ya se hizo. */

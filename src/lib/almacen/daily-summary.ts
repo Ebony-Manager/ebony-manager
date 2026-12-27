@@ -40,7 +40,7 @@ function longDate(iso: string): string {
 
 function table(headers: string[], rows: string[][], alignRight: number[] = []): string {
   const cell = (c: string, i: number, th = false) =>
-    `<${th ? "th" : "td"} style="padding:6px 8px;border-bottom:1px solid #ececea;text-align:${alignRight.includes(i) ? "right" : "left"};${th ? "font-weight:600;color:#6b6b6b;font-size:12px" : "font-size:14px"}">${c}</${th ? "th" : "td"}>`;
+    `<${th ? "th" : "td"} style="padding:6px 8px;border-bottom:1px solid #e2e2ee;text-align:${alignRight.includes(i) ? "right" : "left"};${th ? "font-weight:600;color:#62627a;font-size:12px" : "font-size:14px"}">${c}</${th ? "th" : "td"}>`;
   return `<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;margin:6px 0 18px">
 <tr>${headers.map((h, i) => cell(h, i, true)).join("")}</tr>
 ${rows.map((r) => `<tr>${r.map((c, i) => cell(c, i)).join("")}</tr>`).join("\n")}
@@ -69,11 +69,11 @@ export function buildSummaryEmail(s: DailySummary, appUrl: string): SummaryEmail
     const shown = s.low_stock.slice(0, MAX_LOW);
     sections.push(
       `<h2 style="font-size:16px;margin:0 0 4px">Bajo stock (${s.low_stock.length})</h2>
-<p style="margin:0 0 4px;color:#6b6b6b;font-size:13px">${out.length} sin stock. Los marcados con ✓ ya tienen solicitud de compra.</p>` +
+<p style="margin:0 0 4px;color:#62627a;font-size:13px">${out.length} sin stock. Los marcados con ✓ ya tienen solicitud de compra.</p>` +
         table(
           ["Producto", "Hay", "Mínimo", "Pedir hasta", ""],
           shown.map((x) => [
-            `${esc(x.name)}${x.label ? `<br><span style="color:#6b6b6b;font-size:12px">${esc(x.label)}</span>` : ""}`,
+            `${esc(x.name)}${x.label ? `<br><span style="color:#62627a;font-size:12px">${esc(x.label)}</span>` : ""}`,
             `<span style="color:${x.stock <= 0 ? "#b42318" : "#b54708"};font-weight:600">${qty(x.stock, x.unit)}</span>`,
             formatQty(x.min),
             x.reorder != null ? formatQty(x.reorder) : "—",
@@ -81,7 +81,7 @@ export function buildSummaryEmail(s: DailySummary, appUrl: string): SummaryEmail
           ]),
           [1, 2, 3],
         ) +
-        (s.low_stock.length > MAX_LOW ? `<p style="font-size:13px;color:#6b6b6b">…y ${s.low_stock.length - MAX_LOW} más en la app.</p>` : ""),
+        (s.low_stock.length > MAX_LOW ? `<p style="font-size:13px;color:#62627a">…y ${s.low_stock.length - MAX_LOW} más en la app.</p>` : ""),
     );
     text.push(`BAJO EL MÍNIMO (${s.low_stock.length})`, ...shown.map((x) => `- ${x.name}${x.label ? ` · ${x.label}` : ""}: hay ${qty(x.stock, x.unit)}, mínimo ${formatQty(x.min)}`), "");
   }
