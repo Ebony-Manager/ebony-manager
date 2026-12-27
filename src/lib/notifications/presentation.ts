@@ -12,6 +12,8 @@ const NOTIFICATION_EMOJIS: Record<string, string> = {
   personal_status: "🔄",
   attendance_adjustment: "🕒",
   payroll_loan: "💵",
+  dinero_solicitud: "🙋",
+  dinero_por_entregar: "💸",
   payroll_deduction: "➖",
   warehouse_low_stock: "⚠️",
   warehouse_out_stock: "🚨",

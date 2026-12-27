@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { requireAnyModule, requireModule } from "@/lib/auth/dal";
 import * as requests from "@/services/money-requests";
+import { decideMoneyRequest, deliverMoneyRequest, type MoneyDecision } from "@/services/money-approvals";
 import { PAGOS_PATH } from "@/lib/personal/paths";
 
 // Bandeja "Solicitudes de dinero" (Personal → Pagos → Préstamos). El préstamo
@@ -52,6 +53,32 @@ export async function dismissMoneyRequestAction(id: string): Promise<MoneyReques
   const me = await requireAnyModule("planilla", "contratistas");
   try {
     await requests.resolveMoneyRequest(id, { status: "dismissed" }, me.id);
+  } catch (err) {
+    return { ok: false, error: message(err) };
+  }
+  revalidate();
+  return { ok: true };
+}
+
+/** Aprobar o rechazar una solicitud hecha en la app. `emailed`: si a la persona le salió el correo. */
+export async function decideMoneyRequestAction(id: string, input: MoneyDecision): Promise<{ ok: true; emailed: boolean } | { ok: false; error: string }> {
+  const me = await requireModule("dinero_aprobar");
+  try {
+    const { emailed } = await decideMoneyRequest(id, input, me);
+    revalidatePath("/personal/staff", "layout");
+    revalidate();
+    return { ok: true, emailed };
+  } catch (err) {
+    console.error("Solicitudes: responder", err);
+    return { ok: false, error: message(err) };
+  }
+}
+
+/** Ya se hizo la transferencia de una solicitud aprobada. */
+export async function deliverMoneyRequestAction(id: string): Promise<MoneyRequestResult> {
+  const me = await requireAnyModule("planilla", "contratistas");
+  try {
+    await deliverMoneyRequest(id, me);
   } catch (err) {
     return { ok: false, error: message(err) };
   }

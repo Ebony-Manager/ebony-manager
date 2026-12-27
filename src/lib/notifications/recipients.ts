@@ -35,6 +35,8 @@ export const NOTICE_RECIPIENTS: Record<string, { es: string; en: string }> = {
   inspection_created: { es: "Administradores y quienes tienen Inspecciones", en: "Admins and Inspections users" },
   inspection_status: { es: "Administradores y quienes tienen Inspecciones", en: "Admins and Inspections users" },
   payroll_loan: { es: "Administradores y quienes tienen Planilla", en: "Admins and Payroll users" },
+  dinero_solicitud: { es: "Quien aprueba solicitudes de dinero (si no hay, administradores)", en: "Money request approvers (or admins)" },
+  dinero_por_entregar: { es: "Quien paga: Planilla o Contratistas (Karina), sin quien la aprobó", en: "Whoever pays: Payroll or Contractors (Karina), except the approver" },
   payroll_deduction: { es: "Administradores y quienes tienen Planilla", en: "Admins and Payroll users" },
   taller_assigned: { es: "La persona a quien se le asigna el trabajo", en: "The person the job is assigned to" },
   taller_not_started: { es: "El pintor asignado (todos los días hasta que la empiece)", en: "The assigned painter (daily until started)" },

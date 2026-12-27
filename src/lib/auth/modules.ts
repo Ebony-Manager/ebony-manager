@@ -44,6 +44,9 @@ export const APP_MODULES = [
   "caja",
   // Reponer cajas (dentro de Caja): ve todas las cajas, las repone y le llega el aviso cuando una baja del tope.
   "caja_reponer",
+  // Aprobar solicitudes de dinero (adelantos y préstamos que piden desde Ponchar o el enlace). A elección también para el
+  // admin: marcado = le llegan los avisos. Registrar el préstamo pide además Planilla o Contratistas.
+  "dinero_aprobar",
   // Accesos rápidos: botones a formularios de JotForm en el menú (solo enlaces, sin datos).
   "accesos",
   "form_autorizaciones",
@@ -80,7 +83,7 @@ export const MODULE_PARENT: Partial<Record<AppModule, AppModule>> = {
  * rápidos). Nadie los tiene por ser admin: se marcan a cada quien, también al
  * admin (que puede no quererlos en su menú).
  */
-export const OPT_IN_MODULES: readonly AppModule[] = ["diseno_aprobar", "accesos", "form_autorizaciones", "form_registro"];
+export const OPT_IN_MODULES: readonly AppModule[] = ["diseno_aprobar", "dinero_aprobar", "accesos", "form_autorizaciones", "form_registro"];
 export const isOptInModule = (m: AppModule) => OPT_IN_MODULES.includes(m);
 
 /** ¿Lo tiene marcado de verdad? (sin el "el admin entra a todo"): para los permisos a elección. */

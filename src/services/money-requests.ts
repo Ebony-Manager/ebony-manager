@@ -59,11 +59,11 @@ export async function resolveMoneyRequest(
   if (error) throw new Error(error.message);
 }
 
-/** Cuántas solicitudes y registros esperan revisión (para los indicadores rojos del menú). */
-export async function getPendingCounts(): Promise<{ moneyRequests: number; intakes: number }> {
+/** Cuántas solicitudes y registros esperan revisión (para los indicadores rojos del menú). Las por aprobar, solo a quien aprueba. */
+export async function getPendingCounts(approver: boolean): Promise<{ moneyRequests: number; intakes: number }> {
   const supabase = await createClient();
   const [money, intake] = await Promise.all([
-    supabase.from("money_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    supabase.from("money_requests").select("id", { count: "exact", head: true }).in("status", ["pending", "approved", ...(approver ? ["requested"] : [])]),
     supabase.from("staff_intake").select("id", { count: "exact", head: true }).eq("status", "pending"),
   ]);
   return { moneyRequests: money.count ?? 0, intakes: intake.count ?? 0 };

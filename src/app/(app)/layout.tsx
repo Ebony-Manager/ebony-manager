@@ -1,6 +1,6 @@
 import { AppShell } from "@/components/layout/app-shell";
 import { requireProfile } from "@/lib/auth/dal";
-import { hasAnyModule } from "@/lib/auth/modules";
+import { hasAnyModule, hasModule } from "@/lib/auth/modules";
 import { getUnseenNoticeCount } from "@/services/notifications";
 import { getPendingCounts } from "@/services/money-requests";
 import { resolveSelf } from "@/services/punch-app";
@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const profile = await requireProfile();
   const [counts, notices, self] = await Promise.all([
     hasAnyModule(profile, ["planilla", "contratistas"])
-      ? getPendingCounts().catch(() => ({ moneyRequests: 0, intakes: 0 }))
+      ? getPendingCounts(hasModule(profile, "dinero_aprobar")).catch(() => ({ moneyRequests: 0, intakes: 0 }))
       : { moneyRequests: 0, intakes: 0 },
     getUnseenNoticeCount().catch(() => 0),
     resolveSelf().catch(() => null),

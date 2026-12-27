@@ -98,6 +98,11 @@ export const STATUS = {
   loan_pending: { icon: Clock, tone: "muted" },
   loan_next: { icon: CalendarClock, tone: "info" },
   loan_forgiven: { icon: Ban, tone: "muted" },
+  // Solicitudes de dinero: en espera, aprobada (falta la transferencia), entregada, rechazada.
+  money_requested: { icon: Clock, tone: "warn" },
+  money_approved: { icon: CircleCheck, tone: "info" },
+  money_delivered: { icon: CircleCheck, tone: "ok" },
+  money_rejected: { icon: CircleX, tone: "muted" },
   // Contratos: en curso, ya pagado pero sin cerrar, terminado, y sin valor (¿vacío o duplicado?)
   contract_in_progress: { icon: Hammer, tone: "info" },
   contract_to_close: { icon: Flag, tone: "warn" },

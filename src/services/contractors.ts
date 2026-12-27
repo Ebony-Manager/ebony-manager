@@ -1424,7 +1424,7 @@ export interface ContractorLoanInput {
   notes?: string | null;
 }
 
-export async function createContractorLoan(input: ContractorLoanInput): Promise<void> {
+export async function createContractorLoan(input: ContractorLoanInput): Promise<string> {
   // Cuotas, fechas e interés: el mismo cálculo que la vista previa del MCP.
   const { paymentMethod, numInstallments, startPeriod, interestCents, installments } = planContractorLoan(input);
   const supabase = await createClient();
@@ -1468,6 +1468,7 @@ export async function createContractorLoan(input: ContractorLoanInput): Promise<
     await supabase.from("contractor_loans").delete().eq("id", loan.id);
     throw new Error(e2.message);
   }
+  return loan.id;
 }
 
 /** Cancela un préstamo: borra las cuotas que todavía no llegan. Las ya

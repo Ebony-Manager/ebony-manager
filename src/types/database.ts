@@ -1143,8 +1143,59 @@ export type Database = {
         }
         Relationships: []
       }
+      money_request_codes: {
+        Row: {
+          attempts: number
+          code_hash: string
+          created_at: string
+          expires_at: string
+          id: string
+          ip_hash: string | null
+          person_id: string | null
+          person_kind: string | null
+          token_hash: string
+          verified_at: string | null
+        }
+        Insert: {
+          attempts?: number
+          code_hash: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          ip_hash?: string | null
+          person_id?: string | null
+          person_kind?: string | null
+          token_hash: string
+          verified_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          ip_hash?: string | null
+          person_id?: string | null
+          person_kind?: string | null
+          token_hash?: string
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
       money_requests: {
         Row: {
+          approved_cents: number | null
+          approved_installments: number | null
+          approved_start: string | null
+          approved_total_cents: number | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          delivered_at: string | null
+          delivered_by: string | null
+          installments: number | null
+          loan_id: string | null
+          reason: string | null
           amount_cents: number | null
           created_at: string
           deduct_cents: number | null
@@ -1165,6 +1216,18 @@ export type Database = {
           submitted_at: string | null
         }
         Insert: {
+          approved_cents?: number | null
+          approved_installments?: number | null
+          approved_start?: string | null
+          approved_total_cents?: number | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          delivered_at?: string | null
+          delivered_by?: string | null
+          installments?: number | null
+          loan_id?: string | null
+          reason?: string | null
           amount_cents?: number | null
           created_at?: string
           deduct_cents?: number | null
@@ -1185,6 +1248,18 @@ export type Database = {
           submitted_at?: string | null
         }
         Update: {
+          approved_cents?: number | null
+          approved_installments?: number | null
+          approved_start?: string | null
+          approved_total_cents?: number | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          delivered_at?: string | null
+          delivered_by?: string | null
+          installments?: number | null
+          loan_id?: string | null
+          reason?: string | null
           amount_cents?: number | null
           created_at?: string
           deduct_cents?: number | null

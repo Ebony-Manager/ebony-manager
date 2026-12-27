@@ -46,6 +46,7 @@ const MODULE_NAME: Partial<Record<AppModule, string>> = {
   caja: "Caja menuda",
   caja_reponer: "Reponer cajas",
   taller_supervisar: "Supervisar producción",
+  dinero_aprobar: "Aprobar solicitudes de dinero",
 };
 
 /**

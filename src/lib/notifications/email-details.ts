@@ -32,6 +32,7 @@ const KICKER: Record<string, string> = {
   taller: "Taller",
   caja: "Caja menuda",
   admin: "Administración",
+  planilla: "Personal",
 };
 
 const BUTTON: Record<string, string> = {
@@ -50,6 +51,8 @@ const BUTTON: Record<string, string> = {
   taller_in_progress: "Abrir la solicitud",
   holiday_pending: "Confirmar feriados",
   integracion_falla: "Ver conexiones",
+  dinero_solicitud: "Aprobar o rechazar",
+  dinero_por_entregar: "Ver y marcar entregado",
 };
 
 const WHY: Record<string, string> = {
@@ -57,6 +60,8 @@ const WHY: Record<string, string> = {
   orden_revisada: "Te llega por una orden de producción que enviaste o que revisas.",
   orden_por_corregir: "Te llega cada día hábil mientras tengas órdenes de producción devueltas sin reenviar.",
   reserva_vence: "Te llega cada día, desde 5 días antes, mientras queden tableros sin usar. Para que pare: úsalos en una orden o cambia la fecha de vencimiento.",
+  dinero_solicitud: "Te llega porque apruebas las solicitudes de dinero.",
+  dinero_por_entregar: "Te llega porque haces los pagos del personal. Al hacer la transferencia, márcala como entregada.",
   caja_baja: "Te llega porque repones las cajas menudas.",
   recepcion_problema: "Te llega porque eres la diseñadora de esa orden de producción: el problema se reclama al proveedor.",
   orden_recibida: "Te llega porque eres la diseñadora de esa orden de producción.",

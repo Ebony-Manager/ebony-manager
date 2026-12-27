@@ -4,6 +4,7 @@ import { hasModule } from "@/lib/auth/modules";
 import { getEmployeePhotoUrls, getPayrollEmployees } from "@/services/payroll-employees";
 import { getContracts, getContractors, getLaborRates, getProjects } from "@/services/contractors";
 import { getPendingMoneyRequests } from "@/services/money-requests";
+import { getAppMoneyRequests } from "@/services/money-approvals";
 import { PagosClient } from "./pagos-client";
 
 // Personal → Pagos: todo lo que se le paga al personal, en pestañas. Cada
@@ -26,9 +27,10 @@ export default async function PagosPage({ searchParams }: { searchParams: Promis
 
   // El historial de contratistas (Préstamos y Saldos) no se baja acá: la
   // pantalla lo pide solo al abrir esas pestañas (ver ./actions.ts).
-  const [employees, moneyRequests, contractors, contracts, projects, laborRates] = await Promise.all([
+  const [employees, moneyRequests, appRequests, contractors, contracts, projects, laborRates] = await Promise.all([
     canEmployees ? getPayrollEmployees() : none([]),
     canEmployees || canContractors ? getPendingMoneyRequests() : none([]),
+    getAppMoneyRequests(profile),
     // Para la bandeja de solicitudes de dinero (Préstamos).
     canContractors ? getContractors() : none([]),
     canContractors ? getContracts() : none([]),
@@ -46,6 +48,7 @@ export default async function PagosPage({ searchParams }: { searchParams: Promis
       employees={employees}
       photoUrls={photoUrls}
       moneyRequests={moneyRequests}
+      appRequests={appRequests}
       contractors={contractors}
       contracts={contracts}
       projects={projects}

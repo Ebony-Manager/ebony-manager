@@ -10,7 +10,7 @@ import { Plus, Tags } from "lucide-react";
 
 import type { PayrollEmployee } from "@/types/planilla";
 import type { Contractor, ContractorContract, LaborRate, Project } from "@/types/contractors";
-import type { MoneyRequest } from "@/types/money-requests";
+import type { AppMoneyRequest, MoneyRequest } from "@/types/money-requests";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -25,6 +25,7 @@ import { AsistenciaView } from "../../planilla/asistencia-view";
 import { RegistroView } from "../../planilla/registro-view";
 import { AuditoriaView } from "../../planilla/auditoria-view";
 import { MoneyRequestInbox } from "../../planilla/money-request-inbox";
+import { AppMoneyRequests } from "../../planilla/app-money-requests";
 import { EmployeeDetailSheet } from "../../planilla/employee-detail-sheet";
 import { EmployeePhotosProvider } from "../../planilla/employee-photos-context";
 import { AddChargeDialog, type ChargePerson } from "../../planilla/add-charge-dialog";
@@ -68,6 +69,7 @@ export function PagosClient({
   employees,
   photoUrls,
   moneyRequests,
+  appRequests,
   contractors,
   contracts,
   projects,
@@ -81,6 +83,8 @@ export function PagosClient({
   photoUrls: Record<string, string>;
   /** Solicitudes de dinero de JotForm por registrar (pestaña Préstamos). */
   moneyRequests: MoneyRequest[];
+  /** Las hechas en la app: por aprobar y por entregar. */
+  appRequests: AppMoneyRequest[];
   contractors: Contractor[];
   contracts: ContractorContract[];
   projects: Project[];
@@ -217,7 +221,7 @@ export function PagosClient({
           tabs={TABS.map(({ value }) => ({
             value,
             label: tg(`tab_${value}`),
-            badge: value === "prestamos" ? <PendingBadge count={moneyRequests.length} title={tp("mr_title")} /> : undefined,
+            badge: value === "prestamos" ? <PendingBadge count={moneyRequests.length + appRequests.length} title={tp("mr_title")} /> : undefined,
           }))}
         />
 
@@ -260,6 +264,7 @@ export function PagosClient({
             <div className="mb-4">
               <ChargeTypeChips value={chargeType} onChange={setChargeType} />
             </div>
+            <AppMoneyRequests requests={appRequests} onChanged={reload} />
             <MoneyRequestInbox
               requests={moneyRequests}
               employees={employees}

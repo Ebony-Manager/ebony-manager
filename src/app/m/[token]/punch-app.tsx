@@ -18,6 +18,7 @@ import { OsmMap } from "@/components/shared/osm-map";
 import { Confetti } from "@/components/shared/confetti";
 import { useInstallInvite } from "@/components/layout/install-banner";
 import type { PunchContext, PunchProject } from "@/services/punch-app";
+import { BottomTabs } from "./bottom-tabs";
 import { hasInnerCamera, PunchCamera } from "./punch-camera";
 import { enqueue, flushQueue, readQueue, send, type Queued } from "./punch-queue";
 
@@ -59,7 +60,7 @@ const nowMinutes = () => {
  * Sin datos se guarda en el celular y se sube sola al volver la conexión.
  */
 /** `backHref`: abierta desde Ebony Manager (/ponchar, `token` «me»): flecha para volver y sin invitar a instalar. */
-export function PunchApp({ token, employeeId, phone, name, photoUrl, birthday, ctx, backHref }: { token: string; employeeId: string; /** El WhatsApp de Ebony. */ phone: string; name: string; photoUrl: string | null; birthday: boolean; ctx: PunchContext; backHref?: string }) {
+export function PunchApp({ token, employeeId, phone, name, photoUrl, birthday, ctx, backHref, requests }: { token: string; employeeId: string; /** El WhatsApp de Ebony. */ phone: string; name: string; photoUrl: string | null; birthday: boolean; ctx: PunchContext; backHref?: string; /** Con la pestaña de Solicitudes abajo. */ requests: boolean }) {
   const { lang, mt } = useMt();
   const [kind, setKind] = React.useState<"in" | "out">(ctx.kind);
   const [last, setLast] = React.useState(ctx.last);
@@ -297,7 +298,7 @@ export function PunchApp({ token, employeeId, phone, name, photoUrl, birthday, c
   ];
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-background px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[calc(env(safe-area-inset-bottom)+1.25rem)] text-foreground">
+    <main className={`mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-background px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)] text-foreground ${requests ? "pb-[calc(env(safe-area-inset-bottom)+5rem)]" : "pb-[calc(env(safe-area-inset-bottom)+1.25rem)]"}`}>
       {birthday && <Confetti />}
       {backHref && (
         <Link href={backHref} className="-mb-2 flex w-fit items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
@@ -443,6 +444,7 @@ export function PunchApp({ token, employeeId, phone, name, photoUrl, birthday, c
           {mt("mate_button")}
         </Button>
       )}
+      {requests && <BottomTabs base={token === "me" ? "/ponchar" : `/m/${token}`} active="punch" />}
     </main>
   );
 }

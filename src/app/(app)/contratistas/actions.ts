@@ -265,7 +265,7 @@ export async function deleteContractorHelperAction(id: string) {
 
 export type ContractorLoanResult = { ok: true } | { ok: false; error: string };
 
-async function loanResult(fn: () => Promise<void>): Promise<ContractorLoanResult> {
+async function loanResult(fn: () => Promise<unknown>): Promise<ContractorLoanResult> {
   await requireModule("contratistas");
   try {
     await fn();

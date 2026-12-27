@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getEbonyPhone, getPunchContext, resolveAccess } from "@/services/punch-app";
+import { moneyOpenFor } from "@/services/money-app";
 import { LeftoverPunches, PunchApp } from "./punch-app";
 
 // Mi espacio · Ponchar: la app del personal. Se entra con el enlace personal que manda Personal (sin Google ni
@@ -24,6 +25,6 @@ export default async function MiEspacioPage({ params }: { params: Promise<{ toke
         <LeftoverPunches phone={await getEbonyPhone()} />
       </main>
     );
-  const [ctx, phone] = await Promise.all([getPunchContext(employee.id), getEbonyPhone()]);
-  return <PunchApp token={token} employeeId={employee.id} phone={phone} name={employee.name} photoUrl={employee.photoUrl} birthday={employee.birthday} ctx={ctx} />;
+  const [ctx, phone, requests] = await Promise.all([getPunchContext(employee.id), getEbonyPhone(), moneyOpenFor(employee.id)]);
+  return <PunchApp token={token} employeeId={employee.id} phone={phone} name={employee.name} photoUrl={employee.photoUrl} birthday={employee.birthday} ctx={ctx} requests={requests} />;
 }

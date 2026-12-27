@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { requireProfile } from "@/lib/auth/dal";
 import { getEbonyPhone, getPunchContext, resolveSelf } from "@/services/punch-app";
+import { moneyOpenFor } from "@/services/money-app";
 import { LeftoverPunches, PunchApp } from "../m/[token]/punch-app";
 
 // Ponchar desde Ebony Manager (Carlos, 18 dic): la misma pantalla del enlace personal, con la sesión del usuario. Solo
@@ -23,6 +24,6 @@ export default async function PoncharPage() {
         <Link href="/" className="text-sm font-medium text-primary hover:underline">Volver a Ebony Manager</Link>
       </main>
     );
-  const [ctx, phone] = await Promise.all([getPunchContext(employee.id), getEbonyPhone()]);
-  return <PunchApp token="me" backHref="/" employeeId={employee.id} phone={phone} name={employee.name} photoUrl={employee.photoUrl} birthday={employee.birthday} ctx={ctx} />;
+  const [ctx, phone, requests] = await Promise.all([getPunchContext(employee.id), getEbonyPhone(), moneyOpenFor(employee.id)]);
+  return <PunchApp token="me" backHref="/" employeeId={employee.id} phone={phone} name={employee.name} photoUrl={employee.photoUrl} birthday={employee.birthday} ctx={ctx} requests={requests} />;
 }

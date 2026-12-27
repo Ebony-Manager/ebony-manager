@@ -781,59 +781,66 @@ export async function createLoan(input: {
   if (error) throw new Error(error.message);
   const loanId = loanRow.id;
 
-  // El monto otorgado — informativo, nunca atado a una quincena.
-  await createLedgerEntry({
-    employeeId: input.employeeId,
-    category: input.category,
-    direction: "debt",
-    amountCents: input.principalCents,
-    entryDate: input.requestDate,
-    loanId,
-    notes: input.notes ?? null,
-  });
-
-  // Los intereses, como una deuda propia enlazada al préstamo: así el saldo del
-  // empleado cuadra con las cuotas y se pueden sumar aparte como ganancia.
-  if (interestCents > 0) {
+  try {
+    // El monto otorgado — informativo, nunca atado a una quincena.
     await createLedgerEntry({
       employeeId: input.employeeId,
-      category: "interes",
+      category: input.category,
       direction: "debt",
-      amountCents: interestCents,
+      amountCents: input.principalCents,
       entryDate: input.requestDate,
       loanId,
-      notes: "Intereses",
+      notes: input.notes ?? null,
     });
-  }
 
-  const installments: PayrollLoanInstallment[] = [];
-  for (let i = 0; i < schedule.length; i++) {
-    const cuota = schedule[i];
-    const entry = await upsertEntry({
-      employeeId: input.employeeId,
-      periodYear: cuota.period.year,
-      periodMonth: cuota.period.month,
-      periodHalf: cuota.period.half,
-    });
-    const ledgerEntry = await createLedgerEntry({
-      employeeId: input.employeeId,
-      category: input.category,
-      direction: "payment",
-      amountCents: cuota.amountCents,
-      entryDate: periodApproxDate(cuota.period).toISOString().slice(0, 10),
-      payrollEntryId: entry.id,
-      loanId,
-      notes: numInstallments > 1 ? `Cuota ${i + 1} de ${numInstallments}` : null,
-    });
-    installments.push({
-      ledgerEntryId: ledgerEntry.id,
-      period: cuota.period,
-      amountCents: cuota.amountCents,
-      paid: entry.paid,
-    });
-  }
+    // Los intereses, como una deuda propia enlazada al préstamo: así el saldo del
+    // empleado cuadra con las cuotas y se pueden sumar aparte como ganancia.
+    if (interestCents > 0) {
+      await createLedgerEntry({
+        employeeId: input.employeeId,
+        category: "interes",
+        direction: "debt",
+        amountCents: interestCents,
+        entryDate: input.requestDate,
+        loanId,
+        notes: "Intereses",
+      });
+    }
 
-  return { ...mapLoan(loanRow), installments };
+    const installments: PayrollLoanInstallment[] = [];
+    for (let i = 0; i < schedule.length; i++) {
+      const cuota = schedule[i];
+      const entry = await upsertEntry({
+        employeeId: input.employeeId,
+        periodYear: cuota.period.year,
+        periodMonth: cuota.period.month,
+        periodHalf: cuota.period.half,
+      });
+      const ledgerEntry = await createLedgerEntry({
+        employeeId: input.employeeId,
+        category: input.category,
+        direction: "payment",
+        amountCents: cuota.amountCents,
+        entryDate: periodApproxDate(cuota.period).toISOString().slice(0, 10),
+        payrollEntryId: entry.id,
+        loanId,
+        notes: numInstallments > 1 ? `Cuota ${i + 1} de ${numInstallments}` : null,
+      });
+      installments.push({
+        ledgerEntryId: ledgerEntry.id,
+        period: cuota.period,
+        amountCents: cuota.amountCents,
+        paid: entry.paid,
+      });
+    }
+
+    return { ...mapLoan(loanRow), installments };
+  } catch (err) {
+    // A medias no sirve (y al reintentar quedaría doble): se borran sus movimientos y el préstamo.
+    await supabase.from("payroll_ledger_entries").delete().eq("loan_id", loanId);
+    await supabase.from("payroll_loans").delete().eq("id", loanId);
+    throw err;
+  }
 }
 
 /** Todos los préstamos de un empleado, con su calendario resuelto de
