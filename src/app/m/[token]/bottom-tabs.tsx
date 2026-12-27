@@ -26,7 +26,10 @@ export function BottomTabs({ base, active }: { base: string; active: "punch" | "
             aria-current={key === active ? "page" : undefined}
             className={cn("flex h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium", key === active ? "text-primary" : "text-muted-foreground")}
           >
-            <Icon className="size-5" />
+            {/* Activa con fondo, como la barra de abajo de la app. */}
+            <span className={cn("flex h-7 w-12 items-center justify-center rounded-full", key === active && "bg-primary/10")}>
+              <Icon className="size-5" />
+            </span>
             {t(lang, label)}
           </Link>
         ))}

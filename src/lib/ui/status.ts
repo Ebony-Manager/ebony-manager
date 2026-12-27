@@ -103,6 +103,9 @@ export const STATUS = {
   money_approved: { icon: CircleCheck, tone: "info" },
   money_delivered: { icon: CircleCheck, tone: "ok" },
   money_rejected: { icon: CircleX, tone: "muted" },
+  // Las reglas para pedir: cumple (puede pedir) o no.
+  money_rules_ok: { icon: CircleCheck, tone: "ok" },
+  money_rules_bad: { icon: TriangleAlert, tone: "warn" },
   // Contratos: en curso, ya pagado pero sin cerrar, terminado, y sin valor (¿vacío o duplicado?)
   contract_in_progress: { icon: Hammer, tone: "info" },
   contract_to_close: { icon: Flag, tone: "warn" },

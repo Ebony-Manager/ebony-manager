@@ -5681,7 +5681,7 @@ export const strings = {
     login_hint: { es: "Para pedir un adelanto o un préstamo. Te mandamos un código al correo que tienes registrado en Ebony.", en: "To request an advance or a loan. We'll send a code to the email Ebony has on file for you." },
     f_id: { es: "Cédula o pasaporte", en: "ID or passport" },
     f_phone: { es: "Celular", en: "Mobile" },
-    e_id: { es: "Escribe tu cédula.", en: "Enter your ID." },
+    e_id: { es: "Escribe tu cédula o pasaporte.", en: "Enter your ID or passport." },
     e_phone: { es: "Escribe tu celular.", en: "Enter your mobile." },
     send_code: { es: "Enviarme el código", en: "Send me the code" },
     code_hint: { es: "Si los datos coinciden con tu ficha, el código ya va a tu correo. Sirve por 10 minutos. ¿No llega? Habla con la oficina.", en: "If the details match your record, the code is on its way to your email. It lasts 10 minutes. Nothing arrived? Talk to the office." },

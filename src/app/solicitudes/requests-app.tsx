@@ -12,6 +12,7 @@ import { formatCents } from "@/lib/planilla/payroll-period";
 import { canAsk, MONEY_RULES, totalToDeduct, type MoneyCheck } from "@/lib/personal/money-rules";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { Field } from "@/components/shared/field";
+import { EmptyState } from "@/components/shared/page-header";
 import { StepPath } from "@/components/shared/step-path";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -107,7 +108,7 @@ export function RequestsApp({ money, token, base }: { money: MyMoney; token: str
             {td(r.type)} · {formatCents(r.amountCents)}
           </p>
           {/* Aprobada: el paso que falta es la transferencia. */}
-          <StepPath steps={steps} current={r.status === "requested" ? 0 : 1} label={td("current")} className="justify-start gap-x-0 [&_.h-px]:w-2 [&_li]:gap-0" />
+          <StepPath steps={steps} current={r.status === "requested" ? 0 : 1} label={td("current")} compact className="justify-start" />
           {r.note && <p className="text-sm">{r.note}</p>}
           {r.status === "requested" && <p className="text-base font-medium">{td("no_waiting")}</p>}
         </section>
@@ -125,7 +126,7 @@ export function RequestsApp({ money, token, base }: { money: MyMoney; token: str
           <section key={type} className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-xl font-semibold">{td(type)}</h2>
-              <StatusBadge status={ok ? "closing_paid" : "money_rejected"}>{td(ok ? "can" : "cannot")}</StatusBadge>
+              <StatusBadge status={ok ? "money_rules_ok" : "money_rules_bad"}>{td(ok ? "can" : "cannot")}</StatusBadge>
             </div>
             <ul className="flex flex-col gap-2.5">
               {money.checks[type].map((c) => (
@@ -160,7 +161,7 @@ export function RequestsApp({ money, token, base }: { money: MyMoney; token: str
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold">{td("mine")}</h2>
         {past.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{td("mine_empty")}</p>
+          <EmptyState>{td("mine_empty")}</EmptyState>
         ) : (
           <ul className="divide-y divide-border">
             {past.map((r) => (

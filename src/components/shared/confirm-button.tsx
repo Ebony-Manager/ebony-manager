@@ -25,6 +25,7 @@ export function ConfirmButton({
   className,
   iconClassName,
   disabled,
+  tone = "destructive",
 }: {
   onConfirm: () => void;
   label: string;
@@ -34,6 +35,8 @@ export function ConfirmButton({
   className?: string;
   iconClassName?: string;
   disabled?: boolean;
+  /** «primary»: una acción que no borra nada (ej. «Entregar»): sin rojo, y armado en el color principal. */
+  tone?: "destructive" | "primary";
 }) {
   const [armed, setArmed] = React.useState(false);
 
@@ -81,11 +84,11 @@ export function ConfirmButton({
   return (
     <Button
       type="button"
-      variant={armed ? "destructive" : "outline"}
+      variant={armed ? (tone === "primary" ? "default" : "destructive") : "outline"}
       size="sm"
       disabled={disabled}
       // Borrar se ve rojo siempre (también antes del segundo toque).
-      className={cn("h-9 whitespace-nowrap", !armed && "text-destructive hover:bg-destructive/10 hover:text-destructive", className)}
+      className={cn("h-9 whitespace-nowrap", !armed && tone === "destructive" && "text-destructive hover:bg-destructive/10 hover:text-destructive", className)}
       onClick={onClick}
     >
       <Icon className="size-3.5" />

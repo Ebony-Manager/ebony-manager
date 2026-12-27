@@ -11,6 +11,7 @@ import { installmentCapCents, MONEY_RULES, totalToDeduct } from "@/lib/personal/
 import { formatDate, periodLabel } from "@/lib/planilla/format";
 import { formatCents, nextPeriod, type Period } from "@/lib/planilla/payroll-period";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
+import { ConfirmButton } from "@/components/shared/confirm-button";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -92,7 +93,7 @@ export function AppMoneyRequests({ requests, onChanged }: { requests: AppMoneyRe
                       <div className="mt-1.5 flex flex-wrap items-center gap-2">
                         <Badge variant={r.type === "prestamo" ? "default" : "secondary"}>{td(r.type)}</Badge>
                         <StatusBadge status={`kind_${r.kind}`}>{t(lang, strings.staff[`kind_${r.kind}`])}</StatusBadge>
-                        {r.review && <StatusBadge status={r.review.meetsRules ? "closing_paid" : "att_bloqueado"}>{td(r.review.meetsRules ? "rules_ok" : "rules_bad")}</StatusBadge>}
+                        {r.review && <StatusBadge status={r.review.meetsRules ? "money_rules_ok" : "money_rules_bad"}>{td(r.review.meetsRules ? "rules_ok" : "rules_bad")}</StatusBadge>}
                       </div>
                     </div>
                     {/* Cada dato con su nombre: una columna en el celular, dos en la computadora. */}
@@ -117,7 +118,7 @@ export function AppMoneyRequests({ requests, onChanged }: { requests: AppMoneyRe
                           </Button>
                         </>
                       ) : (
-                        <DeliverButton label={td("deliver")} confirm={td("deliver_confirm")} disabled={busy === r.id} onConfirm={() => void deliver(r)} />
+                        <ConfirmButton tone="primary" icon={Check} label={td("deliver")} confirmLabel={td("deliver_confirm")} disabled={busy === r.id} onConfirm={() => void deliver(r)} />
                       )}
                     </div>
                   </li>
@@ -128,22 +129,6 @@ export function AppMoneyRequests({ requests, onChanged }: { requests: AppMoneyRe
       )}
       {deciding && <DecideDialog key={deciding.request.id} {...deciding} onClose={() => setDeciding(null)} onDone={done} />}
     </>
-  );
-}
-
-/** Dos toques, como ConfirmButton pero sin rojo: entregar no borra nada. */
-function DeliverButton({ label, confirm, disabled, onConfirm }: { label: string; confirm: string; disabled: boolean; onConfirm: () => void }) {
-  const [armed, setArmed] = React.useState(false);
-  React.useEffect(() => {
-    if (!armed) return;
-    const id = setTimeout(() => setArmed(false), 3000);
-    return () => clearTimeout(id);
-  }, [armed]);
-  return (
-    <Button size="sm" className="h-9" variant={armed ? "default" : "outline"} disabled={disabled} onClick={() => (armed ? onConfirm() : setArmed(true))}>
-      <Check className="size-3.5" />
-      {armed ? confirm : label}
-    </Button>
   );
 }
 
