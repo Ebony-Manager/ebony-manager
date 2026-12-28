@@ -280,3 +280,17 @@ Todo lo que haga la app más barata, más rápida o más estable:
 - Cambios de otras sesiones: Producción en 7 etapas, reservas con vencimiento (correo y aviso diario), selfie de Ponchar con la
   cámara en pantalla. No se ve más tráfico por ellos.
 - CPU de Vercel: 3 h 13 m el lun 21 (ver revisión del 21). Próxima captura a mediados de enero.
+
+### 28 dic 2026 (revisión del lunes; cubre vie 25 05:00 → lun 28 22:37 UTC)
+| Día (24 h hasta ~16:35 Panamá) | Consultas | Fotos (HIT) | `save_quote` | `profiles` | `projects` | Taller | ledger / payroll |
+|---|---|---|---|---|---|---|---|
+| Vie 25 (Navidad) | 1,139 | 178 (92 %) | 0 | 221 | 31 | 0 | 46 / 32 |
+| Lun 28 | 5,811 | 481 (73 %) | 0 | 804 | 264 | 19 | 17 / 10 |
+- Sáb 26 y dom 27 sin medir. Semana entre fiestas: tráfico a ~40 % de lo normal. Sin 5xx; 4 respuestas 4xx.
+- Picos: 10:43 Panamá 166/min desde 1 IP de Vercel, repartidas en ~12 pantallas (inspecciones, entregas, clientes);
+  alguien abriendo fichas seguidas, no un bucle. 10:13 Panamá 128/min (41 IP), normal.
+- Vercel: `url.parse()` (22, inofensivo) y otra vez «Push falló 410» en el resumen diario, de la **misma persona** con otra
+  suscripción (el 24 era `dXCf…`, hoy `dyOe…`): su celular se vuelve a suscribir y la suscripción vence. La app ya borra cada una
+  al fallar; nada que arreglar. Si se repite, conviene preguntarle a esa persona si le llegan los avisos. 0 despliegues fallidos.
+- Cambios de otras sesiones: Solicitudes de dinero dentro de la app (en prueba), Ponchar sin conexión no pierde la ponchada,
+  `/style-check` ya pide sesión. Sin efecto visible en el tráfico.
