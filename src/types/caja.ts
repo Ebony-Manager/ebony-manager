@@ -50,6 +50,9 @@ export interface CashBox {
   history: CashReplenishment[];
 }
 
+/** El gasto que ya usa una foto (para decir cuál es cuando se repite). */
+export type CashTwin = Pick<CashExpense, "amountCents" | "description" | "createdAt">;
+
 export interface CashExpenseInput {
   amountCents: number;
   category: CashCategory;

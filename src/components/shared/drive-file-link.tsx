@@ -35,7 +35,7 @@ export function DriveFileLink({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = React.useState(false);
-  const item: DriveItem = { id, name, mimeType: mimeType ?? mimeFromName(name), isFolder: false, size: null, modifiedTime: "", webViewLink: null, hasThumbnail: false };
+  const item: DriveItem = { id, name, mimeType: mimeType ?? mimeFromName(name), isFolder: false, size: null, modifiedTime: "", webViewLink: null, hasThumbnail: false, md5: null };
   return (
     <>
       <button type="button" className={`text-left ${className ?? ""}`} title={title} onClick={() => setOpen(true)}>

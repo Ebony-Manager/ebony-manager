@@ -6,7 +6,7 @@ import { Banknote, Car, ChevronDown, Fuel, HandCoins, History, Package, Plus, Re
 
 import { useLang } from "@/context/language-context";
 import { strings, t } from "@/lib/i18n";
-import { formatDateCompact } from "@/lib/planilla/format";
+import { formatDateCompact, formatDateTimeCompact } from "@/lib/planilla/format";
 import { formatCents } from "@/lib/planilla/payroll-period";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { cn } from "@/lib/utils";
@@ -24,9 +24,11 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { ConfirmButton } from "@/components/shared/confirm-button";
 import { DriveFileLink } from "@/components/shared/drive-file-link";
 import { PhotoPicker, type PickedPhoto } from "@/components/shared/photo-picker";
+import { useConfirm } from "@/components/shared/confirm-dialog";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { ICON } from "@/lib/ui/concepts";
+import { similarExpense } from "@/lib/caja/duplicates";
 import { CASH_CATEGORIES, type CashBox, type CashCategory, type CashExpense } from "@/types/caja";
 import { addExpenseAction, deleteExpenseAction, replenishAction, startCashUploadAction } from "./actions";
 
@@ -272,6 +274,8 @@ function HistoryCard({ r, ct }: { r: CashBox["history"][number]; ct: Ct }) {
 }
 
 function ExpenseDialog({ box, projects, ct, onClose }: { box: CashBox; projects: { id: string; name: string }[]; ct: Ct; onClose: () => void }) {
+  const { lang } = useCt();
+  const { confirm, dialog: similarDialog } = useConfirm();
   const [amount, setAmount] = React.useState("");
   const [category, setCategory] = React.useState<CashCategory>("gasolina");
   const [description, setDescription] = React.useState("");
@@ -291,6 +295,16 @@ function ExpenseDialog({ box, projects, ct, onClose }: { box: CashBox; projects:
       ["photos", photos.length === 0, ct("err_photo")],
     ]);
     if (!ok || !cents) return;
+    const similar = similarExpense([...box.open, ...box.history.flatMap((r) => r.expenses)], { amountCents: cents, category, spentOn });
+    if (
+      similar &&
+      !(await confirm({
+        title: ct("similar_title"),
+        message: ct("similar_message", { amount: formatCents(cents), category: ct(`cat_${category}`), detail: similar.description, date: formatDateTimeCompact(lang, similar.createdAt) }),
+        confirmLabel: ct("similar_yes"),
+      }))
+    )
+      return;
     setSaving(true);
     const res = await addExpenseAction(box.id, {
       amountCents: cents,
@@ -301,6 +315,10 @@ function ExpenseDialog({ box, projects, ct, onClose }: { box: CashBox; projects:
       spentOn,
     });
     setSaving(false);
+    if (!res.ok && "twin" in res) {
+      const { amountCents, description: detail, createdAt } = res.twin;
+      return void validate([["photos", true, ct("err_photo_twin", { amount: formatCents(amountCents), detail, date: formatDateTimeCompact(lang, createdAt) })]]);
+    }
     if (!res.ok) return void toast.error(res.error);
     toast.success(ct("saved"));
     onClose();
@@ -388,6 +406,7 @@ function ExpenseDialog({ box, projects, ct, onClose }: { box: CashBox; projects:
         </DialogFooter>
       </DialogContent>
       {dialog}
+      {similarDialog}
     </Dialog>
   );
 }

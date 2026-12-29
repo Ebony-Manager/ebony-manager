@@ -4,11 +4,12 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { requireModule } from "@/lib/auth/dal";
-import { driveEnabled, driveRoot, ensureSubfolders, getItem, startUpload, trashItem } from "@/lib/google/drive";
+import { driveEnabled, driveRoot, ensureSubfolders, getItem, listFolder, startUpload, trashItem } from "@/lib/google/drive";
 import { dispatchNotices } from "@/lib/notifications/dispatch";
 import * as caja from "@/services/caja";
+import { photoTwins } from "@/lib/caja/duplicates";
 import { sendReplenishmentEmail } from "@/lib/caja/replenish-email";
-import { CASH_CATEGORIES, type CashExpenseInput, type CashPhoto } from "@/types/caja";
+import { CASH_CATEGORIES, type CashExpenseInput, type CashPhoto, type CashTwin } from "@/types/caja";
 
 // Caja menuda: quien maneja la caja anota sus gastos; quien tiene «caja_reponer» las repone. La base revisa el permiso
 // de cada caja (petty_cash_*).
@@ -66,8 +67,23 @@ async function checkPhotos(boxId: string, photos: CashPhoto[]): Promise<CashPhot
   );
 }
 
-export async function addExpenseAction(boxId: string, input: CashExpenseInput): Promise<Result> {
+/**
+ * El gasto que ya tiene la misma foto del recibo, aunque se haya subido otra vez.
+ * shortcut: compara con toda la carpeta de la caja (200 archivos por consulta); si guardar se pone lento, guardar la huella en la base.
+ */
+async function repeatedReceipt(boxId: string, photos: CashPhoto[]): Promise<CashTwin | null> {
+  const ids = photos.map((p) => p.id);
+  return caja.findExpenseWithPhotos(boxId, [...ids, ...photoTwins(await listFolder(await boxFolder(boxId)), ids)]);
+}
+
+export async function addExpenseAction(boxId: string, input: CashExpenseInput): Promise<Result | { ok: false; error: string; twin: CashTwin }> {
   await requireModule("caja");
+  try {
+    const twin = input.photos.length ? await repeatedReceipt(boxId, input.photos) : null;
+    if (twin) return { ok: false, error: "Este recibo ya está anotado.", twin };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Error" };
+  }
   return run(async () => {
     if (!CASH_CATEGORIES.includes(input.category)) throw new Error("Elige en qué fue.");
     if (!Number.isInteger(input.amountCents) || input.amountCents <= 0) throw new Error("Escribe el monto.");

@@ -3,7 +3,7 @@ import "server-only";
 import type { Json } from "@/types/database";
 import { createClient } from "@/lib/supabase/server";
 import { adminClient } from "@/lib/notifications/push";
-import type { CashBox, CashCategory, CashExpense, CashExpenseInput, CashPhoto, CashReplenishment } from "@/types/caja";
+import type { CashBox, CashCategory, CashExpense, CashExpenseInput, CashPhoto, CashReplenishment, CashTwin } from "@/types/caja";
 
 /**
  * Caja menuda. Lectura con la sesión del usuario (la RLS deja ver su caja, o todas con «caja_reponer»); lo que se
@@ -137,6 +137,25 @@ export async function getBoxForUpload(boxId: string): Promise<{ id: string; name
 export async function setBoxFolder(boxId: string, folderId: string): Promise<void> {
   const { error } = await adminClient().from("petty_cash_boxes").update({ drive_folder_id: folderId }).eq("id", boxId);
   fail(error);
+}
+
+/** El gasto de esta caja que ya usa alguna de estas fotos (el primero que se anotó). */
+export async function findExpenseWithPhotos(boxId: string, photoIds: string[]): Promise<CashTwin | null> {
+  const supabase = await createClient();
+  const found = await Promise.all(
+    photoIds.map(async (id) => {
+      const { data, error } = await supabase
+        .from("petty_cash_entries")
+        .select("amount_cents, description, created_at")
+        .eq("box_id", boxId)
+        .filter("photos", "cs", JSON.stringify([{ id }]))
+        .limit(1);
+      fail(error);
+      return data ?? [];
+    }),
+  );
+  const first = found.flat().sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
+  return first ? { amountCents: first.amount_cents, description: first.description ?? "", createdAt: first.created_at } : null;
 }
 
 /** ¿Es la foto de un gasto de una caja que el usuario ve? (para abrirla desde la app). */

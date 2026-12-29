@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import * as caja from "@/services/caja";
+import { similarExpense } from "@/lib/caja/duplicates";
 import { dispatchNotices } from "@/lib/notifications/dispatch";
 import { todayInPanama } from "@/lib/contractors/contractor-loans";
 import { CASH_CATEGORIES, type CashCategory } from "@/types/caja";
@@ -115,6 +116,8 @@ export function registerCajaTools(server: McpServer, user: McpUser) {
         const code = confirmationCode(user.id, "registrar_gasto_caja", plan);
         const after = box.balanceCents - cents;
         if (!args.confirmar) {
+          // Mismo día nada más: en la oficina se repiten los InDrive del mismo monto entre semana.
+          const similar = similarExpense([...box.open, ...box.history.flatMap((r) => r.expenses)], { amountCents: cents, category: args.en_que, spentOn: fecha }, 0);
           return ok({
             estado: "VISTA PREVIA — no se ha guardado nada",
             caja: box.name,
@@ -126,6 +129,7 @@ export function registerCajaTools(server: McpServer, user: McpUser) {
             saldo_antes: usd(box.balanceCents),
             saldo_despues: usd(after),
             ...(after < box.alertCents ? { aviso: "Con este gasto la caja queda bajo $30: toca reponerla." } : {}),
+            ...(similar ? { posible_repetido: `Ya hay un gasto del mismo día, monto y categoría: «${similar.description}». Pregunta si es otro antes de confirmar.` } : {}),
             codigo_confirmacion: code,
             siguiente_paso: NEXT_STEP,
           });

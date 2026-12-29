@@ -205,12 +205,14 @@ export interface DriveItem {
   modifiedTime: string;
   webViewLink: string | null;
   hasThumbnail: boolean;
+  /** Huella del contenido: dos archivos con la misma son el mismo (null en carpetas y documentos de Google). */
+  md5: string | null;
   parentId?: string | null;
 }
 
-const ITEM_FIELDS = "id,name,mimeType,size,modifiedTime,webViewLink,hasThumbnail,thumbnailLink,parents";
+const ITEM_FIELDS = "id,name,mimeType,size,modifiedTime,webViewLink,hasThumbnail,thumbnailLink,parents,md5Checksum";
 
-type RawItem = { id: string; name: string; mimeType: string; size?: string; modifiedTime: string; webViewLink?: string; hasThumbnail?: boolean; parents?: string[] };
+type RawItem = { id: string; name: string; mimeType: string; size?: string; modifiedTime: string; webViewLink?: string; hasThumbnail?: boolean; parents?: string[]; md5Checksum?: string };
 const mapItem = (f: RawItem): DriveItem => ({
   id: f.id,
   name: f.name,
@@ -220,6 +222,7 @@ const mapItem = (f: RawItem): DriveItem => ({
   modifiedTime: f.modifiedTime,
   webViewLink: f.webViewLink ?? null,
   hasThumbnail: !!f.hasThumbnail,
+  md5: f.md5Checksum ?? null,
 });
 
 /** Lo que hay dentro de una carpeta: carpetas primero, luego por nombre. */
