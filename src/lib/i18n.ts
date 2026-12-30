@@ -545,6 +545,7 @@ export const strings = {
     manage_positions: { es: "Gestionar funciones", en: "Manage positions" },
     f_optional: { es: "Opcional", en: "Optional" },
     f_start_date: { es: "Fecha de ingreso", en: "Start date" },
+    f_start_date_required: { es: "Falta la fecha de ingreso.", en: "Start date is missing." },
     f_base_salary: { es: "Salario base (mensual)", en: "Base salary (monthly)" },
     f_benefits_salary: { es: "Salario para prestaciones", en: "Benefits base salary" },
     f_benefits_hint: { es: "Igual al salario base si se deja vacío", en: "Same as base salary if left empty" },
@@ -1590,6 +1591,7 @@ export const strings = {
     f_id_document: { es: "Cédula o pasaporte", en: "ID / Passport" },
     f_phone: { es: "Teléfono", en: "Phone" },
     f_start_date: { es: "Fecha de inicio", en: "Start date" },
+    f_start_date_required: { es: "Falta la fecha de inicio.", en: "Start date is missing." },
     f_optional: { es: "Opcional", en: "Optional" },
     f_name_required: { es: "El nombre es obligatorio.", en: "Name is required." },
 

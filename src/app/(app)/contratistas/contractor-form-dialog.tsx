@@ -124,7 +124,7 @@ export function ContractorFormDialog({
 
   const [form, setForm] = React.useState<FormState>(() => (contractor ? toForm(contractor) : { ...toForm(), ...prefill }));
   const [submitting, setSubmitting] = React.useState(false);
-  const { error, validate, clear, reset } = useFormErrors<"name">();
+  const { error, validate, clear, reset } = useFormErrors<"name" | "startDate">();
   const initial = React.useRef(JSON.stringify(form));
   const { requestClose, dialog: discardDialog } = useDiscardGuard(() => JSON.stringify(form) !== initial.current, () => onOpenChange(false));
 
@@ -144,7 +144,12 @@ export function ContractorFormDialog({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!validate([["name", !form.name.trim(), tt("f_name_required")]])) return;
+    // Al editar no se exige: hay fichas viejas sin fecha y no deben quedar trabadas.
+    const ok = validate([
+      ["name", !form.name.trim(), tt("f_name_required")],
+      ["startDate", !isEdit && !form.startDate, tt("f_start_date_required")],
+    ]);
+    if (!ok) return;
     setSubmitting(true);
     const orNull = (v: string) => v.trim() || null;
     const data = {
@@ -217,8 +222,15 @@ export function ContractorFormDialog({
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label={tt("f_start_date")} icon={ICON.date}>
-                <Input type="date" value={form.startDate} onChange={(e) => set("startDate", e.target.value)} />
+              <Field label={tt("f_start_date")} required={!isEdit} error={error("startDate")} icon={ICON.date}>
+                <Input
+                  type="date"
+                  value={form.startDate}
+                  onChange={(e) => {
+                    set("startDate", e.target.value);
+                    clear("startDate");
+                  }}
+                />
               </Field>
             </div>
           </FormSection>

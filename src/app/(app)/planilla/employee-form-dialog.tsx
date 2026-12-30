@@ -191,7 +191,7 @@ export function EmployeeFormDialog({
   const { lang } = useLang();
   const [form, setForm] = React.useState<FormState>(EMPTY);
   const [submitting, setSubmitting] = React.useState(false);
-  const { error, validate, clear, reset } = useFormErrors<"name">();
+  const { error, validate, clear, reset } = useFormErrors<"name" | "startDate">();
   const initial = React.useRef("");
   const [managePositionsOpen, setManagePositionsOpen] = React.useState(false);
 
@@ -234,7 +234,12 @@ export function EmployeeFormDialog({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!validate([["name", !form.name.trim(), t(lang, strings.planilla.f_name_required)]])) return;
+    // Al editar no se exige: hay fichas viejas sin fecha y no deben quedar trabadas.
+    const ok = validate([
+      ["name", !form.name.trim(), t(lang, strings.planilla.f_name_required)],
+      ["startDate", mode === "add" && !form.startDate, t(lang, strings.planilla.f_start_date_required)],
+    ]);
+    if (!ok) return;
     setSubmitting(true);
     try {
       const position = form.positionSelect === OTHER_POSITION ? form.positionOther.trim() || null : form.positionSelect;
@@ -376,8 +381,15 @@ export function EmployeeFormDialog({
                     <Input value={form.positionOther} onChange={(e) => set("positionOther", e.target.value)} placeholder={tt("position_other_ph")} />
                   </Field>
                 )}
-                <Field label={tt("f_start_date")} icon={ICON.date}>
-                  <Input type="date" value={form.startDate} onChange={(e) => set("startDate", e.target.value)} />
+                <Field label={tt("f_start_date")} required={mode === "add"} error={error("startDate")} icon={ICON.date}>
+                  <Input
+                    type="date"
+                    value={form.startDate}
+                    onChange={(e) => {
+                      set("startDate", e.target.value);
+                      clear("startDate");
+                    }}
+                  />
                 </Field>
               </div>
             </FormSection>
