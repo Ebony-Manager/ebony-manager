@@ -1017,6 +1017,7 @@ export type Database = {
       contractors: {
         Row: {
           address: string | null
+          shirt_size: string | null
           bank_account_number: string | null
           bank_account_type: string | null
           bank_name: string | null
@@ -1046,6 +1047,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          shirt_size?: string | null
           bank_account_number?: string | null
           bank_account_type?: string | null
           bank_name?: string | null
@@ -1075,6 +1077,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          shirt_size?: string | null
           bank_account_number?: string | null
           bank_account_type?: string | null
           bank_name?: string | null
@@ -1359,6 +1362,7 @@ export type Database = {
       payroll_employees: {
         Row: {
           address: string | null
+          shirt_size: string | null
           bank_account_number: string | null
           bank_account_type: string | null
           bank_name: string | null
@@ -1396,6 +1400,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          shirt_size?: string | null
           bank_account_number?: string | null
           bank_account_type?: string | null
           bank_name?: string | null
@@ -1433,6 +1438,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          shirt_size?: string | null
           bank_account_number?: string | null
           bank_account_type?: string | null
           bank_name?: string | null
@@ -2513,6 +2519,12 @@ export type Database = {
       staff_intake: {
         Row: {
           address: string | null
+          work_kind: string | null
+          shirt_size: string | null
+          id_document_path: string | null
+          photo_path: string | null
+          rules_path: string | null
+          rules_version: number | null
           bank_account_number: string | null
           bank_account_type: string | null
           bank_name: string | null
@@ -2543,6 +2555,12 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          work_kind?: string | null
+          shirt_size?: string | null
+          id_document_path?: string | null
+          photo_path?: string | null
+          rules_path?: string | null
+          rules_version?: number | null
           bank_account_number?: string | null
           bank_account_type?: string | null
           bank_name?: string | null
@@ -2573,6 +2591,12 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          work_kind?: string | null
+          shirt_size?: string | null
+          id_document_path?: string | null
+          photo_path?: string | null
+          rules_path?: string | null
+          rules_version?: number | null
           bank_account_number?: string | null
           bank_account_type?: string | null
           bank_name?: string | null

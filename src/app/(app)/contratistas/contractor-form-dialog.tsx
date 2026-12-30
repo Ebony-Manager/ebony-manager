@@ -24,6 +24,7 @@ import { FormSection } from "@/components/shared/form-section";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { ICON } from "@/lib/ui/concepts";
+import { SHIRT_SIZES } from "@/lib/personal/registration";
 
 /**
  * Alta y edición de un contratista (ebanista o pintor), con los mismos
@@ -46,6 +47,7 @@ interface FormState {
   birthDate: string;
   email: string;
   address: string;
+  shirtSize: string;
   emergencyContactName: string;
   emergencyContactPhone: string;
   contractInfo: string;
@@ -63,6 +65,7 @@ export type ContractorPrefill = Partial<
     | "phone"
     | "email"
     | "address"
+    | "shirtSize"
     | "birthDate"
     | "emergencyContactName"
     | "emergencyContactPhone"
@@ -87,6 +90,7 @@ function toForm(c?: Contractor): FormState {
     birthDate: c?.birthDate ?? "",
     email: c?.email ?? "",
     address: c?.address ?? "",
+    shirtSize: c?.shirtSize ?? "",
     emergencyContactName: c?.emergencyContactName ?? "",
     emergencyContactPhone: c?.emergencyContactPhone ?? "",
     contractInfo: c?.contractInfo ?? "",
@@ -154,6 +158,7 @@ export function ContractorFormDialog({
       birthDate: form.birthDate || null,
       email: orNull(form.email),
       address: orNull(form.address),
+      shirtSize: orNull(form.shirtSize),
       emergencyContactName: orNull(form.emergencyContactName),
       emergencyContactPhone: orNull(form.emergencyContactPhone),
       contractInfo: orNull(form.contractInfo),
@@ -228,6 +233,21 @@ export function ContractorFormDialog({
               </Field>
               <Field label={tp("f_address")} icon={ICON.location} className="sm:col-span-2">
                 <Input value={form.address} onChange={(e) => set("address", e.target.value)} placeholder={tp("f_address_ph")} />
+              </Field>
+              <Field label={t(lang, strings.registro.f_shirt)}>
+                <Select value={form.shirtSize || NONE} onValueChange={(v) => set("shirtSize", v === NONE ? "" : v)}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE}>—</SelectItem>
+                    {SHIRT_SIZES.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {s}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </Field>
             </div>
           </FormSection>

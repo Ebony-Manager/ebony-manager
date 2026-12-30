@@ -70,7 +70,7 @@ function drawHeader(page: PDFPage, item: DocumentForPdf, x: number, y: number, b
 }
 
 /** Las fuentes estándar no tienen todos los caracteres: lo que no se pueda escribir se cambia por "?". */
-function safe(text: string, font: PDFFont): string {
+export function safe(text: string, font: PDFFont): string {
   return [...text].map((ch) => {
     try {
       font.encodeText(ch);

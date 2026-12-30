@@ -59,6 +59,7 @@ function mapEmployee(r: Row): PayrollEmployee {
     idDocumentPath: r.id_document_path ?? null,
     email: r.email ?? null,
     address: r.address ?? null,
+    shirtSize: r.shirt_size,
     emergencyContactName: r.emergency_contact_name,
     emergencyContactPhone: r.emergency_contact_phone,
     contractInfo: r.contract_info,
@@ -112,6 +113,7 @@ export interface CreatePayrollEmployeeInput {
   birthDate?: string | null;
   email?: string | null;
   address?: string | null;
+  shirtSize?: string | null;
   emergencyContactName?: string | null;
   emergencyContactPhone?: string | null;
   contractInfo?: string | null;
@@ -159,6 +161,7 @@ export async function createPayrollEmployee(input: CreatePayrollEmployeeInput): 
       ...(input.birthDate ? { birth_date: input.birthDate } : {}),
       ...(input.email ? { email: input.email } : {}),
       ...(input.address ? { address: input.address } : {}),
+      shirt_size: input.shirtSize ?? null,
       ...(input.benefitsEnabled === false ? { benefits_enabled: false } : {}),
       ...(input.benefitsExternalCompany ? { benefits_external_company: input.benefitsExternalCompany } : {}),
       sort_order: nextSort,
@@ -210,6 +213,7 @@ export interface UpdatePayrollEmployeeInput {
   idDocumentPath?: string | null;
   email?: string | null;
   address?: string | null;
+  shirtSize?: string | null;
   emergencyContactName?: string | null;
   emergencyContactPhone?: string | null;
   contractInfo?: string | null;
@@ -244,6 +248,7 @@ export async function updatePayrollEmployee(id: string, input: UpdatePayrollEmpl
   if (input.idDocumentPath !== undefined) patch.id_document_path = input.idDocumentPath;
   if (input.email !== undefined) patch.email = input.email;
   if (input.address !== undefined) patch.address = input.address;
+  if (input.shirtSize !== undefined) patch.shirt_size = input.shirtSize;
   if (input.emergencyContactName !== undefined) patch.emergency_contact_name = input.emergencyContactName;
   if (input.emergencyContactPhone !== undefined) patch.emergency_contact_phone = input.emergencyContactPhone;
   if (input.contractInfo !== undefined) patch.contract_info = input.contractInfo;

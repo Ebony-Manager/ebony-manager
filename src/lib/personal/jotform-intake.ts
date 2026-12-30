@@ -158,6 +158,8 @@ export function formatAddress(value: unknown): string | null {
   return parts.length ? parts.join(", ") : null;
 }
 
+export const BANK_NAMES = ["Banco General", "Banistmo", "BAC Credomatic", "Banco Nacional", "Caja de Ahorros", "Global Bank", "Multibank", "Banco Lafise"];
+
 const BANKS: [RegExp, string][] = [
   [/general/i, "Banco General"],
   [/banis?t?mo/i, "Banistmo"],
@@ -294,6 +296,7 @@ export interface PersonProfileFields {
   phone: string | null;
   email: string | null;
   address: string | null;
+  shirtSize: string | null;
   birthDate: string | null;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
@@ -327,22 +330,29 @@ export function notesWithoutJotformDocument(notes: string | null | undefined): s
   return rest || null;
 }
 
+/** "Ana Ruiz (madre)": la ficha guarda la relación junto al nombre. */
+export function emergencyName(intake: Pick<IntakeFields, "emergencyContactName" | "emergencyContactRelation">): string | null {
+  const { emergencyContactName: name, emergencyContactRelation: relation } = intake;
+  return name && relation ? `${name} (${relation.toLocaleLowerCase("es")})` : name;
+}
+
 /**
  * Completar a alguien que ya existe con su registro: solo se llenan los
  * campos VACÍOS (nunca se cambia un dato que ya estaba). La cuenta de banco
  * va completa o nada: solo si la ficha no tiene ninguna. El enlace al
  * documento se agrega a las notas.
  */
-export function intakePatch(current: PersonProfileFields, intake: IntakeFields): Partial<PersonProfileFields> {
+export function intakePatch(current: PersonProfileFields, intake: IntakeFields & { shirtSize?: string | null }): Partial<PersonProfileFields> {
   const patch: Partial<PersonProfileFields> = {};
-  const fill = <K extends "phone" | "email" | "address" | "birthDate" | "emergencyContactName" | "emergencyContactPhone">(key: K) => {
+  const fill = <K extends "phone" | "email" | "address" | "birthDate" | "emergencyContactPhone">(key: K) => {
     if (!current[key] && intake[key]) patch[key] = intake[key];
   };
   fill("phone");
   fill("email");
   fill("address");
   fill("birthDate");
-  fill("emergencyContactName");
+  if (!current.emergencyContactName && intake.emergencyContactName) patch.emergencyContactName = emergencyName(intake);
+  if (!current.shirtSize && intake.shirtSize) patch.shirtSize = intake.shirtSize;
   fill("emergencyContactPhone");
   if (!current.idDocument && intake.idNumber) {
     patch.idDocument = intake.idNumber;

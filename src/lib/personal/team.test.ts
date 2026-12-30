@@ -18,7 +18,7 @@ const contractor = (over: Partial<Contractor>): Contractor => ({
   idDocumentPath: null,
   phone: "6000-0000",
   email: null,
-  address: null,
+  address: null, shirtSize: null,
   emergencyContactName: null,
   emergencyContactPhone: null,
   contractInfo: null,

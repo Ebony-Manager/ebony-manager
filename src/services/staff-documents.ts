@@ -1,5 +1,6 @@
 import "server-only";
 
+import { adminClient } from "@/lib/notifications/push";
 import { createClient } from "@/lib/supabase/server";
 import {
   STAFF_DOCUMENTS_BUCKET,
@@ -7,6 +8,19 @@ import {
   sniffDocumentExt,
   type StaffDocumentKind,
 } from "@/lib/personal/staff-documents";
+
+/**
+ * Pasa a la ficha la cédula y la selfie de un registro hecho en la app. Con la llave de servicio, porque la carpeta
+ * `intake/` es de solo lectura; quien llama ya comprobó el permiso. Si algo falla, lanza: el registro sigue pendiente.
+ */
+export async function copyIntakeFile(from: string, bucket: "staff-documents" | "employee-photos" | "contractor-photos", to: string): Promise<string> {
+  const db = adminClient();
+  const { data, error } = await db.storage.from(STAFF_DOCUMENTS_BUCKET).download(from);
+  if (error) throw new Error(error.message);
+  const { error: e2 } = await db.storage.from(bucket).upload(to, await data.arrayBuffer(), { contentType: "image/jpeg" });
+  if (e2) throw new Error(e2.message);
+  return to;
+}
 
 const MAX_BYTES = 10 * 1024 * 1024;
 

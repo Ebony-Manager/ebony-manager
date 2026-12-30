@@ -28,6 +28,7 @@ import { FormSection } from "@/components/shared/form-section";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { ICON } from "@/lib/ui/concepts";
+import { SHIRT_SIZES } from "@/lib/personal/registration";
 
 const NO_ACCOUNT_TYPE = "__none__";
 // Sentinel del Select de "Posición" cuando el valor no es (o ya no es) una
@@ -72,6 +73,7 @@ interface FormState {
   birthDate: string;
   email: string;
   address: string;
+  shirtSize: string;
   bankAccountNumber: string;
   bankRoutingCode: string;
   benefitsEnabled: boolean;
@@ -85,6 +87,7 @@ export type EmployeePrefill = Partial<
     | "phone"
     | "email"
     | "address"
+    | "shirtSize"
     | "birthDate"
     | "emergencyContactName"
     | "emergencyContactPhone"
@@ -119,6 +122,7 @@ const EMPTY: FormState = {
   birthDate: "",
   email: "",
   address: "",
+  shirtSize: "",
   bankAccountNumber: "",
   bankRoutingCode: "",
   // Casi nadie lleva prestaciones en la planilla: un empleado nuevo arranca
@@ -153,6 +157,7 @@ function fromEmployee(e: PayrollEmployee, activePositions: PayrollPosition[]): F
     birthDate: e.birthDate ?? "",
     email: e.email ?? "",
     address: e.address ?? "",
+    shirtSize: e.shirtSize ?? "",
     bankAccountNumber: e.bankAccountNumber ?? "",
     bankRoutingCode: e.bankRoutingCode ?? "",
     benefitsEnabled: e.benefitsEnabled,
@@ -244,6 +249,7 @@ export function EmployeeFormDialog({
         emergencyContactPhone: form.emergencyContactPhone.trim() || null,
         contractInfo: form.contractInfo.trim() || null,
         notes: form.notes.trim() || null,
+        shirtSize: form.shirtSize || null,
         bankName: form.bankName.trim() || null,
         bankAccountType: form.bankAccountType === NO_ACCOUNT_TYPE ? null : form.bankAccountType,
         bankAccountNumber: form.bankAccountNumber.trim() || null,
@@ -409,6 +415,21 @@ export function EmployeeFormDialog({
                 </Field>
                 <Field label={tt("f_address")} icon={ICON.location} className="sm:col-span-2">
                   <Input value={form.address} onChange={(e) => set("address", e.target.value)} placeholder={tt("f_address_ph")} />
+                </Field>
+                <Field label={t(lang, strings.registro.f_shirt)}>
+                  <Select value={form.shirtSize || NO_ACCOUNT_TYPE} onValueChange={(v) => set("shirtSize", v === NO_ACCOUNT_TYPE ? "" : v)}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_ACCOUNT_TYPE}>—</SelectItem>
+                      {SHIRT_SIZES.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {s}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </Field>
               </div>
             </FormSection>

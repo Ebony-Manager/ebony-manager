@@ -2,13 +2,15 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
-import type { StaffIntake } from "@/types/staff-intake";
+import { panamaParts } from "@/lib/attendance/app-punch";
+import { signedDocumentUrl } from "@/services/photos";
+import type { SignedRules, StaffIntake } from "@/types/staff-intake";
 
 /**
  * Bandeja "Nuevos registros" de Staff (`public.staff_intake`): lo que llega
- * del formulario de JotForm por el webhook. Se lee y se resuelve con la
- * sesión del usuario (la RLS pide Planilla o Contratistas); nunca se inserta
- * desde acá — eso lo hace solo `ingest_staff_intake`.
+ * de /registro (services/registration.ts) y, mientras se use, del formulario
+ * de JotForm por el webhook (`ingest_staff_intake`). Se lee y se resuelve con
+ * la sesión del usuario (la RLS pide Planilla o Contratistas).
  */
 
 type Row = Database["public"]["Tables"]["staff_intake"]["Row"];
@@ -34,6 +36,11 @@ function mapIntake(r: Row): StaffIntake {
     emergencyContactName: r.emergency_contact_name,
     emergencyContactPhone: r.emergency_contact_phone,
     emergencyContactRelation: r.emergency_contact_relation,
+    workKind: r.work_kind === "employee" || r.work_kind === "contractor" ? r.work_kind : null,
+    shirtSize: r.shirt_size,
+    idDocumentPath: r.id_document_path,
+    photoPath: r.photo_path,
+    rulesPath: r.rules_path,
   };
 }
 
@@ -46,7 +53,29 @@ export async function getPendingIntake(): Promise<StaffIntake[]> {
     .eq("status", "pending")
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
-  return (data ?? []).map(mapIntake);
+  return Promise.all(
+    (data ?? []).map(mapIntake).map(async (i) => {
+      if (!i.rulesPath) return i;
+      const [document, photo, rules] = await Promise.all([i.idDocumentPath, i.photoPath, i.rulesPath].map(signedDocumentUrl));
+      return { ...i, links: { document, photo, rules } };
+    })
+  );
+}
+
+/** El último reglamento firmado de una persona del staff, o null. */
+export async function getSignedRules(personId: string): Promise<SignedRules | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("staff_intake")
+    .select("rules_path, submitted_at, created_at")
+    .eq("person_id", personId)
+    .not("rules_path", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  const url = await signedDocumentUrl(data?.rules_path ?? null);
+  return data && url ? { url, signedOn: panamaParts(Date.parse(data.submitted_at ?? data.created_at)).date } : null;
 }
 
 export async function getIntake(id: string): Promise<StaffIntake | null> {

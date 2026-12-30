@@ -86,7 +86,7 @@ function makeEmployee(
     idDocument: null,
     phone: null,
     email: null,
-    address: null,
+    address: null, shirtSize: null,
     emergencyContactName: null,
     emergencyContactPhone: null,
     contractInfo: null,

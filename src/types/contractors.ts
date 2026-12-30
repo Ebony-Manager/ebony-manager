@@ -68,6 +68,8 @@ export interface Contractor {
   email: string | null;
   /** Dirección de domicilio, texto libre. */
   address: string | null;
+  /** Talla de camiseta (uniforme). */
+  shirtSize: string | null;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
   contractInfo: string | null;

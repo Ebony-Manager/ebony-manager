@@ -138,7 +138,7 @@ describe("parseIdNumber", () => {
 describe("intakePatch", () => {
   const intake = normalizeIntake(answersFromApi(API_ANSWERS));
   const empty = {
-    phone: null, email: null, address: null, birthDate: null, emergencyContactName: null, emergencyContactPhone: null,
+    phone: null, email: null, address: null, shirtSize: null, birthDate: null, emergencyContactName: null, emergencyContactPhone: null,
     bankName: null, bankAccountType: null, bankAccountNumber: null, idDocument: null, idDocumentType: null, nationality: null, notes: null,
   } as const;
 
@@ -148,7 +148,7 @@ describe("intakePatch", () => {
       email: "alonzo@gmail.com",
       address: "Vía argentina, Panama",
       birthDate: "1999-05-06",
-      emergencyContactName: "José Alonzo",
+      emergencyContactName: "José Alonzo (hermano)",
       emergencyContactPhone: "(+57) 301-5176041",
       bankName: "Banco General",
       bankAccountType: "ahorro",

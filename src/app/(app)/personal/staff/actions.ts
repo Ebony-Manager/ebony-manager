@@ -8,7 +8,8 @@ import { STAFF_PATH } from "@/lib/personal/paths";
 import * as intakes from "@/services/staff-intake";
 import { getPayrollEmployee, updatePayrollEmployee } from "@/services/payroll-employees";
 import { getContractor, updateContractor } from "@/services/contractors";
-import { copyJotformDocument, type CopyDocumentError } from "@/services/staff-documents";
+import { documentPath } from "@/lib/personal/staff-documents";
+import { copyIntakeFile, copyJotformDocument, type CopyDocumentError } from "@/services/staff-documents";
 import { signedDocumentUrl } from "@/services/photos";
 
 // Bandeja "Nuevos registros" de Staff. Revisarla pide Planilla o
@@ -56,6 +57,11 @@ async function applyIntake(
       documentError = res.error;
     }
   }
+  // Registro de la app: cédula y selfie pasan a la ficha, si no tenía.
+  if (intake.idDocumentPath && !person.idDocumentPath)
+    patch.idDocumentPath = await copyIntakeFile(intake.idDocumentPath, "staff-documents", documentPath(kind, personId, "jpg"));
+  if (intake.photoPath && !person.photoPath)
+    patch.photoPath = await copyIntakeFile(intake.photoPath, kind === "employee" ? "employee-photos" : "contractor-photos", `${personId}/${Date.now()}.jpg`);
   if (Object.keys(patch).length) {
     if (kind === "employee") await updatePayrollEmployee(personId, patch);
     else await updateContractor(personId, patch);
