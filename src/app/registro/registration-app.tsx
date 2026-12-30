@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Camera, ChevronLeft, CircleCheck, CircleX, Clock, Fingerprint, Hammer, HandHeart, Handshake, IdCard, MessageCircle, RotateCcw, ShieldAlert, Smartphone, Timer, Truck, Users, Wrench, type LucideIcon } from "lucide-react";
+import { Camera, ChevronLeft, CircleCheck, CircleX, Clock, Fingerprint, Hammer, HandHeart, Handshake, IdCard, RotateCcw, ShieldAlert, Smartphone, Timer, Truck, Users, Wrench, type LucideIcon } from "lucide-react";
 
 import { useLang } from "@/context/language-context";
 import { strings, t } from "@/lib/i18n";
@@ -12,6 +12,7 @@ import { BANK_NAMES, EMPTY_REGISTRATION, OTHER_BANK, SHIRT_SIZES, registrationPr
 import { RULES_VERSION, rulesFor, type RuleTopic, type WorkKind } from "@/lib/personal/rules";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
 import { cn } from "@/lib/utils";
+import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
 import { EbonyLogo } from "@/components/brand/ebony-logo";
 import { CountrySelect } from "@/components/shared/country-select";
 import { Field, useField } from "@/components/shared/field";
@@ -268,6 +269,8 @@ export function RegistrationApp({ phone, whatsapp }: { phone: string; whatsapp: 
           }}
         >
           <div className="flex flex-col gap-1">
+            {/* La marca en la primera pantalla: pide cédula y cuenta, que se sepa de quién es (revisión 30 dic). */}
+            {draft.step === 0 && <EbonyLogo variant="wordmark" tone="black" height={28} className="mb-4 self-start text-foreground" />}
             <h1 className="text-2xl font-semibold text-balance">{td(STEPS[draft.step].title)}</h1>
             {draft.step === 0 && <p className="text-base text-muted-foreground">{td("intro")}</p>}
           </div>
@@ -476,7 +479,11 @@ function Topic({ topic, td, onNext }: { topic: RuleTopic; td: Td; onNext: () => 
                 type="button"
                 variant="outline"
                 aria-pressed={picked === i}
-                className={cn("h-auto min-h-12 justify-between py-3 text-left text-base whitespace-normal", picked === i && (right ? "border-success" : "border-destructive"))}
+                className={cn(
+                  "h-auto min-h-12 justify-between py-3 text-left text-base whitespace-normal",
+                  // La escogida, en verde o en rojo; también tapa el fondo azul que el dedo deja pegado al tocar (revisión 30 dic).
+                  picked === i && (right ? "border-success bg-success/5 hover:bg-success/5 hover:text-foreground" : "border-destructive bg-destructive/5 text-destructive hover:bg-destructive/5 hover:text-destructive"),
+                )}
                 onClick={() => setPicked(i)}
               >
                 {o[lang]}
@@ -484,7 +491,7 @@ function Topic({ topic, td, onNext }: { topic: RuleTopic; td: Td; onNext: () => 
               </Button>
             ))}
           </div>
-          <p role="status" className="min-h-6 text-base font-medium">
+          <p role="status" className={cn("min-h-6 text-base font-medium", picked !== null && !right && "text-destructive")}>
             {picked !== null && td(right ? "quiz_right" : "quiz_wrong")}
           </p>
         </div>
@@ -527,7 +534,7 @@ function GroupLink({ href, label, onOpen }: { href: string; label: string; onOpe
   return (
     <Button asChild variant="outline" className="h-14 border-primary text-base text-primary">
       <a id={field?.id} href={href} target="_blank" rel="noreferrer" onClick={onOpen}>
-        <MessageCircle className="size-5" />
+        <WhatsAppIcon className="size-5" />
         {label}
       </a>
     </Button>
