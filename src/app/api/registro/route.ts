@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       photo,
       signature,
     });
-    return res.ok ? Response.json({ whatsapp: res.whatsapp }) : Response.json({ problem: res.problem }, { status: STATUS[res.problem] });
+    return res.ok ? Response.json({ ok: true }) : Response.json({ problem: res.problem }, { status: STATUS[res.problem] });
   } catch (err) {
     console.error("Registro: no se pudo guardar", err);
     return Response.json({ problem: "error" }, { status: 500 });

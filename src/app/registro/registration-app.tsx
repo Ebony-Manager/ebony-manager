@@ -25,23 +25,27 @@ import { hasInnerCamera, PunchCamera } from "../m/[token]/punch-camera";
 import { SignaturePad } from "./signature-pad";
 
 type Key = keyof typeof strings.registro;
-type Photo = { blob: Blob; url: string };
 type PhotoKey = "front" | "back" | "selfie";
-type ErrorKey = RegistrationField | PhotoKey | "signature";
-type Done = { name: string; kind: WorkKind; whatsapp: string | null };
-type Draft = { form: RegistrationForm; step: number; topic: number; submissionId: string; done: Done | null };
+type ErrorKey = RegistrationField | PhotoKey | "joined" | "signature";
+/** Cada foto, ya achicada, como `data:`: así se puede guardar en la pestaña. */
+type Photos = Partial<Record<PhotoKey, string>>;
+type Done = { name: string; kind: WorkKind };
+type Draft = { form: RegistrationForm; step: number; topic: number; submissionId: string; joined: boolean; done: Done | null };
 
 const DRAFT_KEY = "ebony_registro";
+const PHOTOS_KEY = "ebony_registro_fotos";
 const STEPS: { title: Key; fields: RegistrationField[] }[] = [
   { title: "s_kind", fields: ["kind"] },
   { title: "s_data", fields: ["firstName", "lastName", "birthDate", "phone", "email", "address", "shirtSize"] },
   { title: "s_id", fields: ["idType", "idNumber", "nationality"] },
   { title: "s_bank", fields: ["bankName", "bankOther", "bankAccountType", "bankAccountNumber", "emergencyName", "emergencyPhone", "emergencyRelation"] },
   { title: "s_rules", fields: [] },
+  { title: "s_group", fields: [] },
   { title: "s_sign", fields: [] },
 ];
 const ID_STEP = 2;
 const RULES_STEP = 4;
+const GROUP_STEP = 5;
 const TOPIC_ICON: Record<RuleTopic["key"], LucideIcon> = {
   schedule: Clock,
   punch: Fingerprint,
@@ -72,40 +76,63 @@ async function stack(blobs: Blob[]): Promise<Blob> {
   return toBlob(canvas, "image/jpeg");
 }
 const toBlob = (c: HTMLCanvasElement, type: string) => new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("toBlob"))), type, 0.82));
+const toDataUrl = (b: Blob) =>
+  new Promise<string>((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.onerror = () => no(r.error);
+    r.readAsDataURL(b);
+  });
+const fromDataUrl = async (url: string) => (await fetch(url)).blob();
+const sidesOf = (idType: string): PhotoKey[] => (idType === "cedula" ? ["front", "back"] : ["front"]);
 
-export function RegistrationApp({ phone }: { phone: string }) {
+function readSaved<T>(key: string): T | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(key) ?? "null") as T | null;
+  } catch {
+    return null;
+  }
+}
+function save(key: string, value: unknown) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Sin espacio o en modo privado: se sigue igual, solo que no sobrevive a una recarga.
+  }
+}
+
+export function RegistrationApp({ phone, whatsapp }: { phone: string; whatsapp: string | null }) {
   const { lang } = useLang();
   const td = (k: Key, vars?: Record<string, string | number>) => Object.entries(vars ?? {}).reduce((s, [name, v]) => s.replace(`{${name}}`, String(v)), t(lang, strings.registro[k]));
   const [draft, setDraft] = React.useState<Draft | null>(null);
-  const [photos, setPhotos] = React.useState<Partial<Record<PhotoKey, Photo>>>({});
+  const [photos, setPhotos] = React.useState<Photos>({});
   const [camera, setCamera] = React.useState(false);
   const [signature, setSignature] = React.useState<HTMLCanvasElement | null>(null);
   const [padKey, setPadKey] = React.useState(0);
   const [sending, setSending] = React.useState(false);
   const { error, validate, clear, reset } = useFormErrors<ErrorKey>();
 
-  // Lo escrito se guarda en la pestaña: al abrir la cámara, algunos Android cierran el navegador y se perdía todo.
-  // Las fotos no: si faltan, se vuelve a ese paso.
+  // Todo se guarda en la pestaña: al abrir la cámara o WhatsApp, algunos Android cierran el navegador y se perdía.
+  // Si alguna foto no se pudo guardar, se vuelve a ese paso.
   /* eslint-disable react-hooks/set-state-in-effect -- sessionStorage solo existe en el navegador, después de pintar. */
   React.useEffect(() => {
-    let saved: Partial<Draft> | null = null;
-    try {
-      saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null") as Partial<Draft> | null;
-    } catch {}
+    const saved = readSaved<Partial<Draft>>(DRAFT_KEY);
+    const pics = readSaved<Photos>(PHOTOS_KEY) ?? {};
+    const form = { ...EMPTY_REGISTRATION, ...saved?.form };
+    const complete = [...sidesOf(form.idType), "selfie" as const].every((k) => pics[k]);
+    setPhotos(pics);
     setDraft({
-      form: { ...EMPTY_REGISTRATION, ...saved?.form },
-      step: Math.min(saved?.step ?? 0, ID_STEP),
+      form,
+      step: Math.min(saved?.step ?? 0, complete ? STEPS.length - 1 : ID_STEP),
       topic: saved?.topic ?? 0,
       submissionId: saved?.submissionId ?? crypto.randomUUID(),
+      joined: saved?.joined ?? false,
       done: saved?.done ?? null,
     });
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
   React.useEffect(() => {
-    if (!draft) return;
-    try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-    } catch {}
+    if (draft) save(DRAFT_KEY, draft);
   }, [draft]);
   const step = draft?.step;
   const topicIndex = draft?.topic;
@@ -120,7 +147,7 @@ export function RegistrationApp({ phone }: { phone: string }) {
   const { form } = draft;
   const kind: WorkKind = form.kind === "contractor" ? "contractor" : "employee";
   const topics = rulesFor(kind);
-  const sides: PhotoKey[] = form.idType === "cedula" ? ["front", "back"] : ["front"];
+  const sides = sidesOf(form.idType);
   const patch = (p: Partial<Draft>) => setDraft((d) => d && { ...d, ...p });
   const set = (key: RegistrationField, value: string) => {
     setDraft((d) => d && { ...d, form: { ...d.form, [key]: value } });
@@ -128,7 +155,8 @@ export function RegistrationApp({ phone }: { phone: string }) {
   };
   const go = (to: number) => {
     reset();
-    patch({ step: to });
+    // Sin grupo puesto, ese paso se salta en las dos direcciones.
+    patch({ step: to === GROUP_STEP && !whatsapp ? to + Math.sign(to - draft.step) : to });
   };
   const text = (key: RegistrationField, label: Key, props: React.ComponentProps<typeof Input> = {}) => (
     <Field label={td(label)} required error={error(key)}>
@@ -138,11 +166,10 @@ export function RegistrationApp({ phone }: { phone: string }) {
 
   async function take(key: PhotoKey, file: File) {
     try {
-      const blob = await resizeToJpeg(file, key === "selfie" ? 720 : 1400);
-      setPhotos((p) => {
-        if (p[key]) URL.revokeObjectURL(p[key].url);
-        return { ...p, [key]: { blob, url: URL.createObjectURL(blob) } };
-      });
+      const url = await toDataUrl(await resizeToJpeg(file, key === "selfie" ? 720 : 1400));
+      const all = { ...(readSaved<Photos>(PHOTOS_KEY) ?? photos), [key]: url };
+      save(PHOTOS_KEY, all);
+      setPhotos((p) => ({ ...p, [key]: url }));
       clear(key);
     } catch (err) {
       console.error("Registro: no se pudo leer la foto", err);
@@ -154,6 +181,7 @@ export function RegistrationApp({ phone }: { phone: string }) {
     const bad = registrationProblems(form, todayInPanama());
     const rules: [ErrorKey, boolean, string][] = STEPS[draft!.step].fields.map((f) => [f, bad.includes(f), td(`e_${f}` as Key)]);
     if (draft!.step === ID_STEP) for (const key of [...sides, "selfie"] as const) rules.push([key, !photos[key], td("e_photo")]);
+    if (draft!.step === GROUP_STEP) rules.push(["joined", !draft!.joined, td("e_joined")]);
     if (validate(rules)) go(draft!.step + 1);
   }
 
@@ -165,17 +193,19 @@ export function RegistrationApp({ phone }: { phone: string }) {
       body.set("submissionId", draft!.submissionId);
       body.set("form", JSON.stringify(form));
       body.set("lang", lang);
-      body.set("document", await stack(sides.map((s) => photos[s]!.blob)), "documento.jpg");
-      body.set("photo", photos.selfie!.blob, "foto.jpg");
+      body.set("document", await stack(await Promise.all(sides.map((s) => fromDataUrl(photos[s]!)))), "documento.jpg");
+      body.set("photo", await fromDataUrl(photos.selfie!), "foto.jpg");
       body.set("signature", await toBlob(signature!, "image/png"), "firma.png");
       const res = await fetch("/api/registro", { method: "POST", body });
-      const out = (await res.json().catch(() => null)) as { whatsapp?: string | null; problem?: string } | null;
+      const out = (await res.json().catch(() => null)) as { problem?: string } | null;
       if (!res.ok) {
         toast.error(td(out?.problem === "too_many" ? "p_too_many" : out?.problem === "files" ? "p_files" : out?.problem === "invalid" ? "p_invalid" : "p_error"), { duration: 8000 });
         return;
       }
       // Ya está en la oficina: en el teléfono no queda ningún dato.
-      patch({ done: { name: titleCase(form.firstName), kind, whatsapp: out?.whatsapp ?? null }, form: EMPTY_REGISTRATION });
+      sessionStorage.removeItem(PHOTOS_KEY);
+      setPhotos({});
+      patch({ done: { name: titleCase(form.firstName), kind }, form: EMPTY_REGISTRATION });
     } catch (err) {
       console.error("Registro: no salió", err);
       toast.error(td("p_error"), { duration: 8000 });
@@ -344,6 +374,22 @@ export function RegistrationApp({ phone }: { phone: string }) {
             </>
           )}
 
+          {draft.step === GROUP_STEP && whatsapp && (
+            <>
+              <p className="text-lg">{td("w_group_hint")}</p>
+              <Field label={td("f_group")} required error={error("joined")}>
+                <GroupLink
+                  href={whatsapp}
+                  label={td("w_join")}
+                  onOpen={() => {
+                    patch({ joined: true });
+                    clear("joined");
+                  }}
+                />
+              </Field>
+            </>
+          )}
+
           {draft.step === STEPS.length - 1 && (
             <>
               <ul className="flex flex-col gap-2.5">
@@ -386,7 +432,7 @@ export function RegistrationApp({ phone }: { phone: string }) {
           )}
 
           <Button type="submit" className="mt-auto h-13 text-base" disabled={sending}>
-            {sending ? td("sending") : td(draft.step === STEPS.length - 1 ? "send" : "continue")}
+            {sending ? td("sending") : td(draft.step === STEPS.length - 1 ? "send" : draft.step === GROUP_STEP ? "joined" : "continue")}
           </Button>
         </form>
       )}
@@ -475,7 +521,20 @@ function Choices({ value, options, onChange, className }: { value: string; optio
   );
 }
 
-function PhotoButton({ photo, icon: Icon, td, selfie, onFile, onCamera }: { photo?: Photo; icon: LucideIcon; td: Td; selfie?: boolean; onFile: (f: File) => void; onCamera?: () => void }) {
+/** WhatsApp no avisa si de verdad entró: lo más que se puede exigir es abrir el grupo y decir que ya entró. */
+function GroupLink({ href, label, onOpen }: { href: string; label: string; onOpen: () => void }) {
+  const field = useField();
+  return (
+    <Button asChild variant="outline" className="h-14 border-primary text-base text-primary">
+      <a id={field?.id} href={href} target="_blank" rel="noreferrer" onClick={onOpen}>
+        <MessageCircle className="size-5" />
+        {label}
+      </a>
+    </Button>
+  );
+}
+
+function PhotoButton({ photo, icon: Icon, td, selfie, onFile, onCamera }: { photo?: string; icon: LucideIcon; td: Td; selfie?: boolean; onFile: (f: File) => void; onCamera?: () => void }) {
   const field = useField();
   const input = React.useRef<HTMLInputElement>(null);
   return (
@@ -501,10 +560,10 @@ function PhotoButton({ photo, icon: Icon, td, selfie, onFile, onCamera }: { phot
         onClick={() => (onCamera && hasInnerCamera(navigator) ? onCamera() : input.current?.click())}
       >
         {photo && selfie ? (
-          <PersonAvatar name={td("selfie")} photoUrl={photo.url} size="lg" />
+          <PersonAvatar name={td("selfie")} photoUrl={photo} size="lg" />
         ) : photo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- foto local recién tomada (blob:).
-          <img src={photo.url} alt="" className="h-16 w-24 rounded-md object-cover" />
+          // eslint-disable-next-line @next/next/no-img-element -- foto local recién tomada (data:).
+          <img src={photo} alt="" className="h-16 w-24 rounded-md object-cover" />
         ) : (
           <Icon className="size-6 text-primary" aria-hidden />
         )}
@@ -515,7 +574,7 @@ function PhotoButton({ photo, icon: Icon, td, selfie, onFile, onCamera }: { phot
   );
 }
 
-/** Al terminar: el grupo de WhatsApp (solo aquí se ve el enlace), su primer día y qué sigue. */
+/** Al terminar: su horario y qué sigue. */
 function Welcome({ done, phone, td }: { done: Done; phone: string; td: Td }) {
   const { lang } = useLang();
   const employee = done.kind === "employee";
@@ -531,18 +590,6 @@ function Welcome({ done, phone, td }: { done: Done; phone: string; td: Td }) {
         <h1 className="text-3xl leading-tight font-semibold text-balance">{td("w_title", { name: done.name })}</h1>
         <p className="text-lg text-muted-foreground">{td("w_sent")}</p>
       </div>
-      {done.whatsapp && (
-        <section className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
-          <h2 className="text-xl font-semibold">{td("w_group")}</h2>
-          <p className="text-base text-muted-foreground">{td("w_group_hint")}</p>
-          <Button asChild className="h-13 text-base">
-            <a href={done.whatsapp} target="_blank" rel="noreferrer">
-              <MessageCircle className="size-5" />
-              {td("w_join")}
-            </a>
-          </Button>
-        </section>
-      )}
       <ul className="flex flex-col gap-5">
         {next.map(({ icon: Icon, title, lines }) => (
           <li key={title} className="flex items-start gap-3">

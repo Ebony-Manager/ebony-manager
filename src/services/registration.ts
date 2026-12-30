@@ -19,7 +19,15 @@ const MAX_FILE = 4 * 1024 * 1024;
 const MAX_PER_HOUR = 20;
 
 export type RegistrationProblem = "invalid" | "files" | "too_many";
-export type RegistrationResult = { ok: true; whatsapp: string | null } | { ok: false; problem: RegistrationProblem };
+export type RegistrationResult = { ok: true } | { ok: false; problem: RegistrationProblem };
+
+/** El grupo de WhatsApp al que hay que entrar antes de firmar. null = no hay grupo puesto y ese paso no sale. */
+export async function getGroupLink(): Promise<string | null> {
+  const { data, error } = await adminClient().from("app_settings").select("value").eq("key", "registration").maybeSingle();
+  if (error) throw new Error(error.message);
+  const link = (data?.value as { whatsapp?: unknown } | null | undefined)?.whatsapp;
+  return typeof link === "string" && link.startsWith("https://chat.whatsapp.com/") ? link : null;
+}
 
 export async function submitRegistration(input: {
   submissionId: string;
@@ -35,16 +43,10 @@ export async function submitRegistration(input: {
     return { ok: false, problem: "files" };
 
   const db = adminClient();
-  const done = async (): Promise<RegistrationResult> => {
-    const { data } = await db.from("app_settings").select("value").eq("key", "registration").maybeSingle();
-    const link = (data?.value as { whatsapp?: unknown } | null | undefined)?.whatsapp;
-    return { ok: true, whatsapp: typeof link === "string" && link.startsWith("https://chat.whatsapp.com/") ? link : null };
-  };
-
   // El mismo envío dos veces (se cayó la señal y volvió a tocar Enviar): ya está guardado.
   const { data: already, error: e0 } = await db.from("staff_intake").select("id").eq("source", "app").eq("submission_id", input.submissionId).maybeSingle();
   if (e0) throw new Error(e0.message);
-  if (already) return done();
+  if (already) return { ok: true };
 
   const ip = createHash("sha256").update((await headers()).get("x-forwarded-for")?.split(",")[0].trim() || "sin-ip").digest("hex");
   const { count, error: e1 } = await db
@@ -88,8 +90,8 @@ export async function submitRegistration(input: {
   if (error) {
     await clean();
     // Dos toques a la vez: ganó el otro.
-    if (error.code === "23505") return done();
+    if (error.code === "23505") return { ok: true };
     throw new Error(error.message);
   }
-  return done();
+  return { ok: true };
 }
