@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireAnyModule, requireModule } from "@/lib/auth/dal";
 import { intakePatch, jotformDocumentUrlFromNotes, notesWithoutJotformDocument } from "@/lib/personal/jotform-intake";
 import { STAFF_PATH } from "@/lib/personal/paths";
+import { resolveInsuranceTask } from "@/services/insurance";
 import * as intakes from "@/services/staff-intake";
 import { getPayrollEmployee, updatePayrollEmployee } from "@/services/payroll-employees";
 import { getContractor, updateContractor } from "@/services/contractors";
@@ -133,5 +134,17 @@ export async function importJotformDocumentAction(kind: Kind, personId: string):
   } catch (err) {
     console.error("No se pudo traer el documento de JotForm", err);
     return { ok: false, error: "failed" };
+  }
+}
+
+/** Pendiente del seguro: `done` = ya se agregó o se sacó; si no, no lleva seguro (o no estaba en él). */
+export async function resolveInsuranceTaskAction(id: string, done: boolean): Promise<IntakeResult> {
+  await requireModule("planilla");
+  try {
+    await resolveInsuranceTask(id, done);
+    revalidatePath(STAFF_PATH, "layout");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: message(err) };
   }
 }

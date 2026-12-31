@@ -10,6 +10,7 @@ export function notificationModuleName(lang: Lang, module: string): string {
 const NOTIFICATION_EMOJIS: Record<string, string> = {
   personal_new_intake: "👤",
   personal_status: "🔄",
+  seguro_pendiente: "🛡️",
   attendance_adjustment: "🕒",
   payroll_loan: "💵",
   dinero_solicitud: "🙋",

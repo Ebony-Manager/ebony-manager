@@ -2665,6 +2665,28 @@ export type Database = {
           },
         ]
       }
+      insurance_tasks: {
+        Row: {
+          created_at: string
+          done_at: string | null
+          done_by: string | null
+          employee_id: string
+          id: string
+          kind: string
+          outcome: string | null
+        }
+        Insert: never
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: "insurance_tasks_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "payroll_employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_adjustment_requests: {
         Row: {
           adjustment_id: string | null
@@ -4191,6 +4213,14 @@ export type Database = {
       save_item_color: {
         Args: { p_id: string | null; p_item: string; p_location: string | null; p_name: string; p_code: string | null; p_family: string | null; p_sample: string | null }
         Returns: string
+      }
+      insurance_month_reminders: {
+        Args: { p_token: string }
+        Returns: number
+      }
+      resolve_insurance_task: {
+        Args: { p_id: string; p_done: boolean }
+        Returns: undefined
       }
       taller_not_started_notices: {
         Args: { p_token: string }

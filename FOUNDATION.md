@@ -224,6 +224,14 @@ Quien tiene Almacén sin «Ajustes de inventario» **pide** el ajuste (`request_
 Almacén → Inventario (`review_inventory_adjustment`), y al aprobar se registra el ajuste normal. Un conteo se guarda
 como diferencia, para no borrar lo que se movió mientras esperaba. Avisos: `ajuste_por_aprobar` y `ajuste_revisado`.
 
+### Seguro del personal
+
+`insurance_tasks` guarda los pendientes de la oficina: **agregar** al seguro a quien cumple un mes activo (lo crea el
+cron diario, `insurance_month_reminders`, para ingresos desde nov 2026) y **sacar** a quien se le da de baja (al cambiar
+su estado, trigger `payroll_employees_insurance`; no sale si llevaba menos de un mes o se marcó «No lleva seguro»). Se
+marcan en Personal → Staff (`resolve_insurance_task`, pide Planilla). Aviso: `seguro_pendiente`. El correo a la
+aseguradora es a mano por ahora.
+
 ### Reglamento firmado en el registro de personal
 
 Se ve en la ficha de la persona y en «Nuevos registros» (Carlos, 31 dic). El

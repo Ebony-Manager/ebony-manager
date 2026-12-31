@@ -31,6 +31,8 @@ import { EmployeeSearchInput } from "../../planilla/employee-search-input";
 import { EmployeeFormDialog } from "../../planilla/employee-form-dialog";
 import { StaffRosterExport } from "./staff-roster-export";
 import { IntakeInbox } from "./intake-inbox";
+import { InsuranceTasks } from "./insurance-tasks";
+import type { InsuranceTask } from "@/types/insurance";
 import type { StaffIntake } from "@/types/staff-intake";
 import type { MatchCandidate } from "@/lib/personal/jotform-intake";
 import { ContractorAvatar } from "../../contratistas/contractor-avatar";
@@ -57,6 +59,7 @@ export function StaffClient({
   employees,
   contractors,
   intakes,
+  insurance,
   candidates,
   positions,
   photoUrls,
@@ -72,6 +75,8 @@ export function StaffClient({
   contractors: Contractor[];
   /** Registros del formulario de JotForm por revisar. */
   intakes: StaffIntake[];
+  /** A quién falta agregar al seguro o sacar (solo con Planilla). */
+  insurance: InsuranceTask[];
   candidates: MatchCandidate[];
   /** Catálogo de posiciones, para el formulario de empleado nuevo. */
   positions: PayrollPosition[];
@@ -181,6 +186,8 @@ export function StaffClient({
             )
           }
         />
+
+        <InsuranceTasks tasks={insurance} />
 
         {canEdit && (
           <IntakeInbox

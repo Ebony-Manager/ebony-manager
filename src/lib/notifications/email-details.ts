@@ -54,6 +54,7 @@ const BUTTON: Record<string, string> = {
   integracion_falla: "Ver conexiones",
   dinero_solicitud: "Aprobar o rechazar",
   ajuste_por_aprobar: "Aprobar o rechazar",
+  seguro_pendiente: "Ver y marcar",
   dinero_por_entregar: "Ver y marcar entregado",
 };
 
@@ -62,6 +63,7 @@ const WHY: Record<string, string> = {
   orden_revisada: "Te llega por una orden de producción que enviaste o que revisas.",
   orden_por_corregir: "Te llega cada día hábil mientras tengas órdenes de producción devueltas sin reenviar.",
   reserva_vence: "Te llega cada día, desde 5 días antes, mientras queden tableros sin usar. Para que pare: úsalos en una orden o cambia la fecha de vencimiento.",
+  seguro_pendiente: "Te llega porque manejas la planilla. El pendiente se queda en Personal → Staff hasta que lo marques.",
   ajuste_por_aprobar: "Te llega porque puedes hacer ajustes de inventario.",
   dinero_solicitud: "Te llega porque apruebas las solicitudes de dinero.",
   dinero_por_entregar: "Te llega porque haces los pagos del personal. Al hacer la transferencia, márcala como entregada.",

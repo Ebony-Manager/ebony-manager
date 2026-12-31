@@ -5,6 +5,7 @@ import { getPayrollEmployees } from "@/services/payroll-employees";
 import { getContractors } from "@/services/contractors";
 import { getPayrollPositions } from "@/services/payroll-positions";
 import { getPendingIntake } from "@/services/staff-intake";
+import { getInsuranceTasks } from "@/services/insurance";
 import { getStaffDirectory } from "@/services/staff-directory";
 import type { MatchCandidate } from "@/lib/personal/jotform-intake";
 import { StaffClient } from "./staff-client";
@@ -23,12 +24,13 @@ export default async function StaffPage() {
   const canEmployees = hasModule(profile, "planilla");
   const canContractors = hasModule(profile, "contratistas");
 
-  const [people, employees, contractors, positions, intakes] = await Promise.all([
+  const [people, employees, contractors, positions, intakes, insurance] = await Promise.all([
     getStaffDirectory(),
     canEmployees ? getPayrollEmployees() : Promise.resolve([]),
     canContractors ? getContractors() : Promise.resolve([]),
     canEmployees ? getPayrollPositions() : Promise.resolve([]),
     canEmployees || canContractors ? getPendingIntake() : Promise.resolve([]),
+    canEmployees ? getInsuranceTasks() : Promise.resolve([]),
   ]);
 
   const candidates: MatchCandidate[] = [
@@ -45,6 +47,7 @@ export default async function StaffPage() {
       employees={employees}
       contractors={contractors}
       intakes={intakes}
+      insurance={insurance}
       candidates={candidates}
       positions={positions}
       photoUrls={photo("employee")}

@@ -10,6 +10,7 @@ export const NOTICE_RECIPIENTS: Record<string, { es: string; en: string }> = {
   warehouse_out_stock: { es: "Administradores y quienes tienen Almacén", en: "Admins and Warehouse users" },
   warehouse_adjustment: { es: "Administradores y quienes tienen Almacén", en: "Admins and Warehouse users" },
   ajuste_por_aprobar: { es: "Administradores y quienes tienen Ajustes de inventario", en: "Admins and Stock adjustments users" },
+  seguro_pendiente: { es: "Administradores y quienes tienen Planilla", en: "Admins and Payroll users" },
   ajuste_revisado: { es: "Quien pidió el ajuste", en: "Whoever requested the adjustment" },
   warehouse_tool_overdue: { es: "Administradores y quienes tienen Almacén", en: "Admins and Warehouse users" },
   herrajes_por_apartar: { es: "Administradores y quienes tienen Almacén", en: "Admins and Warehouse users" },

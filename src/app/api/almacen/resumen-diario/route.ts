@@ -82,6 +82,12 @@ export async function GET(request: Request) {
       if (error) throw new Error(error.message);
       return `${data ?? 0} recordatorios`;
     });
+    // Personal: quien cumplió un mes y sigue activo queda pendiente de agregar al seguro (una vez por persona).
+    await step("seguro_personal", async () => {
+      const { data, error } = await anon.rpc("insurance_month_reminders", { p_token: secret! });
+      if (error) throw new Error(error.message);
+      return `${data ?? 0} por agregar`;
+    });
     // Diseño: recordatorio diario a la diseñadora de sus órdenes devueltas «Por corregir» (uno por persona y día).
     await step("ordenes_por_corregir", async () => {
       const { data, error } = await anon.rpc("production_order_fix_reminders", { p_token: secret! });
