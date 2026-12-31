@@ -31,6 +31,29 @@ const DOC_KINDS = ["hoja_ruta", "despiece", "optimizacion"] as const;
 const INSTALLED_DAYS = 30;
 
 /** Las categorías de Taller del usuario conectado (null = todas). */
+/**
+ * La foto de Personal (`employee-photos`) de cada usuario: la de su ficha, por el correo con que entra a la app. Solo para
+ * mostrar su cara en Producción (Carlos, 31 dic); sin ficha o sin foto, null (sale su inicial).
+ */
+async function designerPhotos(db: ReturnType<typeof adminClient>, userIds: (string | null)[]): Promise<Map<string, string>> {
+  const ids = [...new Set(userIds.filter((x): x is string => !!x))];
+  const out = new Map<string, string>();
+  if (!ids.length) return out;
+  const { data: profs } = await db.from("profiles").select("id, email").in("id", ids);
+  const emails = (profs ?? []).flatMap((p) => (p.email ? [p.email.toLowerCase()] : []));
+  if (!emails.length) return out;
+  const { data: allowed } = await db.from("allowed_emails").select("email, employee_id").in("email", emails);
+  const empIds = [...new Set((allowed ?? []).flatMap((a) => (a.employee_id ? [a.employee_id] : [])))];
+  const { data: emps } = empIds.length ? await db.from("payroll_employees").select("id, photo_path").in("id", empIds) : { data: [] };
+  const photoOf = new Map((emps ?? []).flatMap((e) => (e.photo_path ? [[e.id, e.photo_path] as const] : [])));
+  const empOf = new Map((allowed ?? []).flatMap((a) => (a.employee_id ? [[a.email.toLowerCase(), a.employee_id] as const] : [])));
+  for (const p of profs ?? []) {
+    const path = p.email ? photoOf.get(empOf.get(p.email.toLowerCase()) ?? "") : undefined;
+    if (path) out.set(p.id, path);
+  }
+  return out;
+}
+
 export async function myTallerKinds(): Promise<string[] | null> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("my_taller_kinds");
@@ -125,11 +148,12 @@ export async function getReceptionOrders(): Promise<ReceptionOrder[]> {
   const list = (orders ?? []) as unknown as { id: string; code: string; project_id: string; status: ProductionStatus; status_since: string; created_by: string | null; projects: { name: string } | null }[];
   if (!list.length) return [];
   const ids = list.map((o) => o.id);
-  const [{ data: sups, error: e1 }, { data: files, error: e2 }, state, names, { data: offcuts }, { data: colorRows }] = await Promise.all([
+  const [{ data: sups, error: e1 }, { data: files, error: e2 }, state, names, photos, { data: offcuts }, { data: colorRows }] = await Promise.all([
     db.from("production_order_suppliers").select("id, order_id, supplier_id, supplies, supplies_note, delivery_date, created_at, suppliers(name)").in("order_id", ids).order("created_at"),
     db.from("production_order_files").select("drive_file_id, order_id, kind, name, mime_type, created_at").in("order_id", ids).in("kind", [...DOC_KINDS]).order("created_at"),
     getReceptionState(ids),
     namesOf(list.map((o) => o.created_by)),
+    designerPhotos(db, list.map((o) => o.created_by)),
     db.from("inventory_offcuts").select("supplier_row_id, material, thickness_mm, length_mm, width_mm, qty").in("order_id", ids).order("created_at"),
     db
       .from("production_order_items")
@@ -157,6 +181,7 @@ export async function getReceptionOrders(): Promise<ReceptionOrder[]> {
     projectId: o.project_id,
     projectName: o.projects?.name ?? "Proyecto",
     designerName: o.created_by ? (names.get(o.created_by) ?? null) : null,
+    designerPhotoPath: o.created_by ? (photos.get(o.created_by) ?? null) : null,
     status: o.status,
     statusSince: o.status_since,
     docs: (files ?? [])

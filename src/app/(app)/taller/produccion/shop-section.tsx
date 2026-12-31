@@ -2,15 +2,17 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { ArrowRight, Hammer, Undo2 } from "lucide-react";
+import { ArrowRight, ClipboardCheck, Hammer, Undo2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { DIALOG_STICKY_FOOTER_CLASS, DialogFooter } from "@/components/ui/dialog";
 import { ConfirmButton } from "@/components/shared/confirm-button";
 import { DueDate } from "@/components/shared/due-date";
 import { FormSection } from "@/components/shared/form-section";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { StepPath } from "@/components/shared/step-path";
 import { STATUS, TONE_COLOR } from "@/lib/ui/status";
+import { photoUrl, THUMB_WIDTH } from "@/lib/photo-url";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { nextStatus, previousStatus, type ProductionStatus } from "@/lib/produccion/flow";
 import { lastAuthorization, type BoardOrder, type ProductionAuthorization, type ShopState, type SupervisorOptions } from "@/types/taller-produccion";
@@ -27,13 +29,14 @@ const stageName = (rt: Rt, s: ProductionStatus) => {
 };
 
 /** El recorrido de la orden en el taller con su etapa resaltada; pintura solo si algún ítem lleva. */
-export function ShopSteps({ status, hasPaint }: { status: ProductionStatus; hasPaint: boolean }) {
+export function ShopSteps({ status, hasPaint, className }: { status: ProductionStatus; hasPaint: boolean; className?: string }) {
   const { rt } = useRt();
   const path: ProductionStatus[] = ["recibida"];
   for (let s = nextStatus("recibida", hasPaint || status === "en_pintura"); s; s = nextStatus(s, hasPaint || status === "en_pintura")) path.push(s);
   return (
     <StepPath
       compact
+      className={className}
       current={path.indexOf(status)}
       steps={path.map((s) => ({ key: s, label: stageName(rt, s), icon: STATUS[`order_${s}`].icon, color: TONE_COLOR[STATUS[`order_${s}`].tone] }))}
     />
@@ -59,7 +62,7 @@ function AuthorizationCard({ auth }: { auth: ProductionAuthorization }) {
           <div className="min-w-0">
             <dt className="text-xs text-muted-foreground">{rt("auth_l_received")}</dt>
             <dd className="text-foreground">
-              <PeopleLine people={[{ name: auth.receivedByName }]} />
+              <PeopleLine people={[{ name: auth.receivedByName, photoUrl: auth.receivedBy ? personPhoto(auth.receivedBy) : null }]} />
             </dd>
           </div>
         )}
@@ -144,8 +147,13 @@ export function ShopSummary({ state, action }: { state: ShopState; action?: Reac
   );
 }
 
-/** Lo del taller en la orden abierta: el recorrido, quién arma, lo autorizado y, a quien supervisa, mover la orden. */
-export function ShopSection({ order, options, onMoved }: { order: BoardOrder; options: SupervisorOptions | null; onMoved: (status: ProductionStatus) => void }) {
+/**
+ * Lo del taller en la orden abierta (Carlos, 31 dic: como la ficha de un trabajo de Taller). Devuelve sus piezas para
+ * que la orden las ponga en su lugar: `changeAssemblers` para el «Cambiar» del encabezado, `history` (las autorizaciones
+ * dadas), `footer` (lo que sigue a la derecha y devolver en gris a la izquierda, fijos abajo como en las otras ventanas)
+ * y `dialogs`. Cada etapa se ve igual: solo cambian el botón y los datos que ya hay.
+ */
+export function useShopFlow(order: BoardOrder, options: SupervisorOptions | null, onMoved: (status: ProductionStatus) => void) {
   const { rt } = useRt();
   const [open, setOpen] = React.useState<"assemblers" | "authorization" | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -167,72 +175,130 @@ export function ShopSection({ order, options, onMoved }: { order: BoardOrder; op
     moved(res.data);
   };
 
-  return (
-    <div className="flex flex-col gap-4">
-      {/* El recorrido va en el encabezado de la orden (OrderCard), como en Diseño. Sin nada anotado todavía no hay bloque: solo el botón de lo que sigue. */}
-      {(order.assemblers.length > 0 || order.authorizations.length > 0) && (
-        <ShopSummary
-          state={order}
-          action={
-            options && order.status === "en_armado" ? (
-              <Button size="sm" variant="outline" onClick={() => setOpen("assemblers")}>
-                {rt("change")}
-              </Button>
-            ) : undefined
-          }
-        />
-      )}
-      {options && (next || previous) && (
-        // Lo que sigue es el botón principal (a todo el ancho en el teléfono); devolver queda discreto, en gris.
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between [&>button]:max-sm:w-full">
-          {previous ? (
-            <ConfirmButton
-              icon={Undo2}
-              className="text-muted-foreground"
-              label={rt("return_to", { stage: stageName(rt, previous) })}
-              confirmLabel={rt("go_confirm")}
-              disabled={busy}
-              onConfirm={() => void run(returnAction)}
-            />
-          ) : (
-            <span className="max-sm:hidden" />
-          )}
-          {next === "en_armado" && (
-            <Button onClick={() => setOpen("assemblers")}>
-              {rt("go_en_armado")}
-              <ArrowRight className="size-4" />
-            </Button>
-          )}
-          {(next === "en_pintura" || next === "en_embalaje") && (
-            <Button onClick={() => setOpen("authorization")}>
-              {rt(`go_${next}`)}
-              <ArrowRight className="size-4" />
-            </Button>
-          )}
-          {(next === "en_instalacion" || next === "instalada") && (
-            <Button disabled={busy} onClick={() => void run(advanceAction)}>
-              {rt(`go_${next}`)}
-              <ArrowRight className="size-4" />
-            </Button>
-          )}
+  const history =
+    order.authorizations.length > 0 ? (
+      // Las personas ya van arriba: aquí, el historial de lo autorizado (lo último primero).
+      <FormSection icon={ClipboardCheck} title={rt("sec_auths")}>
+        <div className="flex flex-col gap-3 [&>*:first-child]:border-t-0 [&>*:first-child]:pt-0">
+          {[...order.authorizations].reverse().map((a) => (
+            <AuthorizationCard key={a.id} auth={a} />
+          ))}
         </div>
-      )}
-      {options && open === "assemblers" && <AssemblersDialog order={order} people={options.assemblers} onClose={() => setOpen(null)} onMoved={moved} />}
-      {options && open === "authorization" && (
-        <AuthorizationDialog order={order} kind={next === "en_pintura" ? "pintura" : "embalaje"} options={options} onClose={() => setOpen(null)} onMoved={moved} />
-      )}
+      </FormSection>
+    ) : null;
+
+  const footer =
+    options && (next || previous) ? (
+      <DialogFooter className={`${DIALOG_STICKY_FOOTER_CLASS} flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between [&>button]:max-sm:w-full`}>
+        {previous ? (
+          <ConfirmButton
+            icon={Undo2}
+            className="text-muted-foreground"
+            label={rt("return_to", { stage: stageName(rt, previous) })}
+            confirmLabel={rt("go_confirm")}
+            disabled={busy}
+            onConfirm={() => void run(returnAction)}
+          />
+        ) : (
+          <span className="max-sm:hidden" />
+        )}
+        {next && (
+          <Button disabled={busy} onClick={() => (next === "en_armado" ? setOpen("assemblers") : next === "en_pintura" || next === "en_embalaje" ? setOpen("authorization") : void run(advanceAction))}>
+            {rt(`go_${next}`)}
+            <ArrowRight className="size-4" />
+          </Button>
+        )}
+      </DialogFooter>
+    ) : null;
+
+  const dialogs = options ? (
+    <>
+      {open === "assemblers" && <AssemblersDialog order={order} people={options.assemblers} onClose={() => setOpen(null)} onMoved={moved} />}
+      {open === "authorization" && <AuthorizationDialog order={order} kind={next === "en_pintura" ? "pintura" : "embalaje"} options={options} onClose={() => setOpen(null)} onMoved={moved} />}
+    </>
+  ) : null;
+
+  return { changeAssemblers: options && order.status === "en_armado" ? () => setOpen("assemblers") : undefined, history, footer, dialogs };
+}
+
+/** La diseñadora con la foto de su ficha de Personal (si tiene; si no, su inicial). */
+export function designerOf(order: BoardOrder): { name: string; photoUrl: string | null } | null {
+  if (!order.designerName) return null;
+  return { name: order.designerName, photoUrl: order.designerPhotoPath ? photoUrl("employee-photos", order.designerPhotoPath, THUMB_WIDTH) : null };
+}
+
+/** Quien recibió la orden en esa etapa (el pintor, quien embala), con su foto. */
+function receiverOf(order: BoardOrder, kind: "pintura" | "embalaje"): { name: string; photoUrl: string | null } | null {
+  const a = lastAuthorization(order.authorizations, kind);
+  if (!a?.receivedByName) return null;
+  return { name: a.receivedByName, photoUrl: a.receivedBy ? personPhoto(a.receivedBy) : null };
+}
+
+/** Un dato del encabezado: su nombre arriba y el valor abajo, como la ficha de un trabajo de Taller. */
+export function Fact({ label, children, action }: { label: string; children: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="flex items-center gap-2 text-xs text-muted-foreground">
+        {label}
+        {action}
+      </dt>
+      {/* Alto de la foto: las fechas quedan a la altura de los nombres de al lado. */}
+      <dd className="flex min-h-7 items-center break-words text-foreground">{children}</dd>
     </div>
+  );
+}
+
+/**
+ * Lo del taller dentro del encabezado de la orden (Carlos, 31 dic: como la ficha de un trabajo de Taller): quién arma
+ * (con «Cambiar» mientras se arma), quién pinta o embala y la entrega final acordada. Lo que no aplica todavía, no sale.
+ */
+export function ShopFacts({ order, onChangeAssemblers }: { order: BoardOrder; onChangeAssemblers?: () => void }) {
+  const { rt } = useRt();
+  const paint = lastAuthorization(order.authorizations, "pintura");
+  const painter = receiverOf(order, "pintura");
+  const packer = receiverOf(order, "embalaje");
+  return (
+    <>
+      {order.assemblers.length > 0 && (
+        <Fact
+          label={rt("assembled_by")}
+          action={
+            onChangeAssemblers && (
+              <button type="button" className="font-medium text-primary hover:underline" onClick={onChangeAssemblers}>
+                {rt("change")}
+              </button>
+            )
+          }
+        >
+          <PeopleLine people={order.assemblers.map((p) => ({ name: p.name, photoUrl: personPhoto(p) }))} />
+        </Fact>
+      )}
+      {painter && (
+        <Fact label={rt("paint_by")}>
+          <PeopleLine people={[painter]} />
+        </Fact>
+      )}
+      {packer && (
+        <Fact label={rt("pack_by")}>
+          <PeopleLine people={[packer]} />
+        </Fact>
+      )}
+      {paint?.finalDate && (
+        <Fact label={rt("f_final_date")}>
+          <DueDate dueDate={paint.finalDate} done={order.status === "instalada"} gender="f" />
+        </Fact>
+      )}
+    </>
   );
 }
 
 /** Quién tiene la orden según su etapa (Carlos, 22 dic: con sus caras, como Diseño): la diseñadora hasta que se arma, los
  * que arman, el pintor, quien recibe en embalaje. */
 export function orderPeople(order: BoardOrder): { name: string; photoUrl?: string | null }[] {
-  const receiver = (kind: "pintura" | "embalaje") => lastAuthorization(order.authorizations, kind)?.receivedByName;
   if (order.status === "en_armado") return order.assemblers.map((p) => ({ name: p.name, photoUrl: personPhoto(p) }));
-  const r = order.status === "en_pintura" ? receiver("pintura") : order.status === "en_embalaje" ? receiver("embalaje") : null;
-  if (r) return [{ name: r }];
-  return order.designerName ? [{ name: order.designerName }] : [];
+  const r = order.status === "en_pintura" ? receiverOf(order, "pintura") : order.status === "en_embalaje" ? receiverOf(order, "embalaje") : null;
+  if (r) return [r];
+  return order.designerName ? [designerOf(order)!] : [];
 }
 
 /** En la tarjeta, la entrega final acordada al pasar a pintura (las personas van en el pie, con `orderPeople`). */

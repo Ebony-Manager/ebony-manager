@@ -34,6 +34,8 @@ export interface ProductionAuthorization {
   notes: string | null;
   approvedByName: string | null;
   receivedByName: string | null;
+  /** Quien recibe, con su foto (pintor o quien embala). */
+  receivedBy: ProductionPerson | null;
   createdAt: string;
 }
 

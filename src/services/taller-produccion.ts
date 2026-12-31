@@ -62,6 +62,7 @@ export async function getShopStates(orderIds: string[]): Promise<Map<string, Sho
               notes: a.notes,
               approvedByName: a.approved_by ? (approvers.get(a.approved_by) ?? null) : null,
               receivedByName: person(a.received_employee_id, a.received_contractor_id)?.name ?? null,
+              receivedBy: person(a.received_employee_id, a.received_contractor_id),
               createdAt: a.created_at,
             }),
           ),

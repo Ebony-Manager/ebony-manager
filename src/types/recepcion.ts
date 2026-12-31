@@ -85,6 +85,8 @@ export interface ReceptionOrder {
   projectId: string;
   projectName: string;
   designerName: string | null;
+  /** Foto de su ficha de Personal (`employee-photos`), si tiene. */
+  designerPhotoPath: string | null;
   status: ProductionStatus;
   statusSince: string;
   docs: ReceptionDoc[];

@@ -30,7 +30,7 @@ import { TallerTabs, type TallerTab } from "../taller-tabs";
 import { DueDate } from "@/components/shared/due-date";
 import { addIssueAction, receiveAction, reopenIssueAction, resolveIssueAction } from "./actions";
 import { ItemsLine, ItemsList } from "../produccion/item-marks";
-import { PeopleLine, ShopSection, ShopSteps, ShopTileLine, orderPeople } from "../produccion/shop-section";
+import { Fact, PeopleLine, ShopFacts, ShopSteps, ShopTileLine, designerOf, orderPeople, useShopFlow } from "../produccion/shop-section";
 import { TINTED_HEADER_CLASS, tintedHeader } from "@/components/shared/step-path";
 import { daysInStage, daysLabel, useTd } from "@/app/(app)/diseno/shared";
 import { DeliveryStateBadge, IssueCard, PhotoPicker, PhotoStrip, useRt, type PickedPhoto, type Rt } from "./reception-shared";
@@ -156,11 +156,11 @@ function OrderTile({ order, rt, onOpen }: { order: BoardOrder; rt: Rt; onOpen: (
 }
 
 /** Cuánto lleva la orden en su etapa: «hace 3 días» / «hoy» (las mismas palabras que el tablero de Diseño). */
-function StageAge({ since }: { since: string }) {
+function StageAge({ since, className }: { since: string; className?: string }) {
   const { td } = useTd();
   const n = daysInStage({ stageSince: since });
   return (
-    <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+    <span className={cn("flex shrink-0 items-center gap-1 text-xs text-muted-foreground", className)}>
       <Clock className="size-3.5" />
       {n === 0 ? td("in_stage_today") : td("in_stage_since", { days: daysLabel(td, n) })}
     </span>
@@ -169,42 +169,47 @@ function StageAge({ since }: { since: string }) {
 
 function OrderCard({ order, supervisor, onMoved, rt }: { order: BoardOrder; supervisor: SupervisorOptions | null; onMoved: (status: ProductionStatus) => void; rt: Rt }) {
   const open = order.deliveries.reduce((n, d) => n + d.issues.filter((i) => i.status !== "resuelta").length, 0);
+  const shop = useShopFlow(order, supervisor, onMoved);
+  const designer = designerOf(order);
   return (
     // Va dentro de la ventana: sin borde propio (no tarjeta sobre tarjeta) y con aire a la derecha para la X.
     <section className="flex flex-col gap-4">
-      {/* Encabezado como la orden de Diseño y los trabajos de Taller: el color de su etapa, qué orden es y su recorrido
-          (sin repetir la etapa en una cápsula aparte), y desde cuándo está ahí. */}
+      {/* Encabezado como la ficha de un trabajo de Taller (Carlos, 31 dic): el color de su etapa, qué orden es, el
+          recorrido a la izquierda bajo el título y, abajo, cada dato con su nombre: quién la diseñó, desde cuándo está en
+          la etapa y lo del taller que ya hay (quién arma, pinta o embala, la entrega final). Igual en todas las etapas. */}
       <div className={TINTED_HEADER_CLASS} style={tintedHeader(TONE_COLOR[STATUS[`order_${order.status}`].tone])}>
-        <div className="min-w-0 pr-8">
-          <p className="text-base font-semibold text-foreground">
-            {order.code} · {order.projectName}
-          </p>
-          {order.designerName && (
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-              <span>{rt("designer")}:</span>
-              <PeopleLine people={[{ name: order.designerName }]} className="text-foreground" />
-            </p>
-          )}
-        </div>
+        <p className="min-w-0 pr-8 text-base font-semibold text-foreground">
+          {order.code} · {order.projectName}
+        </p>
         {order.status === "pedida" ? (
           <div className="flex flex-wrap gap-1.5">
             <StatusBadge status="order_pedida">{rt("order_status_pedida")}</StatusBadge>
             {open > 0 && <StatusBadge status="reception_con_problemas">{rt("open_issues", { n: open })}</StatusBadge>}
           </div>
         ) : (
-          <>
-            <ShopSteps status={order.status} hasPaint={order.items.some((i) => i.needsPaint)} />
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-              <StageAge since={order.statusSince} />
-              {open > 0 && <StatusBadge status="reception_con_problemas">{rt("open_issues", { n: open })}</StatusBadge>}
-            </div>
-          </>
+          <ShopSteps status={order.status} hasPaint={order.items.some((i) => i.needsPaint)} className="justify-start" />
         )}
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-border/60 pt-3 text-sm">
+          {designer && (
+            <Fact label={rt("designer")}>
+              <PeopleLine people={[designer]} />
+            </Fact>
+          )}
+          {order.status !== "pedida" && (
+            <Fact label={rt("in_stage_l")}>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <StageAge since={order.statusSince} className="text-sm text-foreground" />
+                {open > 0 && <StatusBadge status="reception_con_problemas">{rt("open_issues", { n: open })}</StatusBadge>}
+              </span>
+            </Fact>
+          )}
+          {order.status !== "pedida" && <ShopFacts order={order} onChangeAssemblers={shop.changeAssemblers} />}
+        </dl>
       </div>
 
       {order.items.length > 0 && <ItemsList items={order.items} />}
 
-      {order.status !== "pedida" && <ShopSection order={order} options={supervisor} onMoved={onMoved} />}
+      {order.status !== "pedida" && shop.history}
 
       {/* Por recibir: las entregas son lo principal. Ya recibida, quedan como historial plegado (Carlos, 22 dic), salvo
           que tenga un problema abierto, que se ve. */}
@@ -256,6 +261,8 @@ function OrderCard({ order, supervisor, onMoved, rt }: { order: BoardOrder; supe
           })}
         </p>
       )}
+      {order.status !== "pedida" && shop.footer}
+      {shop.dialogs}
     </section>
   );
 }

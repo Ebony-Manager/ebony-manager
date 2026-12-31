@@ -35,12 +35,13 @@ export function StepPath({
         const now = k === current;
         const Icon = s.icon;
         return (
-          <li key={s.key} className="flex items-center gap-1.5">
+          <li key={s.key} className={cn("flex items-center gap-1.5", compact && "max-sm:gap-1")}>
             {k > 0 && <span className={cn("h-px w-4", (compact || steps.length > 3) && "max-sm:w-2.5", done || now ? "bg-foreground/30" : "bg-border")} aria-hidden />}
             <span
               aria-current={now ? "step" : undefined}
               title={s.label}
-              className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5", now ? "font-semibold ring-1 ring-current" : done ? "text-muted-foreground" : "text-muted-foreground/60")}
+              // Compacto en el teléfono: los pasos que son solo ícono, sin el aire de una cápsula (así caben los 6 en una línea).
+              className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5", compact && !now && "max-sm:px-1", now ? "font-semibold ring-1 ring-current" : done ? "text-muted-foreground" : "text-muted-foreground/60")}
               style={now ? { color: s.color } : undefined}
             >
               {done ? <CircleCheck className="size-3.5 text-success" /> : <Icon className="size-3.5" />}
