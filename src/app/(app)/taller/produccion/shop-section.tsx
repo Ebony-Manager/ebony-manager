@@ -235,13 +235,10 @@ function receiverOf(order: BoardOrder, kind: "pintura" | "embalaje"): { name: st
 }
 
 /** Un dato del encabezado: su nombre arriba y el valor abajo, como la ficha de un trabajo de Taller. */
-export function Fact({ label, children, action }: { label: string; children: React.ReactNode; action?: React.ReactNode }) {
+export function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="flex items-center gap-2 text-xs text-muted-foreground">
-        {label}
-        {action}
-      </dt>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
       {/* Alto de la foto: las fechas quedan a la altura de los nombres de al lado. */}
       <dd className="flex min-h-7 items-center break-words text-foreground">{children}</dd>
     </div>
@@ -260,17 +257,20 @@ export function ShopFacts({ order, onChangeAssemblers }: { order: BoardOrder; on
   return (
     <>
       {order.assemblers.length > 0 && (
-        <Fact
-          label={rt("assembled_by")}
-          action={
-            onChangeAssemblers && (
-              <button type="button" className="font-medium text-primary hover:underline" onClick={onChangeAssemblers}>
-                {rt("change")}
-              </button>
-            )
-          }
-        >
-          <PeopleLine people={order.assemblers.map((p) => ({ name: p.name, photoUrl: personPhoto(p) }))} />
+        <Fact label={rt("assembled_by")}>
+          {/* Se cambia tocando sus caras, como la diseñadora en la ficha del ítem de Diseño (Carlos, 31 dic: sin botón aparte). */}
+          {onChangeAssemblers ? (
+            <button
+              type="button"
+              title={rt("change")}
+              onClick={onChangeAssemblers}
+              className="-ml-0.5 flex min-w-0 max-w-full items-center rounded-full py-0.5 pr-2 pl-0.5 text-left hover:bg-card/70"
+            >
+              <PeopleLine people={order.assemblers.map((p) => ({ name: p.name, photoUrl: personPhoto(p) }))} />
+            </button>
+          ) : (
+            <PeopleLine people={order.assemblers.map((p) => ({ name: p.name, photoUrl: personPhoto(p) }))} />
+          )}
         </Fact>
       )}
       {painter && (
