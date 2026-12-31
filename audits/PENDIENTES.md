@@ -6,15 +6,7 @@
 
 | Fecha aviso | Commit | Pantallas | Qué falta |
 |---|---|---|---|
-| 22 dic | `c40065d` | **Diseño · orden de producción**: bloque «En el taller» y su recorrido. | Verlo con una orden en armado o pintura (todavía no hay ninguna). |
+| 22 dic | `c40065d` | **Diseño · orden de producción**: bloque «En el taller» y su recorrido. | Verlo con una orden en armado (ya hay: OP-005). Ver si conviene el mismo encabezado con datos que la orden de Producción (31 dic). |
 | 27 dic | `ebbf98f`→`4a2c3c9` | **Solicitudes de dinero**: pedir (empleado), «Por aprobar» y «Por entregar» (Pagos → Préstamos). | Verlo con una solicitud real hecha desde la app (las tarjetas ya se vieron con datos de ejemplo el 27 dic). |
 | 25–27 dic | `9e2b0d3`→`ff8b8cb` | **Ponchar**: con la cámara dentro de la pantalla, sin conexión (no se pierde) y la rechazada por WhatsApp; también `/ponchar` dentro de la app. | Verlo en un Android de verdad con el enlace de un empleado (Sebastián o Dimas). |
 | 30 dic | `1184532` `4c95a36` | **Registro de personal**: bandeja «Nuevos registros» de Personal y el paso de la firma. | Verlo cuando llegue el primer registro (el resto se recorrió en el celular el 30 dic). |
-
-## Esperando a la sesión de módulos
-### Fotos de las personas en Producción (22 dic)
-En Producción ya salen las caras (PersonAvatar) de quien tiene la orden. Los armadores traen foto; la diseñadora y quien
-recibe (pintor, embalaje) solo traen el nombre y salen con su inicial. Hace falta el dato:
-- `ReceptionOrder`: la foto de la diseñadora (su ficha en Personal, `employee-photos`), p. ej. `designerPhotoPath`.
-- `ProductionAuthorization`: quien recibe como persona (`kind`, `id`, `photoPath`) además de `receivedByName`.
-Con eso, en `shop-section.tsx` `orderPeople()` y `PeopleLine` ponen la foto sin más cambios.

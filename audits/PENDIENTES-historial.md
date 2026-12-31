@@ -5,7 +5,9 @@
 > invitación a activar notificaciones, «Compartir» de muestras y su imagen, mapa de ponchadas (sin el fondo: aquí está
 > bloqueado), aviso del décimo (por código: en diciembre ya estaba llenado, así que bien que no salga) y la barra del
 > celular de una sola área (almacén, taller y caja, con y sin Ponchar; vista con datos de ejemplo). También el selector de
-> la quincena con más espacio (Carlos aprobó solo eso: las flechas < > se quedan sin nombre).
+> la quincena con más espacio (Carlos aprobó solo eso: las flechas < > se quedan sin nombre). Y la orden de Producción
+> rehecha como la ficha de Taller (`3ba6624`): recorrido a la izquierda, datos con nombre y foto en el encabezado (la
+> diseñadora y quien recibe ya traen su foto: lo hizo diseño, no hizo falta la sesión de módulos), botones fijos abajo.
 
 > Cuando la sesión de desarrollo sube algo que toca pantallas, avisa a la sesión «Diseño (barrido y auditor)» y se
 > anota aquí. Se revisa el miércoles (o antes si Carlos lo pide). Al revisarlo, se tacha con la fecha.
