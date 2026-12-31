@@ -6,7 +6,7 @@ import { buildRulesDocument, fullRules } from "./rules-document";
 
 describe("reglamento completo", () => {
   it("el del contratista no lo trata como empleado", () => {
-    expect(JSON.stringify(fullRules("contractor"))).not.toMatch(/salario|empleo|uniforme|camiseta|ponch|jornada|horas extra|indrive|undefined|null/i);
+    expect(JSON.stringify(fullRules("contractor"))).not.toMatch(/salario|empleo|uniforme|camiseta|ponch|jornada|horas extra|indrive|\$|undefined|null/i);
   });
 
   it("se arman los dos, en pocas hojas", async () => {

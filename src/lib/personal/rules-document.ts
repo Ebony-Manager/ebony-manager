@@ -113,7 +113,32 @@ const EMPLOYEE: Section[] = [
 const byTitle = (title: string) => EMPLOYEE.find((s) => s.title === title)!;
 
 // El contratista no lleva horario, ponchada, horas extra ni uniforme: no es empleado. InDrive tampoco va (Carlos, 31 dic).
+// Pagos, calidad y transporte vienen de la «Tabla de costos» impresa; los precios NO se ponen aquí: solo van en papel.
 const CONTRACTOR: Section[] = [
+  {
+    title: "Pagos y cobros",
+    points: [
+      "Los pagos se hacen los días 1 y 16 de cada mes, según el avance del proyecto en fábrica o en instalación.",
+      "Entrega tu hoja de cuentas a contabilidad 2 días antes del día de pago. Si la entregas tarde, se paga en la próxima quincena.",
+      "Tu tabla de precios te la entrega la oficina impresa.",
+    ],
+  },
+  {
+    title: "Control de calidad",
+    points: [
+      "Armado: no se paga completo hasta tener el recibido y visto bueno de Control de Calidad.",
+      "Instalación: no se paga completa hasta tener el recibido y visto bueno de Control de Calidad y del cliente final.",
+      "Los reprocesos que causes se te descuentan, según lo establecido por Ebony.",
+    ],
+  },
+  {
+    title: "Instalaciones y transporte",
+    points: [
+      "Cumple el horario de cada proyecto.",
+      "Ebony envía el material y las herramientas al proyecto para empezar la instalación.",
+      "Tu transporte para ir y volver de los proyectos va por tu cuenta, también los viajes adicionales.",
+    ],
+  },
   {
     title: "Seguridad e incidentes",
     points: ["Informa de inmediato a la empresa cualquier accidente o condición de trabajo insegura.", byTitle("Seguridad e incidentes").points[1]],
