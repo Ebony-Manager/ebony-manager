@@ -4,7 +4,7 @@ import { hasExplicitModule, type AccessSubject, type AppModule } from "@/lib/aut
 import type { DeliveryKind } from "@/lib/deliveries/acta-form";
 
 /**
- * Accesos rápidos a formularios de JotForm: botones en «Más» (celular) y en
+ * Accesos rápidos a formularios (los de JotForm que quedan y el registro de la app): botones en «Más» (celular) y en
  * el menú de perfil (computadora), sin crear pantallas. Cada uno pide su
  * permiso (grupo «Accesos rápidos» en Settings → Usuarios; a elección, ni el
  * admin los tiene si no se los marcan). `open` abre el
@@ -27,8 +27,8 @@ export const QUICK_LINKS: QuickLink[] = [
   // Jefa de taller: autorizaciones (formularios firmados en JotForm).
   { key: "auth-pintura", href: "https://form.jotform.com/251893102532149", icon: PaintBucket, label: strings.nav.form_pintura, module: "form_autorizaciones", action: "project", kind: "pintura" },
   { key: "auth-embalaje", href: "https://form.jotform.com/252224493029859", icon: Package, label: strings.nav.form_embalaje, module: "form_autorizaciones", action: "project", kind: "embalaje" },
-  // «Registro Empleado»: llega a Personal → Nuevos registros (webhook).
-  { key: "registro", href: "https://form.jotform.com/232606019835052", icon: UserPlus, label: strings.nav.form_registro, module: "form_registro", action: "share" },
+  // El registro de la app (/registro): llega a Personal → Nuevos registros.
+  { key: "registro", href: "https://admin.ebonypanama.com/registro", icon: UserPlus, label: strings.nav.form_registro, module: "form_registro", action: "share" },
 ];
 
 // Solo a quien lo tiene marcado, también el admin (no los recibe por ser admin).

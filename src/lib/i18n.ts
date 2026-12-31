@@ -3252,15 +3252,15 @@ export const strings = {
     },
     mod_accesos: { es: "Accesos rápidos", en: "Quick links" },
     mod_accesos_hint: {
-      es: "Botones en el menú a formularios de JotForm. Solo son enlaces: no dan acceso a datos.",
-      en: "Menu buttons to JotForm forms. Just links: they give no access to data.",
+      es: "Botones en el menú a formularios. Solo son enlaces: no dan acceso a datos.",
+      en: "Menu buttons to forms. Just links: they give no access to data.",
     },
     mod_form_autorizaciones: { es: "Autorizaciones de taller", en: "Workshop authorizations" },
     mod_form_autorizaciones_hint: { es: "Autorización a Pintura y Autorización a Embalaje.", en: "Painting and packing authorizations." },
     mod_form_registro: { es: "Compartir registro de empleado", en: "Share employee registration" },
     mod_form_registro_hint: {
-      es: "Mandar el enlace del formulario «Registro Empleado» a quien entra a trabajar (llega a Nuevos registros).",
-      en: "Send the “Registro Empleado” form link to new hires (it lands in New registrations).",
+      es: "Mandar el enlace de registro a quien entra a trabajar (llega a Nuevos registros).",
+      en: "Send the registration link to new hires (it lands in New registrations).",
     },
     mod_directorio: { es: "Directorio", en: "Directory" },
     mod_directorio_hint: {
