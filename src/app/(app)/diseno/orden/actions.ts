@@ -10,6 +10,9 @@ import { orderMissing, supplierCounts } from "@/lib/produccion/missing";
 import * as diseno from "@/services/diseno";
 import * as produccion from "@/services/produccion";
 import * as reservas from "@/services/reservas";
+import { getOrderAfterDesign } from "@/services/order-shop";
+import type { ReceptionDelivery } from "@/types/recepcion";
+import type { ShopState } from "@/types/taller-produccion";
 import {
   EDITABLE_ORDER_STATUSES,
   ORDER_FILE_KINDS,
@@ -402,6 +405,9 @@ export type OrderBundle = {
   colors: Awaited<ReturnType<typeof produccion.getColorOptions>>;
   freeItems: Awaited<ReturnType<typeof diseno.getProjectItems>>;
   supplierOptions: Awaited<ReturnType<typeof produccion.getSupplierOptions>>;
+  /** Entregas al taller y lo del taller (como en la página de la orden). */
+  deliveries?: ReceptionDelivery[];
+  shop?: ShopState;
   canApprove: boolean;
   /** Puede «Volver a editar» una orden en revisión: la diseñadora (quien no aprueba, o quien la hizo). */
   canWithdraw: boolean;
@@ -413,17 +419,19 @@ export async function getOrderBundleAction(orderId: string): Promise<Result<Orde
   return run(async () => {
     const order = await produccion.getOrder(orderId);
     if (!order) throw new Error("Esa orden ya no existe.");
-    const [rates, hardwareItems, colors, items, orders, supplierOptions] = await Promise.all([
+    const [rates, hardwareItems, colors, items, orders, supplierOptions, after] = await Promise.all([
       produccion.getLaborRateOptions().catch(() => []),
       produccion.getHardwareVariantOptions().catch(() => []),
       produccion.getColorOptions(order.projectId).catch(() => []),
       diseno.getProjectItems(order.projectId).catch(() => []),
       produccion.getOrderSummaries({ projectId: order.projectId }).catch(() => []),
       produccion.getSupplierOptions().catch(() => []),
+      getOrderAfterDesign(order),
     ]);
     const taken = new Set(orders.flatMap((o) => o.itemIds));
     return {
       order,
+      ...after,
       rates,
       hardwareItems,
       colors,

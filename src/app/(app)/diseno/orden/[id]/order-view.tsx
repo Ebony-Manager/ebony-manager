@@ -26,7 +26,7 @@ import { Field, useField } from "@/components/shared/field";
 import { FormSection } from "@/components/shared/form-section";
 import type { ReceptionDelivery } from "@/types/recepcion";
 import { DeliveriesBlock } from "./deliveries-block";
-import { ShopSummary } from "@/app/(app)/taller/produccion/shop-section";
+import { ShopFacts, ShopSummary } from "@/app/(app)/taller/produccion/shop-section";
 import { PRODUCTION_STATUSES } from "@/lib/produccion/flow";
 import type { ShopState } from "@/types/taller-produccion";
 import { STATUS, TONE_COLOR } from "@/lib/ui/status";
@@ -230,7 +230,14 @@ export function OrderView({
             {/* Computadora: el botón arriba a la derecha. */}
             {headerAction && <div className="hidden sm:block">{headerAction}</div>}
           </DialogHeader>
-          <OrderSteps status={order.status} to={to} />
+          {/* El recorrido a la izquierda, bajo el título, como en Producción y los trabajos de Taller (Carlos, 31 dic). */}
+          <OrderSteps status={order.status} to={to} className="justify-start" />
+          {/* Ya en el taller: quién arma, pinta y embala, con su foto, y la entrega final (lo mismo que ve Producción). */}
+          {shop && (shop.assemblers.length > 0 || shop.authorizations.length > 0) && (
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-border/60 pt-3 text-sm">
+              <ShopFacts order={{ ...shop, status: order.status }} />
+            </dl>
+          )}
           {/* Teléfono: el botón debajo del recorrido, a todo el ancho (no queda entre el título y las etapas). */}
           {headerAction && <div className="sm:hidden [&>button]:w-full">{headerAction}</div>}
         </div>

@@ -83,7 +83,7 @@ export function OrderChecklist({
 
 /** El recorrido de la orden (Borrador → En revisión → Aprobada → Pedida) con la etapa actual resaltada en su color. */
 const DESIGN_PATH: OrderStatus[] = ["borrador", "en_revision", "aprobada", "pedida", "recibida"];
-export function OrderSteps({ status, to }: { status: OrderStatus; to: To }) {
+export function OrderSteps({ status, to, className }: { status: OrderStatus; to: To; className?: string }) {
   // «Por corregir» se ve en el lugar de Borrador (vuelve a la diseñadora), con su color.
   const shown = status === "por_corregir" ? "borrador" : status;
   // Ya en el taller, el recorrido que importa es el del taller.
@@ -91,6 +91,7 @@ export function OrderSteps({ status, to }: { status: OrderStatus; to: To }) {
   const at = ORDER_PATH.indexOf(shown);
   return (
     <StepPath
+      className={className}
       current={at < 0 ? ORDER_PATH.length : at}
       steps={ORDER_PATH.map((s, k) => {
         const key = k === at ? status : s;

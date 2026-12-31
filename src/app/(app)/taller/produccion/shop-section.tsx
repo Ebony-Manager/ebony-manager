@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import toast from "react-hot-toast";
-import { ArrowRight, ClipboardCheck, Hammer, Undo2 } from "lucide-react";
+import { ArrowRight, ClipboardCheck, Undo2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DIALOG_STICKY_FOOTER_CLASS, DialogFooter } from "@/components/ui/dialog";
@@ -122,27 +122,18 @@ export function PeopleLine({ people, className }: { people: { name: string; phot
   );
 }
 
-/** Quién arma y las autorizaciones dadas. Se ve igual en Taller y en la orden de Diseño. */
-export function ShopSummary({ state, action }: { state: ShopState; action?: React.ReactNode }) {
+/** Las autorizaciones dadas (lo último primero): historial bajo los ítems. Quién arma, pinta o embala va arriba, en el
+ * encabezado (`ShopFacts`). Igual en Taller y en la orden de Diseño; sin autorizaciones, nada. */
+export function ShopSummary({ state }: { state: ShopState }) {
   const { rt } = useRt();
+  if (state.authorizations.length === 0) return null;
   return (
-    <FormSection icon={Hammer} title={rt("sec_shop")} action={action}>
-      {state.assemblers.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{rt("no_assembler")}</p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          <span className="text-muted-foreground">{rt("assembled_by")}:</span>
-          {state.assemblers.map((p) => (
-            <span key={`${p.kind}:${p.id}`} className="inline-flex items-center gap-2 text-foreground">
-              <PersonAvatar name={p.name} photoUrl={personPhoto(p)} />
-              {p.name}
-            </span>
-          ))}
-        </div>
-      )}
-      {[...state.authorizations].reverse().map((a) => (
-        <AuthorizationCard key={a.id} auth={a} />
-      ))}
+    <FormSection icon={ClipboardCheck} title={rt("sec_auths")}>
+      <div className="flex flex-col gap-3 [&>*:first-child]:border-t-0 [&>*:first-child]:pt-0">
+        {[...state.authorizations].reverse().map((a) => (
+          <AuthorizationCard key={a.id} auth={a} />
+        ))}
+      </div>
     </FormSection>
   );
 }
@@ -175,17 +166,7 @@ export function useShopFlow(order: BoardOrder, options: SupervisorOptions | null
     moved(res.data);
   };
 
-  const history =
-    order.authorizations.length > 0 ? (
-      // Las personas ya van arriba: aquí, el historial de lo autorizado (lo último primero).
-      <FormSection icon={ClipboardCheck} title={rt("sec_auths")}>
-        <div className="flex flex-col gap-3 [&>*:first-child]:border-t-0 [&>*:first-child]:pt-0">
-          {[...order.authorizations].reverse().map((a) => (
-            <AuthorizationCard key={a.id} auth={a} />
-          ))}
-        </div>
-      </FormSection>
-    ) : null;
+  const history = <ShopSummary state={order} />;
 
   const footer =
     options && (next || previous) ? (
@@ -228,7 +209,7 @@ export function designerOf(order: BoardOrder): { name: string; photoUrl: string 
 }
 
 /** Quien recibió la orden en esa etapa (el pintor, quien embala), con su foto. */
-function receiverOf(order: BoardOrder, kind: "pintura" | "embalaje"): { name: string; photoUrl: string | null } | null {
+function receiverOf(order: ShopState, kind: "pintura" | "embalaje"): { name: string; photoUrl: string | null } | null {
   const a = lastAuthorization(order.authorizations, kind);
   if (!a?.receivedByName) return null;
   return { name: a.receivedByName, photoUrl: a.receivedBy ? personPhoto(a.receivedBy) : null };
@@ -249,7 +230,7 @@ export function Fact({ label, children }: { label: string; children: React.React
  * Lo del taller dentro del encabezado de la orden (Carlos, 31 dic: como la ficha de un trabajo de Taller): quién arma
  * (con «Cambiar» mientras se arma), quién pinta o embala y la entrega final acordada. Lo que no aplica todavía, no sale.
  */
-export function ShopFacts({ order, onChangeAssemblers }: { order: BoardOrder; onChangeAssemblers?: () => void }) {
+export function ShopFacts({ order, onChangeAssemblers }: { order: ShopState & { status: ProductionStatus | string }; onChangeAssemblers?: () => void }) {
   const { rt } = useRt();
   const paint = lastAuthorization(order.authorizations, "pintura");
   const painter = receiverOf(order, "pintura");
