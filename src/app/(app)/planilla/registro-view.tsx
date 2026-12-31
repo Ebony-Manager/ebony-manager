@@ -397,13 +397,13 @@ export function RegistroView({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex w-full items-center gap-1 rounded-lg border border-border bg-card px-1 sm:w-auto">
+        <div className="flex w-full items-center gap-0.5 rounded-lg border border-border bg-card px-1 sm:w-auto sm:gap-1">
           <Button variant="ghost" size="icon" className="size-8 sm:size-7" onClick={() => shiftPeriod(-1)}>
             <ChevronLeft className="size-4" />
           </Button>
           {/* Ir directo a una quincena: año + mes/quincena. */}
           <Select value={String(period.year)} onValueChange={(v) => setPeriod((p) => ({ ...p, year: Number(v) }))}>
-            <SelectTrigger aria-label={tt("period_year_label")} className="h-7 w-[78px] border-0 bg-transparent px-2 text-sm font-medium shadow-none">
+            <SelectTrigger aria-label={tt("period_year_label")} className="h-7 w-[68px] border-0 bg-transparent px-1.5 text-sm font-medium shadow-none sm:w-[78px] sm:px-2">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -422,7 +422,7 @@ export function RegistroView({
             }}
           >
             {/* Ancho para «Septiembre · 2da Quincena» con la flecha aparte; si no cabe (celular angosto), se corta con «…» en vez de quedar debajo de la flecha (Carlos, 31 dic). */}
-            <SelectTrigger aria-label={tt("period_pick_label")} className="h-7 min-w-0 flex-1 border-0 bg-transparent px-2 text-sm font-medium shadow-none sm:w-[240px] sm:flex-none [&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:truncate">
+            <SelectTrigger aria-label={tt("period_pick_label")} className="h-7 min-w-0 flex-1 border-0 bg-transparent px-1.5 text-sm sm:px-2 font-medium shadow-none sm:w-[240px] sm:flex-none [&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:truncate">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="max-h-80">
