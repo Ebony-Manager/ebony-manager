@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatPhonePA } from "@/lib/almacen/inventory";
 import type { Database, Json } from "@/types/database";
 import type {
-  AdjustmentReason,
+  AdjustmentReason, AdjustmentRequest,
   InternalUse,
   LineDestination,
   InventoryCategory,
@@ -786,6 +786,42 @@ export async function registerAdjustment(reason: AdjustmentReason, notes: string
   });
   fail(error);
   return data as string;
+}
+
+/** Pedir un ajuste (Almacén sin el permiso de Ajustes): queda pendiente de aprobación. */
+export async function requestAdjustment(reason: AdjustmentReason, notes: string, counted: boolean, lines: { variantId: string; qty: number }[]): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("request_inventory_adjustment", {
+    p_reason: reason,
+    p_notes: notes,
+    p_counted: counted,
+    p_lines: lines.map((l) => ({ variant_id: l.variantId, qty: l.qty })) as Json,
+  });
+  fail(error);
+}
+
+export async function reviewAdjustment(id: string, approve: boolean, note: string | null): Promise<void> {
+  const supabase = await createClient();
+  fail((await supabase.rpc("review_inventory_adjustment", { p_id: id, p_approve: approve, p_note: note })).error);
+}
+
+/** Los ajustes pedidos que esperan aprobación, el más viejo primero. */
+export async function getPendingAdjustments(): Promise<AdjustmentRequest[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("inventory_adjustment_requests")
+    .select("id, reason, notes, lines, created_by_name, created_at")
+    .eq("status", "pendiente")
+    .order("created_at");
+  fail(error);
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    reason: r.reason as AdjustmentReason,
+    notes: r.notes,
+    createdByName: r.created_by_name,
+    createdAt: r.created_at,
+    lines: (r.lines as { variant_id: string; qty: number }[]).map((l) => ({ variantId: l.variant_id, qty: Number(l.qty) })),
+  }));
 }
 
 // ── Herramientas (Etapa 2) ──────────────────────────────────────────────

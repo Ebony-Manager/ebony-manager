@@ -126,7 +126,7 @@ const CONTRACTOR: Section[] = [
   {
     title: "Entrega y control de calidad",
     points: [
-      "Si eres ebanista, eres responsable de entregar el mobiliario completo y con todo instalado, incluidos sus accesorios y herrajes.",
+      "Si eres ebanista, eres responsable de entregar el mobiliario completo y con todo instalado, incluidos sus accesorios y herrajes. No incluye instalar las luces: eso lo hace el eléctrico.",
       "Armado: no se paga completo hasta tener el recibido y visto bueno de Control de Calidad.",
       "Instalación: no se paga completa hasta tener el recibido y visto bueno de Control de Calidad y del cliente final.",
       "Los reprocesos que causes se te descuentan, según lo establecido por Ebony.",

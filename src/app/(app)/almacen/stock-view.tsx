@@ -5,7 +5,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ClipboardList, History, List, Plus, SlidersHorizontal } from "lucide-react";
 
-import type { InventoryCategory, InventoryItem, Supplier } from "@/types/almacen";
+import type { AdjustmentRequest, InventoryCategory, InventoryItem, Supplier } from "@/types/almacen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,6 +16,7 @@ import { matchesSearch, normalizeSearchText } from "@/lib/search";
 import { PAGE_CLASS } from "@/components/shared/page-header";
 import { ItemDialog } from "./item-dialog";
 import { AdjustmentDialog } from "./adjustment-dialog";
+import { PendingAdjustments } from "./pending-adjustments";
 import { EmptyBox, ItemThumb, PageHeader, SearchBox, StockBadge, qtyWithUnit, useTa } from "./shared";
 import { STATUS, TONE_TEXT } from "@/lib/ui/status";
 
@@ -29,6 +30,7 @@ export function StockView({
   items,
   categories,
   suppliers,
+  pending,
   canEdit,
   canCosts,
   canValue,
@@ -37,11 +39,13 @@ export function StockView({
   items: InventoryItem[];
   categories: InventoryCategory[];
   suppliers: Supplier[];
+  /** Ajustes pedidos que esperan aprobación. */
+  pending: AdjustmentRequest[];
   canEdit: boolean;
   canCosts: boolean;
   /** El valor total del inventario: solo con Costos del almacén. */
   canValue: boolean;
-  /** Con "Ajustes de inventario": botón Ajustar (conteo, daño, pérdida, corrección). */
+  /** Con "Ajustes de inventario" ajusta directo y aprueba los pedidos; sin él, lo pide. */
   canAdjust: boolean;
 }) {
   const { ta, lang } = useTa();
@@ -50,6 +54,7 @@ export function StockView({
   const [filter, setFilter] = React.useState<Filter>("all");
   const [editing, setEditing] = React.useState<InventoryItem | "new" | null>(null);
   const [adjusting, setAdjusting] = React.useState(false);
+  const adjustLabel = ta(canAdjust ? "adjust" : "adj_request");
 
   const catName = React.useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories]);
   const catOrder = React.useMemo(() => new Map(categories.map((c) => [c.id, c.sortOrder])), [categories]);
@@ -96,12 +101,10 @@ export function StockView({
                 <span className="hidden sm:inline">{ta("movements_btn")}</span>
               </Link>
             </Button>
-            {canAdjust && (
-              <Button size="sm" variant="outline" onClick={() => setAdjusting(true)} aria-label={ta("adjust")} title={ta("adjust")}>
-                <SlidersHorizontal className="size-3.5" />
-                <span className="hidden sm:inline">{ta("adjust")}</span>
-              </Button>
-            )}
+            <Button size="sm" variant="outline" onClick={() => setAdjusting(true)} aria-label={adjustLabel} title={adjustLabel}>
+              <SlidersHorizontal className="size-3.5" />
+              <span className="hidden sm:inline">{adjustLabel}</span>
+            </Button>
             {canEdit && (
               <Button size="sm" onClick={() => setEditing("new")} aria-label={ta("new_item")} title={ta("new_item")}>
                 <Plus className="size-3.5" />
@@ -111,6 +114,8 @@ export function StockView({
           </>
         }
       />
+
+      <PendingAdjustments requests={pending} items={items} canReview={canAdjust} />
 
       {canValue && items.length > 0 && (
         <div className="flex flex-col gap-0.5 self-start rounded-lg border border-border bg-card px-4 py-3">
@@ -229,7 +234,7 @@ export function StockView({
         </>
       )}
 
-      {canAdjust && <AdjustmentDialog open={adjusting} onOpenChange={setAdjusting} items={items} categories={categories} />}
+      <AdjustmentDialog open={adjusting} onOpenChange={setAdjusting} items={items} categories={categories} request={!canAdjust} />
       <ItemDialog item={editing} categories={categories} suppliers={suppliers} canEdit={canEdit} canCosts={canCosts} onClose={() => setEditing(null)} />
     </div>
   );

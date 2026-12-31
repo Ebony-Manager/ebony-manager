@@ -7,14 +7,14 @@ import { Package, Plus, X } from "lucide-react";
 import { ADJUSTMENT_REASONS, type AdjustmentReason, type InventoryCategory, type InventoryItem } from "@/types/almacen";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatQty, parseQty } from "@/lib/almacen/inventory";
 import { Field } from "../contratistas/field";
 import { FormSection } from "@/components/shared/form-section";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useFormErrors } from "@/lib/ui/use-form-errors";
-import { registerAdjustmentAction } from "./actions";
+import { registerAdjustmentAction, requestAdjustmentAction } from "./actions";
 import { Combo, QtyInput, qtyWithUnit, useTa, useVariantIndex, useVariantOptions } from "./shared";
 
 interface LineDraft {
@@ -36,29 +36,33 @@ export function AdjustmentDialog({
   onOpenChange,
   items,
   categories,
+  request = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   items: InventoryItem[];
   categories: InventoryCategory[];
+  /** Sin el permiso de Ajustes: se pide y queda por aprobar, con el porqué obligatorio. */
+  request?: boolean;
 }) {
   const { ta, lang } = useTa();
   const index = useVariantIndex(items);
   const catName = React.useCallback((id: string | null) => categories.find((c) => c.id === id)?.name ?? "", [categories]);
   const variantOptions = useVariantOptions(items, catName);
 
-  const [reason, setReason] = React.useState<AdjustmentReason>("conteo");
+  const initialReason: AdjustmentReason = request ? "correccion" : "conteo";
+  const [reason, setReason] = React.useState<AdjustmentReason>(initialReason);
   const [lines, setLines] = React.useState<LineDraft[]>([newLine()]);
   const [notes, setNotes] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   const { error, validate, clear, reset } = useFormErrors<string>();
-  const dirty = () => lines.some((l) => l.variantId || l.qty.trim()) || !!notes.trim() || reason !== "conteo";
+  const dirty = () => lines.some((l) => l.variantId || l.qty.trim()) || !!notes.trim() || reason !== initialReason;
   const { requestClose, dialog: discardDialog } = useDiscardGuard(dirty, () => onOpenChange(false));
 
   /* eslint-disable react-hooks/set-state-in-effect -- formulario nuevo al abrir. */
   React.useEffect(() => {
     if (!open) return;
-    setReason("conteo");
+    setReason(initialReason);
     setLines([newLine()]);
     setNotes("");
     reset();
@@ -90,13 +94,14 @@ export function AdjustmentDialog({
     const ok = validate([
       [`prod-${first.key}`, parsed.length === 0 && !first.variantId, ta("lines_required")],
       [`qty-${first.key}`, (parsed.length === 0 && !!first.variantId) || noChanges, noChanges ? ta("adj_no_changes") : ta("qty_required")],
+      ["notes", request && !notes.trim(), ta("adj_why_required")],
     ]);
     if (!ok) return;
     setSaving(true);
-    const res = await registerAdjustmentAction(reason, notes || null, counted, parsed);
+    const res = request ? await requestAdjustmentAction(reason, notes, counted, parsed) : await registerAdjustmentAction(reason, notes || null, counted, parsed);
     setSaving(false);
     if (!res.ok) return void toast.error(res.error);
-    toast.success(ta("adj_saved"));
+    toast.success(ta(request ? "adj_requested" : "adj_saved"));
     onOpenChange(false);
   }
 
@@ -104,7 +109,8 @@ export function AdjustmentDialog({
     <Dialog open={open} onOpenChange={(o) => !o && void requestClose()}>
       <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{ta("new_adjustment")}</DialogTitle>
+          <DialogTitle>{ta(request ? "adj_request" : "new_adjustment")}</DialogTitle>
+          {request && <DialogDescription>{ta("adj_request_desc")}</DialogDescription>}
         </DialogHeader>
         <form className="flex flex-col gap-4" onSubmit={onSubmit}>
           <Field label={ta("f_reason_adj")} hint={counted ? ta("adj_mode_count") : subtract ? ta("adj_mode_out") : ta("adj_mode_delta")}>
@@ -198,8 +204,11 @@ export function AdjustmentDialog({
             </Button>
           </FormSection>
 
-          <Field label={ta("notes")}>
-            <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <Field label={ta(request ? "adj_why" : "notes")} required={request} error={error("notes")}>
+            <Textarea rows={2} value={notes} onChange={(e) => {
+                setNotes(e.target.value);
+                clear("notes");
+              }} />
           </Field>
 
           <DialogFooter>
@@ -207,7 +216,7 @@ export function AdjustmentDialog({
               {ta("cancel")}
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? ta("saving") : ta("save")}
+              {saving ? ta("saving") : ta(request ? "adj_send" : "save")}
             </Button>
           </DialogFooter>
         </form>

@@ -3201,8 +3201,8 @@ export const strings = {
     },
     mod_almacen_ajustes: { es: "Ajustes de inventario", en: "Stock adjustments" },
     mod_almacen_ajustes_hint: {
-      es: "Conteos, daños, pérdidas y correcciones de existencia.",
-      en: "Counts, damage, losses and stock corrections.",
+      es: "Conteos, daños, pérdidas y correcciones de existencia, y aprobar los que pide Almacén.",
+      en: "Counts, damage, losses and stock corrections, and approving those Warehouse requests.",
     },
     mod_almacen_herramientas: { es: "Herramientas", en: "Tools" },
     mod_almacen_herramientas_hint: {
@@ -4091,6 +4091,21 @@ export const strings = {
     counted: { es: "Contado", en: "Counted" },
     difference: { es: "Diferencia", en: "Difference" },
     add_category: { es: "Agregar toda una categoría", en: "Add a whole category" },
+    adj_request: { es: "Pedir ajuste", en: "Request adjustment" },
+    adj_request_desc: { es: "La existencia no cambia hasta que lo aprueben.", en: "Stock doesn't change until it's approved." },
+    adj_why: { es: "¿Por qué?", en: "Why?" },
+    adj_why_required: { es: "Escribe por qué hace falta.", en: "Say why it's needed." },
+    adj_send: { es: "Enviar a aprobar", en: "Send for approval" },
+    adj_requested: { es: "Enviado: falta que lo aprueben", en: "Sent: waiting for approval" },
+    adj_pending: { es: "Ajustes por aprobar", en: "Adjustments to approve" },
+    adj_waiting: { es: "Por aprobar", en: "Pending approval" },
+    adj_will_be: { es: "Hay {n} · quedará en {to}", en: "{n} in stock · will be {to}" },
+    adj_approve: { es: "Aprobar", en: "Approve" },
+    adj_approve_confirm: { es: "Sí, aprobar", en: "Yes, approve" },
+    adj_reject: { es: "Rechazar", en: "Reject" },
+    adj_reject_desc: { es: "La existencia queda igual y se le avisa a quien lo pidió.", en: "Stock stays the same and the requester is notified." },
+    adj_approved_ok: { es: "Ajuste aprobado: la existencia ya cambió", en: "Adjustment approved: stock updated" },
+    adj_rejected_ok: { es: "Ajuste rechazado", en: "Adjustment rejected" },
     adj_no_changes: { es: "No hubo cambios: lo contado es igual a lo que había.", en: "No changes: the count matches the stock." },
     // Herramientas (Etapa 2): préstamo y devolución; envases por devolver.
     // Apartados (la ruta sigue siendo /almacen/guardado)

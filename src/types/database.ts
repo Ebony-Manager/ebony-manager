@@ -2665,6 +2665,25 @@ export type Database = {
           },
         ]
       }
+      inventory_adjustment_requests: {
+        Row: {
+          adjustment_id: string | null
+          created_at: string
+          created_by: string | null
+          created_by_name: string | null
+          id: string
+          lines: Json
+          notes: string
+          reason: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       inventory_categories: {
         Row: {
           id: string
@@ -4446,6 +4465,14 @@ export type Database = {
           p_lines: Json
         }
         Returns: string
+      }
+      request_inventory_adjustment: {
+        Args: { p_reason: string; p_notes: string; p_counted: boolean; p_lines: Json }
+        Returns: string
+      }
+      review_inventory_adjustment: {
+        Args: { p_id: string; p_approve: boolean; p_note: string | null }
+        Returns: undefined
       }
       register_inventory_adjustment: {
         Args: { p_reason: string; p_notes: string | null; p_counted: boolean; p_lines: Json }

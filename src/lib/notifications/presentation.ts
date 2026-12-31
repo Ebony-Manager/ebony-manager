@@ -18,6 +18,8 @@ const NOTIFICATION_EMOJIS: Record<string, string> = {
   warehouse_low_stock: "⚠️",
   warehouse_out_stock: "🚨",
   warehouse_adjustment: "📦",
+  ajuste_por_aprobar: "📦",
+  ajuste_revisado: "📦",
   purchasing_request: "🛒",
   purchasing_no_supplier: "🔎",
   purchasing_overdue: "⏰",

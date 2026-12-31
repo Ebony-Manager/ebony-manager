@@ -227,6 +227,17 @@ export interface InventoryMovement {
   adjustment: { reason: AdjustmentReason; notes: string | null } | null;
 }
 
+/** Un ajuste que pidió el almacén y espera aprobación: la existencia todavía no cambió. */
+export interface AdjustmentRequest {
+  id: string;
+  reason: AdjustmentReason;
+  notes: string;
+  createdByName: string | null;
+  createdAt: string;
+  /** Diferencia con signo por producto. */
+  lines: { variantId: string; qty: number }[];
+}
+
 /** Una línea de lo que salió del almacén para un proyecto (Proyecto → Suministros). */
 export interface ProjectSupplyLine {
   id: string;

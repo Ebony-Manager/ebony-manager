@@ -95,12 +95,10 @@ export function MovementsView({
         title={ta("mov_title")}
         subtitle={ta("mov_subtitle")}
         action={
-          canAdjust && (
-            <Button size="sm" onClick={() => setAdjusting(true)}>
-              <SlidersHorizontal className="size-3.5" />
-              {ta("adjust")}
-            </Button>
-          )
+          <Button size="sm" onClick={() => setAdjusting(true)}>
+            <SlidersHorizontal className="size-3.5" />
+            {ta(canAdjust ? "adjust" : "adj_request")}
+          </Button>
         }
       />
 
@@ -153,7 +151,7 @@ export function MovementsView({
         </ul>
       )}
 
-      {canAdjust && <AdjustmentDialog open={adjusting} onOpenChange={setAdjusting} items={items} categories={categories} />}
+      <AdjustmentDialog open={adjusting} onOpenChange={setAdjusting} items={items} categories={categories} request={!canAdjust} />
     </div>
   );
 }

@@ -217,6 +217,13 @@ se mantuvo; lo que cambió es que el gate ahora es server-side
 `useAuth()`. La forma de la protección es la misma; el skill de fundación
 debe capturar esta versión, no la client-side.
 
+### Ajustes de inventario por aprobar
+
+Quien tiene Almacén sin «Ajustes de inventario» **pide** el ajuste (`request_inventory_adjustment`): queda en
+`inventory_adjustment_requests` y la existencia no cambia. Quien tiene ese permiso (o el admin) lo aprueba o rechaza en
+Almacén → Inventario (`review_inventory_adjustment`), y al aprobar se registra el ajuste normal. Un conteo se guarda
+como diferencia, para no borrar lo que se movió mientras esperaba. Avisos: `ajuste_por_aprobar` y `ajuste_revisado`.
+
 ### Reglamento firmado en el registro de personal
 
 Se ve en la ficha de la persona y en «Nuevos registros» (Carlos, 31 dic). El

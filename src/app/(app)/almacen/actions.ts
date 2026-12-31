@@ -181,6 +181,17 @@ export async function registerAdjustmentAction(
   return run(() => almacen.registerAdjustment(reason, notes, counted, lines));
 }
 
+/** Almacén sin el permiso de Ajustes: lo pide y queda por aprobar. */
+export async function requestAdjustmentAction(reason: AdjustmentReason, notes: string, counted: boolean, lines: { variantId: string; qty: number }[]) {
+  await requireModule("almacen");
+  return run(() => almacen.requestAdjustment(reason, notes, counted, lines));
+}
+
+export async function reviewAdjustmentAction(id: string, approve: boolean, note: string | null) {
+  await requireModule("almacen", "almacen_ajustes");
+  return run(() => almacen.reviewAdjustment(id, approve, note));
+}
+
 // ── Herramientas y envases (Etapa 2) ────────────────────────────────────
 // Prestar, devolver y marcar envases: el Almacén. Crear o editar
 // herramientas: Herramientas, Ajustes de inventario o Compras; cambiar el

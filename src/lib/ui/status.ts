@@ -103,6 +103,7 @@ export const STATUS = {
   money_approved: { icon: CircleCheck, tone: "info" },
   money_delivered: { icon: CircleCheck, tone: "ok" },
   money_rejected: { icon: CircleX, tone: "muted" },
+  adjustment_pending: { icon: Clock, tone: "warn" },
   // Las reglas para pedir: cumple (puede pedir) o no.
   money_rules_ok: { icon: CircleCheck, tone: "ok" },
   money_rules_bad: { icon: TriangleAlert, tone: "warn" },
