@@ -114,7 +114,8 @@ export async function returnAction(orderId: string): Promise<Result<ProductionSt
   return move(orderId, async (me, order) => {
     const to = previousStatus(order.status as ProductionStatus, order.packedFrom);
     if (!to) throw new Error("Esa orden no se puede devolver.");
-    await produccion.moveOrder(orderId, order.status, to, me);
+    // De vuelta en Recibida ya no la arma nadie: se borra quién la armaba.
+    await produccion.moveOrder(orderId, order.status, to, me, to === "recibida" ? { assemblers: [] } : undefined);
     return to;
   });
 }

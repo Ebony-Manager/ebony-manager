@@ -8,6 +8,7 @@
 > la quincena con más espacio (Carlos aprobó solo eso: las flechas < > se quedan sin nombre). Y la orden de Producción
 > rehecha como la ficha de Taller (`3ba6624`): recorrido a la izquierda, datos con nombre y foto en el encabezado (la
 > diseñadora y quien recibe ya traen su foto: lo hizo diseño, no hizo falta la sesión de módulos), botones fijos abajo.
+> Devolver a Recibida ya borra a quien armaba la orden (31 dic, sesión de módulos; la fila vieja de OP-004 se borró).
 
 > Cuando la sesión de desarrollo sube algo que toca pantallas, avisa a la sesión «Diseño (barrido y auditor)» y se
 > anota aquí. Se revisa el miércoles (o antes si Carlos lo pide). Al revisarlo, se tacha con la fecha.
