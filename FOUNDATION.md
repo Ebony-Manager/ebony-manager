@@ -217,6 +217,16 @@ se mantuvo; lo que cambió es que el gate ahora es server-side
 `useAuth()`. La forma de la protección es la misma; el skill de fundación
 debe capturar esta versión, no la client-side.
 
+### Reglamento firmado en el registro de personal
+
+Se guarda pero **no se muestra en la app** (decisión de Carlos, 31 dic): queda
+como constancia de que la persona aceptó las reglas. Si él lo pide, está en el
+bucket privado `staff-documents`, en la ruta `staff_intake.rules_path` de la
+fila con el `person_id` de esa persona (`intake/<id>/reglamento.pdf`), con la
+fecha en `submitted_at` y la versión en `rules_version`. Se saca con un enlace
+firmado de corta duración; nunca se hace público. Lo firmado antes en JotForm
+está en `staff_intake.raw.firma`.
+
 ## 6. Qué quedó fuera de este paso (a propósito)
 
 - **Cotización:** el módulo completo (tabla de líneas, export PDF,

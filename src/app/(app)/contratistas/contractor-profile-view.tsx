@@ -118,7 +118,6 @@ import { IdDocumentFile } from "@/components/shared/id-document-file";
 import { jotformDocumentUrlFromNotes } from "@/lib/personal/jotform-intake";
 import { importJotformDocumentAction } from "@/app/(app)/personal/staff/actions";
 import { countryName } from "@/lib/countries";
-import type { SignedRules } from "@/types/staff-intake";
 import { contractorBackPath, type ContractorFrom } from "@/lib/personal/paths";
 import { LedgerEntryDialog } from "./ledger-entry-dialog";
 import { ContractorLoanCard } from "./contractor-loan-card";
@@ -206,7 +205,6 @@ export function ContractorProfileView({
   contractor,
   photoUrl: initialPhotoUrl,
   documentUrl,
-  signedRules,
   initialEntries,
   initialLoans,
   initialProjects,
@@ -219,7 +217,6 @@ export function ContractorProfileView({
   photoUrl: string | null;
   /** URL firmada del documento (cédula / pasaporte), si tiene. */
   documentUrl: string | null;
-  signedRules: SignedRules | null;
   initialEntries: ContractorLedgerEntry[];
   initialLoans: ContractorLoanSummary[];
   initialProjects: Project[];
@@ -635,17 +632,6 @@ export function ContractorProfileView({
           />
           <DataItem label={tp("f_address")} value={contractor.address} />
           <DataItem label={t(lang, strings.registro.f_shirt)} value={contractor.shirtSize} hideWhenEmpty />
-          <DataItem
-            label={t(lang, strings.registro.rules)}
-            hideWhenEmpty
-            value={
-              signedRules ? (
-                <a href={signedRules.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">
-                  {t(lang, strings.registro.rules_signed).replace("{date}", formatDate(lang, signedRules.signedOn))}
-                </a>
-              ) : null
-            }
-          />
           <DataItem label={tp("pd_contact")} value={emergency || null} />
           <DataItem label={tp("f_contract")} value={contractor.contractInfo} />
           <DataItem label={tt("f_start_date")} value={contractor.startDate ? formatDate(lang, contractor.startDate) : null} />

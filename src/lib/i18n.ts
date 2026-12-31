@@ -189,7 +189,6 @@ export const strings = {
     },
     intake_received: { es: "Llegó el", en: "Received" },
     intake_document: { es: "Ver documento", en: "View ID" },
-    intake_rules: { es: "Reglamento firmado", en: "Signed rules" },
     intake_match: { es: "Parece que ya está:", en: "Looks like an existing person:" },
     intake_link_match: { es: "Completar su ficha", en: "Fill in their profile" },
     intake_link_other: { es: "Es alguien que ya está…", en: "Someone already here…" },
@@ -5718,8 +5717,6 @@ export const strings = {
     w_next_employee: { es: "La oficina revisa tus datos y te dice cómo ponchar.", en: "The office checks your details and tells you how to punch in." },
     w_next_contractor: { es: "La oficina revisa tus datos y te escribe.", en: "The office checks your details and writes to you." },
     w_questions: { es: "¿Dudas? Escríbele a la oficina", en: "Questions? Write to the office" },
-    rules: { es: "Reglamento", en: "Rules" },
-    rules_signed: { es: "Firmado el {date}", en: "Signed {date}" },
   },
   // Solicitudes de dinero hechas por la persona (Ponchar y /solicitudes) y su aprobación (Pagos → Préstamos).
   dinero: {

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { Cake, FileImage, FileText, Hammer, IdCard, Inbox, Landmark, Link2, LifeBuoy, Mail, MapPin, Phone, Shirt, Users, X } from "lucide-react";
+import { Cake, FileImage, Hammer, IdCard, Inbox, Landmark, Link2, LifeBuoy, Mail, MapPin, Phone, Shirt, Users, X } from "lucide-react";
 
 import type { PayrollPosition } from "@/types/planilla";
 import type { StaffIntake } from "@/types/staff-intake";
@@ -184,7 +184,6 @@ function IntakeCard({
   const emergency = [intake.emergencyContactName, intake.emergencyContactPhone].filter(Boolean).join(" · ");
   const files = [
     { href: intake.links?.document ?? intake.idDocumentUrl, icon: FileImage, label: tt("intake_document") },
-    { href: intake.links?.rules, icon: FileText, label: tt("intake_rules") },
   ].filter((f): f is typeof f & { href: string } => !!f.href);
   // Adelante va lo que la persona dijo que es.
   const asContractor = intake.workKind === "contractor";
