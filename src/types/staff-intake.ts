@@ -14,5 +14,12 @@ export interface StaffIntake extends IntakeFields {
   photoPath: string | null;
   rulesPath: string | null;
   /** Enlaces de 1 hora a esos archivos (solo en la bandeja). */
-  links?: { document: string | null; photo: string | null };
+  links?: { document: string | null; photo: string | null; rules: string | null };
+}
+
+/** El reglamento que firmó al registrarse, para su ficha. */
+export interface SignedRules {
+  url: string;
+  /** `YYYY-MM-DD`. */
+  signedOn: string;
 }

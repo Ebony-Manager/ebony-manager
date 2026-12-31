@@ -7,6 +7,7 @@ import { StaffReadOnlyProfile } from "../../staff-readonly-profile";
 import { currentPeriod } from "@/lib/planilla/payroll-period";
 import { getEmployeePhotoUrls, getPayrollEmployee } from "@/services/payroll-employees";
 import { signedDocumentUrl } from "@/services/photos";
+import { getSignedRules } from "@/services/staff-intake";
 import { getPayrollPositions } from "@/services/payroll-positions";
 import { getAppUsers } from "@/services/app-users";
 import { getSalaryChanges } from "@/services/payroll-salary";
@@ -52,12 +53,13 @@ export default async function EmployeeDetailPage({
   ]);
   if (!employee) notFound();
 
-  const [photoUrls, documentUrl, access, punchAccess] = await Promise.all([
+  const [photoUrls, documentUrl, access, punchAccess, signedRules] = await Promise.all([
     getEmployeePhotoUrls([employee]),
     signedDocumentUrl(employee.idDocumentPath),
     // Solo el administrador ve (y maneja) el acceso a la app de esta persona.
     profile.role === "admin" ? getAppUsers().then((all) => all.find((u) => u.employee?.id === id) ?? null) : Promise.resolve(undefined),
     getAccessStatus(id).catch(() => null),
+    getSignedRules(id),
   ]);
 
   return (
@@ -66,6 +68,7 @@ export default async function EmployeeDetailPage({
       positions={positions}
       photoUrl={photoUrls[employee.id] ?? null}
       documentUrl={documentUrl}
+      signedRules={signedRules}
       from={parseEmployeeFrom(from)}
       initial={{ detail: { year, rows: detail }, ledger, salaryChanges }}
       loans={loans}

@@ -2,8 +2,9 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
+import { panamaParts } from "@/lib/attendance/app-punch";
 import { signedDocumentUrl } from "@/services/photos";
-import type { StaffIntake } from "@/types/staff-intake";
+import type { SignedRules, StaffIntake } from "@/types/staff-intake";
 
 /**
  * Bandeja "Nuevos registros" de Staff (`public.staff_intake`): lo que llega
@@ -55,10 +56,26 @@ export async function getPendingIntake(): Promise<StaffIntake[]> {
   return Promise.all(
     (data ?? []).map(mapIntake).map(async (i) => {
       if (!i.rulesPath) return i;
-      const [document, photo] = await Promise.all([i.idDocumentPath, i.photoPath].map(signedDocumentUrl));
-      return { ...i, links: { document, photo } };
+      const [document, photo, rules] = await Promise.all([i.idDocumentPath, i.photoPath, i.rulesPath].map(signedDocumentUrl));
+      return { ...i, links: { document, photo, rules } };
     })
   );
+}
+
+/** El último reglamento firmado de una persona del staff, o null. */
+export async function getSignedRules(personId: string): Promise<SignedRules | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("staff_intake")
+    .select("rules_path, submitted_at, created_at")
+    .eq("person_id", personId)
+    .not("rules_path", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  const url = await signedDocumentUrl(data?.rules_path ?? null);
+  return data && url ? { url, signedOn: panamaParts(Date.parse(data.submitted_at ?? data.created_at)).date } : null;
 }
 
 export async function getIntake(id: string): Promise<StaffIntake | null> {

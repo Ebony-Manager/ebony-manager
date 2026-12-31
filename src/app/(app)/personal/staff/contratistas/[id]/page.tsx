@@ -16,6 +16,7 @@ import {
 } from "@/services/contractors";
 import { parseContractorFrom } from "@/lib/personal/paths";
 import { signedDocumentUrl } from "@/services/photos";
+import { getSignedRules } from "@/services/staff-intake";
 import { ContractorProfileView } from "@/app/(app)/contratistas/contractor-profile-view";
 
 // Ficha del contratista, dentro de Personal → Staff. Entra quien tiene el
@@ -44,7 +45,7 @@ export default async function ContractorDetailPage({
   const contractor = await getContractor(id);
   if (!contractor) notFound();
 
-  const [entries, projects, laborRates, photoUrls, documentUrl, contracts, allocations, loans] = await Promise.all([
+  const [entries, projects, laborRates, photoUrls, documentUrl, contracts, allocations, loans, signedRules] = await Promise.all([
     getContractorLedger(id),
     getProjects(),
     getLaborRates(),
@@ -53,6 +54,7 @@ export default async function ContractorDetailPage({
     getContracts({ contractorId: id }),
     getContractorAllocations(id),
     getContractorLoans(id),
+    getSignedRules(id),
   ]);
 
   return (
@@ -60,6 +62,7 @@ export default async function ContractorDetailPage({
       contractor={contractor}
       photoUrl={photoUrls[contractor.id] ?? null}
       documentUrl={documentUrl}
+      signedRules={signedRules}
       initialEntries={entries}
       initialLoans={loans}
       initialProjects={projects}

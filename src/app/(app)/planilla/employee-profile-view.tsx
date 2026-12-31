@@ -46,6 +46,7 @@ import { IdDocumentFile } from "@/components/shared/id-document-file";
 import { jotformDocumentUrlFromNotes } from "@/lib/personal/jotform-intake";
 import { importJotformDocumentAction } from "@/app/(app)/personal/staff/actions";
 import { countryName } from "@/lib/countries";
+import type { SignedRules } from "@/types/staff-intake";
 import { employeeBackPath, type EmployeeFrom } from "@/lib/personal/paths";
 import { EmployeePhotosProvider } from "./employee-photos-context";
 import { LiquidationDialog } from "./liquidation-dialog";
@@ -91,6 +92,7 @@ export function EmployeeProfileView({
   positions,
   photoUrl: initialPhotoUrl,
   documentUrl,
+  signedRules,
   initial,
   loans,
   from,
@@ -102,6 +104,7 @@ export function EmployeeProfileView({
   photoUrl: string | null;
   /** URL firmada del documento (cédula / pasaporte), si tiene. */
   documentUrl: string | null;
+  signedRules: SignedRules | null;
   /** Datos de las secciones ya cargados por el servidor (en paralelo con el
    *  empleado), para que la página abra con todo en vez de pedirlo por
    *  separado y en fila después de pintarse. */
@@ -376,6 +379,17 @@ export function EmployeeProfileView({
             />
             <DataItem label={tt("f_address")} value={employee.address} />
             <DataItem label={t(lang, strings.registro.f_shirt)} value={employee.shirtSize} hideWhenEmpty />
+            <DataItem
+              label={t(lang, strings.registro.rules)}
+              hideWhenEmpty
+              value={
+                signedRules ? (
+                  <a href={signedRules.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                    {t(lang, strings.registro.rules_signed).replace("{date}", formatDate(lang, signedRules.signedOn))}
+                  </a>
+                ) : null
+              }
+            />
             <DataItem
               label={tt("pd_contact")}
               value={

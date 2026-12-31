@@ -20,7 +20,10 @@ const EMPLOYEE: Section[] = [
     points: [
       { text: "Horario regular del taller:", items: ["Lunes a viernes: 7:30 a.m. a 5:00 p.m.", "Sábado: 8:00 a.m. a 1:30 p.m."] },
       "Debes cumplir con el horario de trabajo establecido.",
+      "En instalaciones y proyectos aplica el mismo horario. Llega temprano y listo para trabajar.",
+      "El almuerzo es de 12:00 p.m. a 1:00 p.m. En ocasiones se te puede pedir que lo tomes a otra hora, si hay algo importante que atender.",
       "Si vas a faltar o llegar tarde, avísale con anticipación a tu supervisor.",
+      "Las tardanzas y las ausencias se descuentan de tu pago.",
     ],
   },
   {
@@ -37,7 +40,7 @@ const EMPLOYEE: Section[] = [
     title: "Horas extra",
     points: [
       "El sistema de asistencia toma en cuenta solo el horario regular.",
-      "Todo trabajo fuera de ese horario necesita autorización antes, con el formulario correspondiente.",
+      "Todo trabajo fuera de ese horario necesita autorización antes, con el formulario de horas extra en papel.",
       "Las horas extra se reconocen y se pagan solo si fueron autorizadas y registradas en ese formulario. Sin autorización aprobada, no se pagan como tiempo adicional.",
     ],
   },
@@ -97,7 +100,7 @@ const EMPLOYEE: Section[] = [
     title: "Recursos y confidencialidad",
     points: [
       "Usa los recursos de la empresa de manera eficiente y responsable.",
-      "Si causas un daño por negligencia o a propósito, se podrán aplicar descuentos en tu salario.",
+      "Si dañas una herramienta o causas cualquier otro daño por negligencia o a propósito, se podrán aplicar descuentos en tu salario.",
       "Mantén en confidencialidad la información de la empresa y de los clientes.",
     ],
   },
@@ -109,16 +112,8 @@ const EMPLOYEE: Section[] = [
 
 const byTitle = (title: string) => EMPLOYEE.find((s) => s.title === title)!;
 
-// El contratista no lleva horario, ponchada, horas extra ni uniforme: no es empleado.
+// El contratista no lleva horario, ponchada, horas extra ni uniforme: no es empleado. InDrive tampoco va (Carlos, 31 dic).
 const CONTRACTOR: Section[] = [
-  {
-    title: "Transporte e InDrive",
-    points: [
-      byTitle("InDrive y transporte").points[0],
-      "Si la empresa ya coordinó un transporte para el proyecto, todos deben usar ese. Si lo pierdes por llegar tarde, el InDrive lo pagas tú.",
-      "La empresa no paga el InDrive para volver del proyecto al taller u oficina si no fue autorizado antes.",
-    ],
-  },
   {
     title: "Seguridad e incidentes",
     points: ["Informa de inmediato a la empresa cualquier accidente o condición de trabajo insegura.", byTitle("Seguridad e incidentes").points[1]],
@@ -133,7 +128,7 @@ const CONTRACTOR: Section[] = [
     title: "Recursos y confidencialidad",
     points: [
       "Usa los materiales y recursos de la empresa de manera eficiente y responsable.",
-      "Si causas un daño por negligencia o a propósito, se podrá descontar de tu pago.",
+      "Si dañas una herramienta o causas cualquier otro daño por negligencia o a propósito, se podrá descontar de tu pago.",
       "Mantén en confidencialidad la información de la empresa y de los clientes.",
     ],
   },
@@ -144,7 +139,8 @@ export const fullRules = (kind: WorkKind): Section[] => (kind === "employee" ? E
 
 const W = 612; // carta, en puntos
 const H = 792;
-const M = 48;
+const M = 42;
+const LEAD = 2.7; // aire entre renglones
 const INK = rgb(0.1, 0.1, 0.1);
 const SOFT = rgb(0.42, 0.42, 0.42);
 const LINE = rgb(0.82, 0.8, 0.77);
@@ -170,38 +166,41 @@ export async function buildRulesDocument(p: { kind: WorkKind; version: string; s
     return line ? [...out, line] : out;
   };
   const room = (h: number) => {
-    if (y - h >= M + 14) return;
+    if (y - h >= M + 4) return;
     page = doc.addPage([W, H]);
     y = H - M;
   };
   const write = (text: string, x: number, size: number, font: PDFFont, color = INK, bullet?: string) => {
     lines(text, size, font, W - M - x).forEach((l, i) => {
-      room(size + 3);
+      room(size + LEAD);
       if (bullet && i === 0) page.drawText(bullet, { x: x - 12, y: y - size, size, font, color: SOFT });
       page.drawText(l, { x, y: y - size, size, font, color });
-      y -= size + 3;
+      y -= size + LEAD;
     });
   };
+
+  const parts = (point: Section["points"][number]) => (typeof point === "string" ? { text: point, items: [] } : point);
+  const height = (point: Section["points"][number]) => (lines(parts(point).text, 10, regular, W - 2 * M - 14).length + parts(point).items.length) * (10 + LEAD);
 
   // El arte del logo arranca en (235, 514) dentro de su propio lienzo.
   const k = 26 / 208;
   page.drawSvgPath(WORDMARK_PATH, { x: M - 235 * k, y: y + 514 * k, scale: k, color: INK });
-  y -= 36;
+  y -= 32;
   write(p.kind === "employee" ? "Reglamento para empleados" : "Reglamento para contratistas", M, 22, bold);
   y -= 3;
   write(p.version, M, 10, regular, SOFT);
   y -= 6;
 
   fullRules(p.kind).forEach((s, i) => {
-    // El título nunca queda solo al pie, y la firma nunca va sola en una hoja: el último tema pasa con ella.
-    room(i === fullRules(p.kind).length - 1 ? 200 : 64);
+    // El título pasa de hoja junto con su primera regla, y la firma nunca va sola: el último tema pasa con ella.
+    room(i === fullRules(p.kind).length - 1 ? 170 : 26 + height(s.points[0]));
     page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.6, color: LINE });
     y -= 8;
     write(`${i + 1}. ${s.title}`, M, 12, bold);
     y -= 3;
     for (const point of s.points) {
-      const { text, items } = typeof point === "string" ? { text: point, items: [] } : point;
-      room((lines(text, 10, regular, W - 2 * M - 14).length + items.length) * 13); // una lista no se parte entre hojas
+      const { text, items } = parts(point);
+      room(height(point)); // una lista no se parte entre hojas
       write(text, M + 14, 10, regular, INK, "•");
       for (const item of items) write(item, M + 32, 10, regular, INK, "–");
       y -= 1;
@@ -209,7 +208,7 @@ export async function buildRulesDocument(p: { kind: WorkKind; version: string; s
     y -= 4;
   });
 
-  room(130);
+  room(110);
   page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.6, color: LINE });
   y -= 14;
   write("Leí el reglamento, lo entendí y me comprometo a cumplirlo.", M, 11, bold);
@@ -225,6 +224,6 @@ export async function buildRulesDocument(p: { kind: WorkKind; version: string; s
   write(p.signed ? `Documento: ${p.signed.idNumber} · Firmado el ${p.signed.date}` : "Documento y fecha", M, 10, regular, SOFT);
 
   const pages = doc.getPages();
-  pages.forEach((pg, i) => pg.drawText(`Ebony Custom Woodwork · Página ${i + 1} de ${pages.length}`, { x: M, y: 32, size: 8.5, font: regular, color: SOFT }));
+  pages.forEach((pg, i) => pg.drawText(`Ebony Custom Woodwork · Página ${i + 1} de ${pages.length}`, { x: M, y: 30, size: 8.5, font: regular, color: SOFT }));
   return doc.save();
 }
