@@ -139,7 +139,7 @@ export async function importJotformDocumentAction(kind: Kind, personId: string):
 
 /** Pendiente del seguro: `done` = ya se agregó o se sacó; si no, no lleva seguro (o no estaba en él). */
 export async function resolveInsuranceTaskAction(id: string, done: boolean): Promise<IntakeResult> {
-  await requireModule("planilla");
+  await requireAnyModule("planilla", "contratistas");
   try {
     await resolveInsuranceTask(id, done);
     revalidatePath(STAFF_PATH, "layout");

@@ -226,10 +226,10 @@ como diferencia, para no borrar lo que se movió mientras esperaba. Avisos: `aju
 
 ### Seguro del personal
 
-`insurance_tasks` guarda los pendientes de la oficina: **agregar** al seguro a quien cumple un mes activo (lo crea el
+`insurance_tasks` guarda los pendientes de la oficina, de empleados y contratistas: **agregar** al seguro a quien cumple un mes activo (lo crea el
 cron diario, `insurance_month_reminders`, para ingresos desde nov 2026) y **sacar** a quien se le da de baja (al cambiar
-su estado, trigger `payroll_employees_insurance`; no sale si llevaba menos de un mes o se marcó «No lleva seguro»). Se
-marcan en Personal → Staff (`resolve_insurance_task`, pide Planilla). Aviso: `seguro_pendiente`. El correo a la
+su estado, triggers `payroll_employees_insurance` y `contractors_insurance`; no sale si llevaba menos de un mes o se marcó «No lleva seguro»). Se
+marcan en Personal → Staff (`resolve_insurance_task`, pide Planilla o Contratistas, según la persona). Aviso: `seguro_pendiente`. El correo a la
 aseguradora es a mano por ahora.
 
 ### Reglamento firmado en el registro de personal

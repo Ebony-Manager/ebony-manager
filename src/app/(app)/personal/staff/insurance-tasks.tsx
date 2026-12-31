@@ -9,13 +9,14 @@ import type { InsuranceTask } from "@/types/insurance";
 import { ConfirmButton } from "@/components/shared/confirm-button";
 import { useLang } from "@/context/language-context";
 import { t, strings } from "@/lib/i18n";
-import { employeeProfilePath } from "@/lib/personal/paths";
+import { contractorProfilePath, employeeProfilePath } from "@/lib/personal/paths";
 import { formatDateCompact } from "@/lib/planilla/format";
 import { EmployeeAvatar } from "../../planilla/employee-avatar";
+import { ContractorAvatar } from "../../contratistas/contractor-avatar";
 import { resolveInsuranceTaskAction } from "./actions";
 
 /** A quién falta agregar al seguro (cumplió un mes) o sacar (se le dio de baja). Se queda hasta que la oficina lo marca. */
-export function InsuranceTasks({ tasks }: { tasks: InsuranceTask[] }) {
+export function InsuranceTasks({ tasks, contractorPhotoUrls }: { tasks: InsuranceTask[]; contractorPhotoUrls: Record<string, string> }) {
   const { lang } = useLang();
   const tt = (k: keyof typeof strings.staff) => t(lang, strings.staff[k]);
   const [busy, setBusy] = React.useState(false);
@@ -43,8 +44,12 @@ export function InsuranceTasks({ tasks }: { tasks: InsuranceTask[] }) {
           const add = task.kind === "alta";
           return (
             <li key={task.id} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center">
-              <Link href={employeeProfilePath(task.employeeId)} className="flex min-w-0 flex-1 items-center gap-3">
-                <EmployeeAvatar name={task.name} employeeId={task.employeeId} />
+              <Link href={task.person === "employee" ? employeeProfilePath(task.personId) : contractorProfilePath(task.personId)} className="flex min-w-0 flex-1 items-center gap-3">
+                {task.person === "employee" ? (
+                  <EmployeeAvatar name={task.name} employeeId={task.personId} />
+                ) : (
+                  <ContractorAvatar name={task.name} photoUrl={contractorPhotoUrls[task.personId] ?? null} />
+                )}
                 <span className="min-w-0">
                   <span className="block text-sm font-medium break-words text-foreground">
                     {tt(add ? "ins_add" : "ins_remove")} {task.name}

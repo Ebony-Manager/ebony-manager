@@ -75,7 +75,7 @@ export function StaffClient({
   contractors: Contractor[];
   /** Registros del formulario de JotForm por revisar. */
   intakes: StaffIntake[];
-  /** A quién falta agregar al seguro o sacar (solo con Planilla). */
+  /** A quién falta agregar al seguro o sacar (empleados con Planilla, contratistas con Contratistas). */
   insurance: InsuranceTask[];
   candidates: MatchCandidate[];
   /** Catálogo de posiciones, para el formulario de empleado nuevo. */
@@ -187,7 +187,7 @@ export function StaffClient({
           }
         />
 
-        <InsuranceTasks tasks={insurance} />
+        <InsuranceTasks tasks={insurance} contractorPhotoUrls={contractorPhotoUrls} />
 
         {canEdit && (
           <IntakeInbox

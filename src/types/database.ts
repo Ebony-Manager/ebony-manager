@@ -2667,17 +2667,26 @@ export type Database = {
       }
       insurance_tasks: {
         Row: {
+          contractor_id: string | null
           created_at: string
           done_at: string | null
           done_by: string | null
-          employee_id: string
+          employee_id: string | null
           id: string
           kind: string
           outcome: string | null
+          person_id: string | null
         }
         Insert: never
         Update: never
         Relationships: [
+          {
+            foreignKeyName: "insurance_tasks_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "contractors"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "insurance_tasks_employee_id_fkey"
             columns: ["employee_id"]

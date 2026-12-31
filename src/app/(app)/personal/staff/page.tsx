@@ -30,7 +30,7 @@ export default async function StaffPage() {
     canContractors ? getContractors() : Promise.resolve([]),
     canEmployees ? getPayrollPositions() : Promise.resolve([]),
     canEmployees || canContractors ? getPendingIntake() : Promise.resolve([]),
-    canEmployees ? getInsuranceTasks() : Promise.resolve([]),
+    canEmployees || canContractors ? getInsuranceTasks() : Promise.resolve([]),
   ]);
 
   const candidates: MatchCandidate[] = [
