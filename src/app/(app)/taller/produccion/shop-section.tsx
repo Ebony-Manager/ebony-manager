@@ -256,7 +256,8 @@ export function ShopFacts({ order, onChangeAssemblers }: { order: BoardOrder; on
   const packer = receiverOf(order, "embalaje");
   return (
     <>
-      {order.assemblers.length > 0 && (
+      {/* Recibida no tiene armador: si se devolvió desde armado, quien la armaba no se muestra (Carlos, 31 dic). */}
+      {order.assemblers.length > 0 && order.status !== "recibida" && (
         <Fact label={rt("assembled_by")}>
           {/* Se cambia tocando sus caras, como la diseñadora en la ficha del ítem de Diseño (Carlos, 31 dic: sin botón aparte). */}
           {onChangeAssemblers ? (

@@ -25,7 +25,8 @@ export const personPhoto = (p: ProductionPerson) => (p.photoPath ? photoUrl(p.ki
 /** Quién arma la orden: uno o varios, contratistas ebanistas o empleados. Sin escoger, no pasa a armado. */
 export function AssemblersDialog({ order, people, onClose, onMoved }: { order: BoardOrder; people: ProductionPerson[]; onClose: () => void; onMoved: (status: ProductionStatus) => void }) {
   const { rt } = useRt();
-  const initial = React.useMemo(() => order.assemblers.map(keyOf).sort(), [order.assemblers]);
+  // Recibida (también si se devolvió desde armado): se escoge de cero; quien la armaba antes no queda marcado (Carlos, 31 dic).
+  const initial = React.useMemo(() => (order.status === "recibida" ? [] : order.assemblers.map(keyOf).sort()), [order.status, order.assemblers]);
   const [picked, setPicked] = React.useState<Set<string>>(new Set(initial));
   const [query, setQuery] = React.useState("");
   const [saving, setSaving] = React.useState(false);
