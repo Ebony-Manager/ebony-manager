@@ -119,13 +119,14 @@ const CONTRACTOR: Section[] = [
     title: "Pagos y cobros",
     points: [
       "Los pagos se hacen los días 1 y 16 de cada mes, según el avance del proyecto en fábrica o en instalación.",
-      "Entrega tu hoja de cuentas a contabilidad 2 días antes del día de pago. Si la entregas tarde, se paga en la próxima quincena.",
+      "Entrega tu hoja de cuentas a contabilidad 2 días antes del día de pago. Si la entregas tarde, el pago también sale tarde: 2 días después de entregarla.",
       "Tu tabla de precios te la entrega la oficina impresa.",
     ],
   },
   {
-    title: "Control de calidad",
+    title: "Entrega y control de calidad",
     points: [
+      "Si eres ebanista, eres responsable de entregar el mobiliario completo y con todo instalado, incluidos sus accesorios y herrajes.",
       "Armado: no se paga completo hasta tener el recibido y visto bueno de Control de Calidad.",
       "Instalación: no se paga completa hasta tener el recibido y visto bueno de Control de Calidad y del cliente final.",
       "Los reprocesos que causes se te descuentan, según lo establecido por Ebony.",
