@@ -27,6 +27,12 @@
     @apply bg-background text-foreground antialiased;
     letter-spacing: var(--tracking-normal);
   }
+  /* Casillas y opciones del navegador: en el color de la app y a tamaño de dedo (antes, algunas salían chicas y grises).
+     Las que piden otro tamaño (size-3.5) lo siguen teniendo: las clases ganan a esta capa. */
+  input[type="checkbox"],
+  input[type="radio"] {
+    @apply size-4 shrink-0 accent-primary;
+  }
   :focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
