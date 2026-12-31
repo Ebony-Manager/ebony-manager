@@ -294,3 +294,20 @@ Todo lo que haga la app más barata, más rápida o más estable:
   al fallar; nada que arreglar. Si se repite, conviene preguntarle a esa persona si le llegan los avisos. 0 despliegues fallidos.
 - Cambios de otras sesiones: Solicitudes de dinero dentro de la app (en prueba), Ponchar sin conexión no pierde la ponchada,
   `/style-check` ya pide sesión. Sin efecto visible en el tráfico.
+
+### 31 dic 2026 (revisión del jueves; cubre lun 28 23:30 → jue 31 22:37 UTC)
+| Día (24 h hasta ~16:35 Panamá) | Consultas | Fotos (HIT) | `save_quote` | `profiles` | `projects` | Taller | ledger / payroll |
+|---|---|---|---|---|---|---|---|
+| Mar 29 | 7,472 | 1,231 (85 %) | 0 | 972 | 271 | 62 | 119 / 34 |
+| Mié 30 | 11,459 | 1,334 (85 %) | 0 | 1,477 | 222 | 22 | 226 / 276 |
+| Jue 31 | 7,189 | 922 (88 %) | 0 | 830 | 175 | 42 | 133 / 248 |
+- Semana entre fiestas, tráfico a ~50–70 % de lo normal. Sin 5xx en los tres días; 5 respuestas 4xx el 31. Las fotos siguen
+  saliendo de la copia guardada en ~85–88 %.
+- Picos (ninguno es bucle): mié 30 11:47 Panamá 304/min desde 1 IP de Vercel, un minuto de avisos de asistencia repartidos a
+  varias personas; jue 31 08:28 Panamá **612/min** (21 IP) y 322 el minuto siguiente: ~35 fichas de proyecto abiertas en 2 min
+  (proyectos, contratos, entregas, inspecciones) por gente distinta a la vez, al empezar el día. Cada ficha de proyecto hace ~15
+  consultas; es el pico más alto visto, pero se calmó solo. Vigilar si se repite cada mañana.
+- `payroll_entries` 248–276 el 30–31: cierre de la 2.ª quincena de diciembre.
+- Vercel: solo `url.parse()` (46, inofensivo); 0 despliegues fallidos. Sin «Push falló» esta vez.
+- Cambios de otras sesiones: seguro del personal y contratistas, Producción con la ficha como Taller, ajustes de inventario con
+  aprobación, reglamento de contratistas. Sin efecto visible en el tráfico.
