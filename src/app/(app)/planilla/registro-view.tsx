@@ -421,7 +421,8 @@ export function RegistroView({
               setPeriod((p) => ({ ...p, month: m, half: h as 1 | 2 }));
             }}
           >
-            <SelectTrigger aria-label={tt("period_pick_label")} className="h-7 min-w-0 flex-1 border-0 bg-transparent px-2 text-sm font-medium shadow-none sm:w-[200px] sm:flex-none">
+            {/* Ancho para «Septiembre · 2da Quincena» con la flecha aparte; si no cabe (celular angosto), se corta con «…» en vez de quedar debajo de la flecha (Carlos, 31 dic). */}
+            <SelectTrigger aria-label={tt("period_pick_label")} className="h-7 min-w-0 flex-1 border-0 bg-transparent px-2 text-sm font-medium shadow-none sm:w-[240px] sm:flex-none [&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:truncate">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="max-h-80">

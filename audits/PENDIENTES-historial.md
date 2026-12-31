@@ -4,7 +4,8 @@
 > nueva; el 31 dic se cerró además: Usuarios y selector de color (casillas con el estilo de la app, `0d1f0cb`),
 > invitación a activar notificaciones, «Compartir» de muestras y su imagen, mapa de ponchadas (sin el fondo: aquí está
 > bloqueado), aviso del décimo (por código: en diciembre ya estaba llenado, así que bien que no salga) y la barra del
-> celular de una sola área (almacén, taller y caja, con y sin Ponchar; vista con datos de ejemplo).
+> celular de una sola área (almacén, taller y caja, con y sin Ponchar; vista con datos de ejemplo). También el selector de
+> la quincena con más espacio (Carlos aprobó solo eso: las flechas < > se quedan sin nombre).
 
 > Cuando la sesión de desarrollo sube algo que toca pantallas, avisa a la sesión «Diseño (barrido y auditor)» y se
 > anota aquí. Se revisa el miércoles (o antes si Carlos lo pide). Al revisarlo, se tacha con la fecha.

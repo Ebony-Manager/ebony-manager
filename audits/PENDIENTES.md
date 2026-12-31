@@ -11,11 +11,6 @@
 | 25–27 dic | `9e2b0d3`→`ff8b8cb` | **Ponchar**: con la cámara dentro de la pantalla, sin conexión (no se pierde) y la rechazada por WhatsApp; también `/ponchar` dentro de la app. | Verlo en un Android de verdad con el enlace de un empleado (Sebastián o Dimas). |
 | 30 dic | `1184532` `4c95a36` | **Registro de personal**: bandeja «Nuevos registros» de Personal y el paso de la firma. | Verlo cuando llegue el primer registro (el resto se recorrió en el celular el 30 dic). |
 
-## Arreglos de diseño esperando el visto bueno de Carlos
-- **Pagos → Quincena:** el selector del período queda apretado (la flecha encima de «Quincena») y, en filas con
-  «Vacaciones», la columna de salario se corta en el borde (`planilla/registro-view.tsx`; `audits/2026-12-23.md` n.º 4).
-  El botón de la quincena anterior (flecha izquierda) no tiene nombre para lectores de pantalla.
-
 ## Esperando a la sesión de módulos
 ### Fotos de las personas en Producción (22 dic)
 En Producción ya salen las caras (PersonAvatar) de quien tiene la orden. Los armadores traen foto; la diseñadora y quien
