@@ -139,8 +139,8 @@ async function desiredEvents(s: CalendarSettings): Promise<Desired[]> {
     const birthday = (kind: Desired["kind"], id: string, name: string, birth: string, role: string | null) => {
       // Se repite cada año desde el próximo cumpleaños (sin mostrar la edad).
       const md = birth.slice(5, 10);
-      const thisYear = new Date().getUTCFullYear();
-      const start = md === "02-29" ? `${thisYear}-02-28` : `${thisYear}-${md}`;
+      // Año fijo: con el año actual, cada 1 de enero todos cambiaban y se reescribían (el cron se pasaba de 30 s).
+      const start = md === "02-29" ? "2027-02-28" : `2027-${md}`;
       out.push({
         kind,
         refId: id,

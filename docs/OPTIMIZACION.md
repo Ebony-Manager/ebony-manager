@@ -311,3 +311,12 @@ Todo lo que haga la app más barata, más rápida o más estable:
 - Vercel: solo `url.parse()` (46, inofensivo); 0 despliegues fallidos. Sin «Push falló» esta vez.
 - Cambios de otras sesiones: seguro del personal y contratistas, Producción con la ficha como Taller, ajustes de inventario con
   aprobación, reglamento de contratistas. Sin efecto visible en el tráfico.
+
+### 1 ene 2027 — arreglo (Carlos dijo sí)
+- **Vie 1 ene:** 370 consultas (feriado), sin 5xx. **Error nuevo:** el cron diario `/api/almacen/resumen-diario` se pasó de
+  30 s a las 07:29. Causa: el paso «calendario» escribía los cumpleaños en Google con el **año actual** como inicio; al cambiar
+  el año cambió la huella de los ~40 cumpleaños y se reescribieron uno por uno (~0,6 s cada uno, ~25 s). El paso «push» quedó
+  cortado (lo pendiente sale en la corrida siguiente) y no salió el correo del resumen.
+- **Arreglo (`src/lib/google/calendar.ts`):** el inicio del cumpleaños usa un año fijo (2027). El evento se repite cada año igual,
+  así que no cambia nada en el calendario; solo deja de reescribirse cada 1 de enero. Como hoy ya quedaron con 2027, este cambio
+  no provoca ninguna reescritura.
